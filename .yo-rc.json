@@ -1,0 +1,25 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "baseName": "campusflow",
+    "buildTool": "maven",
+    "cacheProvider": "no",
+    "clientFramework": "react",
+    "creationTimestamp": 1791467734647,
+    "databaseMigration": "liquibase",
+    "databaseType": "sql",
+    "defaultCommand": "app",
+    "devDatabaseType": "postgresql",
+    "enableTranslation": true,
+    "entities": [],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "ZDYwYjYzMTlkMTZjYmI4NDBlYWEzOTcxMTdmOTU0ZDI3ZTNiMWZmM2VmMzVmYjRlZjc2MzZlODg5MzAxMzcxMDU3ZGRmNzNkZDEzM2MxZmQyNTMxNGUzNTA0MDVkYmY1MjcxYTBmNWM4NWVhNWM4ZDZmZDg0MDU4ODNkNDEzODg=",
+    "languages": ["en", "ru"],
+    "nativeLanguage": "en",
+    "packageName": "com.campusflow",
+    "prodDatabaseType": "postgresql",
+    "testFrameworks": ["playwright"],
+    "withAdminUi": true
+  }
+}
