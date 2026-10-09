@@ -1,0 +1,3002 @@
+openapi: 3.0.3
+info:
+  title: CampusFlow planned API contract
+  version: 1.0.0
+  description: |
+    Canonical planned contract for CF-03 through CF-16. It fixes future request and
+    response shapes for parallel backend and UI work; it is not a claim that these
+    operations already exist. docs/api/openapi.json is a separate, generated
+    snapshot of endpoints actually exposed by a running server.
+
+servers:
+  - url: /
+
+security:
+  - bearerAuth: []
+
+x-campusflow-implementation-status: planned
+x-campusflow-time:
+  eventFormat: UTC ISO 8601 instant
+  deadlineZone: Asia/Almaty
+  endExclusive: start of the day after the LocalDate deadline in Asia/Almaty
+  reminderAt: 24 hours before endExclusive
+
+tags:
+  - name: Auth
+  - name: Account
+  - name: Administration
+  - name: Categories
+  - name: Teams
+  - name: Projects
+  - name: Tasks
+  - name: Milestones
+  - name: Discussion
+  - name: Attachments
+  - name: Notifications
+  - name: Dashboard
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    projectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    teamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    taskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    userId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    expectedVersion:
+      name: expectedVersion
+      in: query
+      required: true
+      description: Version of the resource read before this mutation.
+      schema:
+        $ref: '#/components/schemas/Version'
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    sort:
+      name: sort
+      in: query
+      description: Allow-listed field and direction, with id as a stable tie breaker.
+      schema:
+        type: string
+
+  responses:
+    Problem:
+      description: Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiProblem'
+
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    Version:
+      type: integer
+      format: int64
+      minimum: 0
+    LocalDate:
+      type: string
+      format: date
+      description: Calendar date whose deadline ends at the next midnight in Asia/Almaty.
+    Instant:
+      type: string
+      format: date-time
+      description: UTC instant in ISO 8601.
+    Locale:
+      type: string
+      enum: [kk, ru, en]
+    GlobalRole:
+      type: string
+      enum: [STUDENT, MENTOR, ADMIN]
+    TeamRole:
+      type: string
+      enum: [LEADER, MEMBER]
+    TeamActivity:
+      type: string
+      enum: [ACTIVE, COMPLETED]
+    ProjectStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, IN_PROGRESS, REVIEW, COMPLETED]
+    TaskStatus:
+      type: string
+      enum: [TODO, IN_PROGRESS, REVIEW, DONE]
+    TaskPriority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, CRITICAL]
+    TaskEventType:
+      type: string
+      enum: [CREATED, ASSIGNED, STATUS_CHANGED, UPDATED, DELETED]
+    ProjectEventType:
+      type: string
+      enum:
+        [
+          CREATED,
+          UPDATED,
+          SUBMITTED,
+          WITHDRAWN,
+          APPROVED,
+          REJECTED,
+          REVISED,
+          STARTED,
+          FINAL_SUBMITTED,
+          RETURNED,
+          COMPLETED,
+          MEMBER_ADDED,
+          MEMBER_REMOVED,
+          MENTOR_ASSIGNED,
+          DELETED,
+        ]
+    MilestoneStatus:
+      type: string
+      description: OVERDUE is a derived display property, never a persisted status.
+      enum: [NOT_STARTED, IN_PROGRESS, COMPLETED]
+    MembershipRequestKind:
+      type: string
+      enum: [JOIN_REQUEST, INVITATION]
+    MembershipRequestStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, REJECTED, CANCELLED]
+    MembershipDecision:
+      type: string
+      enum: [ACCEPT, REJECT]
+    NotificationType:
+      type: string
+      enum:
+        [
+          MENTOR_ASSIGNED,
+          TASK_ASSIGNED,
+          DEADLINE_APPROACHING,
+          PROJECT_APPROVED,
+          PROJECT_REJECTED,
+          NEW_FEEDBACK,
+          EVALUATION_RECEIVED,
+          JOIN_REQUEST,
+          INVITATION,
+          MEMBERSHIP_DECIDED,
+        ]
+    NotificationTargetType:
+      type: string
+      enum: [TEAM, MEMBERSHIP_REQUEST, PROJECT, TASK, MILESTONE]
+
+    Actor:
+      type: object
+      x-internal: true
+      description: Internal service context, never serialized in an API response or accepted as a request body.
+      additionalProperties: false
+      required: [userId, role, sessionId]
+      properties:
+        userId:
+          $ref: '#/components/schemas/Id'
+        role:
+          $ref: '#/components/schemas/GlobalRole'
+        sessionId:
+          type: string
+          format: uuid
+    ContentTarget:
+      type: object
+      description: Task ID, when supplied, must belong to projectId. Used only in scoped content requests.
+      additionalProperties: false
+      required: [projectId]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        taskId:
+          $ref: '#/components/schemas/Id'
+    VersionedRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, code]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+    ApiProblem:
+      type: object
+      additionalProperties: false
+      required: [status, code, parameters, fieldErrors, correlationId]
+      properties:
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        parameters:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          readOnly: true
+        correlationId:
+          type: string
+          readOnly: true
+
+    UserSummaryDTO:
+      type: object
+      description: Safe shallow name projection; excludes email, credentials and membership graphs.
+      additionalProperties: false
+      required: [id, firstName, lastName]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        firstName:
+          type: string
+        lastName:
+          type: string
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email, password, preferredLocale]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 4
+          maxLength: 100
+          x-maxUtf8Bytes: 72
+          description: Password is not trimmed; UTF-8 encoding must be at most 72 bytes for the configured BCrypt encoder.
+          writeOnly: true
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 4
+          maxLength: 100
+          x-maxUtf8Bytes: 72
+          description: Password is not trimmed; UTF-8 encoding must be at most 72 bytes for the configured BCrypt encoder.
+          writeOnly: true
+    LoginResult:
+      type: object
+      description: JWT is returned only by login; it expires exactly eight hours later and is server-revocable by session ID.
+      additionalProperties: false
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+          readOnly: true
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+    ProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email, preferredLocale, expectedVersion]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    AccountDTO:
+      type: object
+      additionalProperties: false
+      required: [id, firstName, lastName, email, role, preferredLocale, enabled, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/GlobalRole'
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+        enabled:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/Version'
+    AdminUserCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email, password, role, preferredLocale]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 4
+          maxLength: 100
+          x-maxUtf8Bytes: 72
+          description: Password is not trimmed; UTF-8 encoding must be at most 72 bytes for the configured BCrypt encoder.
+          writeOnly: true
+        role:
+          $ref: '#/components/schemas/GlobalRole'
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+    AdminUserUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email, role, preferredLocale, enabled, expectedVersion]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/GlobalRole'
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+        enabled:
+          type: boolean
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    AdminUserDTO:
+      type: object
+      additionalProperties: false
+      required: [id, firstName, lastName, email, role, preferredLocale, enabled, version, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/GlobalRole'
+        preferredLocale:
+          $ref: '#/components/schemas/Locale'
+        enabled:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    CategoryDraft:
+      type: object
+      additionalProperties: false
+      required: [nameKk, nameRu, nameEn]
+      properties:
+        nameKk:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameRu:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 200
+        descriptionKk:
+          type: string
+          maxLength: 10000
+        descriptionRu:
+          type: string
+          maxLength: 10000
+        descriptionEn:
+          type: string
+          maxLength: 10000
+    CategoryUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [nameKk, nameRu, nameEn, active, expectedVersion]
+      properties:
+        nameKk:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameRu:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 200
+        descriptionKk:
+          type: string
+          maxLength: 10000
+        descriptionRu:
+          type: string
+          maxLength: 10000
+        descriptionEn:
+          type: string
+          maxLength: 10000
+        active:
+          type: boolean
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    CategoryDTO:
+      type: object
+      additionalProperties: false
+      required: [id, nameKk, nameRu, nameEn, active, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        nameKk:
+          type: string
+        nameRu:
+          type: string
+        nameEn:
+          type: string
+        descriptionKk:
+          type: string
+        descriptionRu:
+          type: string
+        descriptionEn:
+          type: string
+        active:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/Version'
+
+    TeamDraft:
+      type: object
+      additionalProperties: false
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    TeamUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, description, expectedVersion]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    TeamDTO:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, memberCount, version, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+        description:
+          type: string
+        leaderId:
+          $ref: '#/components/schemas/Id'
+        memberCount:
+          type: integer
+          minimum: 0
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        closedAt:
+          $ref: '#/components/schemas/Instant'
+    TeamMemberDTO:
+      type: object
+      additionalProperties: false
+      required: [id, teamId, user, role, joinedAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        teamId:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        joinedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+    TeamCardDTO:
+      type: object
+      description: Public catalog projection. No project ID, title, count, link, status, deadline, score, email or contact field.
+      additionalProperties: false
+      required: [teamId, name, memberNames, memberCount, categoryNames, mentorNames, teamActivity]
+      properties:
+        teamId:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+        memberNames:
+          type: array
+          items:
+            type: string
+        memberCount:
+          type: integer
+          minimum: 0
+        categoryNames:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        mentorNames:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        teamActivity:
+          $ref: '#/components/schemas/TeamActivity'
+    InviteRequest:
+      type: object
+      additionalProperties: false
+      required: [userId]
+      properties:
+        userId:
+          $ref: '#/components/schemas/Id'
+    LeadershipTransferRequest:
+      type: object
+      additionalProperties: false
+      required: [successorId, expectedVersion]
+      properties:
+        successorId:
+          $ref: '#/components/schemas/Id'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    MembershipDecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [decision, expectedVersion]
+      properties:
+        decision:
+          $ref: '#/components/schemas/MembershipDecision'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    MembershipRequestDTO:
+      type: object
+      additionalProperties: false
+      required: [id, teamId, student, initiator, kind, status, createdAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        teamId:
+          $ref: '#/components/schemas/Id'
+        student:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        initiator:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        kind:
+          $ref: '#/components/schemas/MembershipRequestKind'
+        status:
+          $ref: '#/components/schemas/MembershipRequestStatus'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        decidedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+
+    ProjectDraft:
+      type: object
+      additionalProperties: false
+      required: [title, description, teamId, categoryId, startDate, deadline]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        teamId:
+          $ref: '#/components/schemas/Id'
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        startDate:
+          $ref: '#/components/schemas/LocalDate'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+    ProjectUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [title, description, categoryId, startDate, deadline, expectedVersion]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        startDate:
+          $ref: '#/components/schemas/LocalDate'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    ProjectActionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    ReasonedProjectActionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    MentorAssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [mentorId, expectedVersion]
+      properties:
+        mentorId:
+          $ref: '#/components/schemas/Id'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    ProjectMemberAddRequest:
+      type: object
+      additionalProperties: false
+      required: [userId, expectedVersion]
+      properties:
+        userId:
+          $ref: '#/components/schemas/Id'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    ProjectMemberDTO:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, user, joinedAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        joinedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+    ProjectDTO:
+      type: object
+      description: Safe shallow project projection; access policy must run before lookup and serialization.
+      additionalProperties: false
+      required:
+        [
+          id,
+          teamId,
+          categoryId,
+          title,
+          description,
+          status,
+          startDate,
+          deadline,
+          createdByUserId,
+          problemFlag,
+          submissionNumber,
+          version,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        teamId:
+          $ref: '#/components/schemas/Id'
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        mentorId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        startDate:
+          $ref: '#/components/schemas/LocalDate'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        createdByUserId:
+          $ref: '#/components/schemas/Id'
+        problemFlag:
+          type: boolean
+        problemReason:
+          type: string
+        problemByUserId:
+          $ref: '#/components/schemas/Id'
+        problemAt:
+          $ref: '#/components/schemas/Instant'
+        submissionNumber:
+          type: integer
+          minimum: 0
+        lastSubmittedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    ProjectSummaryDTO:
+      type: object
+      additionalProperties: false
+      required: [id, teamId, teamName, categoryId, title, status, deadline, progressPercent, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        teamId:
+          $ref: '#/components/schemas/Id'
+        teamName:
+          type: string
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        mentor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        version:
+          $ref: '#/components/schemas/Version'
+    ProjectHistoryDTO:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, eventType, actor, occurredAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        eventType:
+          $ref: '#/components/schemas/ProjectEventType'
+        actor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        reason:
+          type: string
+        occurredAt:
+          $ref: '#/components/schemas/Instant'
+    SubmissionReadinessDTO:
+      type: object
+      description: Exactly three gates; zero milestones satisfies the milestone gate.
+      additionalProperties: false
+      required: [taskCount, allTasksDone, allMilestonesCompleted]
+      properties:
+        taskCount:
+          type: integer
+          minimum: 0
+        allTasksDone:
+          type: boolean
+        allMilestonesCompleted:
+          type: boolean
+    SubmissionMemberDTO:
+      type: object
+      additionalProperties: false
+      required: [submissionNumber, user, wasLeader]
+      properties:
+        submissionNumber:
+          type: integer
+          minimum: 1
+        user:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        wasLeader:
+          type: boolean
+    ProjectFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        search:
+          type: string
+          description: Search title, description, student, team and mentor inside visible projects only.
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        mentorId:
+          $ref: '#/components/schemas/Id'
+        mentorAssigned:
+          type: boolean
+          description: Omitted matches any assignment; false matches no mentor, true matches an assigned mentor. Combined with mentorId using AND, so false plus mentorId yields no projects.
+        teamId:
+          $ref: '#/components/schemas/Id'
+
+    TaskDraft:
+      type: object
+      additionalProperties: false
+      required: [projectId, title, description, assigneeId, priority, deadline]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        assigneeId:
+          $ref: '#/components/schemas/Id'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+    TaskUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [title, description, assigneeId, priority, deadline, expectedVersion]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        assigneeId:
+          $ref: '#/components/schemas/Id'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    TaskAssigneeRequest:
+      type: object
+      additionalProperties: false
+      required: [assigneeId, expectedVersion]
+      properties:
+        assigneeId:
+          $ref: '#/components/schemas/Id'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    TaskActionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Required for return and reopen.
+    ReasonedTaskActionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    TaskDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [id, projectId, title, description, assignee, status, priority, deadline, createdByUserId, overdue, version, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        description:
+          type: string
+        assignee:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        createdByUserId:
+          $ref: '#/components/schemas/Id'
+        overdue:
+          type: boolean
+          readOnly: true
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    TaskHistoryDTO:
+      type: object
+      additionalProperties: false
+      required: [id, taskId, eventType, actor, occurredAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        taskId:
+          $ref: '#/components/schemas/Id'
+        eventType:
+          $ref: '#/components/schemas/TaskEventType'
+        actor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        previousAssigneeId:
+          $ref: '#/components/schemas/Id'
+        newAssigneeId:
+          $ref: '#/components/schemas/Id'
+        previousStatus:
+          $ref: '#/components/schemas/TaskStatus'
+        newStatus:
+          $ref: '#/components/schemas/TaskStatus'
+        reason:
+          type: string
+        occurredAt:
+          $ref: '#/components/schemas/Instant'
+    TaskFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        teamId:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        assigneeId:
+          $ref: '#/components/schemas/Id'
+        deadlineFrom:
+          $ref: '#/components/schemas/LocalDate'
+        deadlineTo:
+          $ref: '#/components/schemas/LocalDate'
+
+    MilestoneDraft:
+      type: object
+      additionalProperties: false
+      required: [projectId, title, description, deadline]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+    MilestoneChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [title, description, deadline, reason, expectedVersion]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    MilestoneCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        remarks:
+          type: string
+          maxLength: 10000
+    MilestoneActionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    MilestoneReopenRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    MilestoneDTO:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, title, description, deadline, status, overdue, version, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        description:
+          type: string
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        status:
+          $ref: '#/components/schemas/MilestoneStatus'
+        overdue:
+          type: boolean
+          description: Derived at read time; does not change status.
+          readOnly: true
+        completedAt:
+          $ref: '#/components/schemas/Instant'
+        completedBy:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        checkedAt:
+          $ref: '#/components/schemas/Instant'
+        checkedBy:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        checkRemarks:
+          type: string
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+
+    CommentRequest:
+      type: object
+      additionalProperties: false
+      required: [projectId, text, expectedVersion]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        taskId:
+          $ref: '#/components/schemas/Id'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    CommentUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [text, expectedVersion]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    CommentDTO:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, author, text, version, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        taskId:
+          $ref: '#/components/schemas/Id'
+        author:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        text:
+          type: string
+        version:
+          $ref: '#/components/schemas/Version'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    FeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    MentorFeedbackDTO:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, mentor, text, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        mentor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        text:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    ProblemFlagRequest:
+      type: object
+      additionalProperties: false
+      required: [flagged, expectedVersion]
+      properties:
+        flagged:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Required when flagged is true.
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+
+    AttachmentDTO:
+      type: object
+      description: Metadata only; storage keys, signed URLs and file bytes are excluded.
+      additionalProperties: false
+      required: [id, projectId, fileName, mediaType, sizeBytes, uploadedBy, uploadedAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        taskId:
+          $ref: '#/components/schemas/Id'
+        fileName:
+          type: string
+        mediaType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 20971520
+        uploadedBy:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        uploadedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+
+    EvaluationRequest:
+      type: object
+      description: Only the five rubric components, required feedback and expectedVersion are accepted. totalScore is server-calculated.
+      additionalProperties: false
+      required: [ideaScore, implementationScore, taskScore, technicalScore, presentationScore, feedback, expectedVersion]
+      properties:
+        ideaScore:
+          type: integer
+          minimum: 0
+          maximum: 15
+        implementationScore:
+          type: integer
+          minimum: 0
+          maximum: 30
+        taskScore:
+          type: integer
+          minimum: 0
+          maximum: 20
+        technicalScore:
+          type: integer
+          minimum: 0
+          maximum: 20
+        presentationScore:
+          type: integer
+          minimum: 0
+          maximum: 15
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    EvaluationDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          projectId,
+          mentor,
+          ideaScore,
+          implementationScore,
+          taskScore,
+          technicalScore,
+          presentationScore,
+          totalScore,
+          feedback,
+          createdAt,
+          updatedAt,
+          version,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        mentor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        ideaScore:
+          type: integer
+          minimum: 0
+          maximum: 15
+        implementationScore:
+          type: integer
+          minimum: 0
+          maximum: 30
+        taskScore:
+          type: integer
+          minimum: 0
+          maximum: 20
+        technicalScore:
+          type: integer
+          minimum: 0
+          maximum: 20
+        presentationScore:
+          type: integer
+          minimum: 0
+          maximum: 15
+        totalScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          readOnly: true
+        feedback:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+
+    NotificationDTO:
+      type: object
+      description: Localized at read time after rechecking current access; excludes raw event payload, event key, email address and delivery metadata.
+      additionalProperties: false
+      required: [id, type, title, body, targetType, targetId, createdAt, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        title:
+          type: string
+        body:
+          type: string
+        targetType:
+          $ref: '#/components/schemas/NotificationTargetType'
+        targetId:
+          $ref: '#/components/schemas/Id'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        readAt:
+          $ref: '#/components/schemas/Instant'
+        version:
+          $ref: '#/components/schemas/Version'
+
+    StudentDashboardDTO:
+      type: object
+      additionalProperties: false
+      required: [role, projectCount, myTaskCount, dueSoonTasks, recentFeedback, leaderReviewCount]
+      properties:
+        role:
+          type: string
+          enum: [STUDENT]
+        projectCount:
+          type: integer
+          minimum: 0
+        myTaskCount:
+          type: integer
+          minimum: 0
+        dueSoonTasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskDTO'
+        recentFeedback:
+          type: array
+          items:
+            $ref: '#/components/schemas/MentorFeedbackDTO'
+        leaderReviewCount:
+          type: integer
+          minimum: 0
+    MentorDashboardDTO:
+      type: object
+      additionalProperties: false
+      required: [role, assignedCount, activeCount, submittedCount, reviewCount, completedCount, problemCount, overdueCount]
+      properties:
+        role:
+          type: string
+          enum: [MENTOR]
+        assignedCount:
+          type: integer
+          minimum: 0
+        activeCount:
+          type: integer
+          minimum: 0
+        submittedCount:
+          type: integer
+          minimum: 0
+        reviewCount:
+          type: integer
+          minimum: 0
+        completedCount:
+          type: integer
+          minimum: 0
+        problemCount:
+          type: integer
+          minimum: 0
+        overdueCount:
+          type: integer
+          minimum: 0
+    AdminDashboardDTO:
+      type: object
+      additionalProperties: false
+      required: [role, userCounts, blockedUserCount, projectCounts, unassignedSubmissionCount]
+      properties:
+        role:
+          type: string
+          enum: [ADMIN]
+        userCounts:
+          type: object
+          additionalProperties: false
+          required: [STUDENT, MENTOR, ADMIN]
+          properties:
+            STUDENT:
+              type: integer
+              minimum: 0
+            MENTOR:
+              type: integer
+              minimum: 0
+            ADMIN:
+              type: integer
+              minimum: 0
+        blockedUserCount:
+          type: integer
+          minimum: 0
+        projectCounts:
+          type: object
+          additionalProperties: false
+          required: [DRAFT, SUBMITTED, APPROVED, REJECTED, IN_PROGRESS, REVIEW, COMPLETED]
+          properties:
+            DRAFT:
+              type: integer
+              minimum: 0
+            SUBMITTED:
+              type: integer
+              minimum: 0
+            APPROVED:
+              type: integer
+              minimum: 0
+            REJECTED:
+              type: integer
+              minimum: 0
+            IN_PROGRESS:
+              type: integer
+              minimum: 0
+            REVIEW:
+              type: integer
+              minimum: 0
+            COMPLETED:
+              type: integer
+              minimum: 0
+        unassignedSubmissionCount:
+          type: integer
+          minimum: 0
+    DashboardDTO:
+      oneOf:
+        - $ref: '#/components/schemas/StudentDashboardDTO'
+        - $ref: '#/components/schemas/MentorDashboardDTO'
+        - $ref: '#/components/schemas/AdminDashboardDTO'
+      discriminator:
+        propertyName: role
+        mapping:
+          STUDENT: '#/components/schemas/StudentDashboardDTO'
+          MENTOR: '#/components/schemas/MentorDashboardDTO'
+          ADMIN: '#/components/schemas/AdminDashboardDTO'
+
+    PageTeamCardDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamCardDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    PageProjectSummaryDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectSummaryDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    PageTaskDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    PageAdminUserDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    PageNotificationDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      operationId: registerStudent
+      security: []
+      summary: Register a STUDENT account without accepting a role or enabled flag.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registered account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Eight-hour revocable session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current session ID on the server.
+      responses:
+        '204':
+          description: Current session revoked
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/account:
+    get:
+      tags: [Account]
+      operationId: getAccount
+      responses:
+        '200':
+          description: Current safe account profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [Account]
+      operationId: updateAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+      responses:
+        '200':
+          description: Updated safe account profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/admin/users:
+    get:
+      tags: [Administration]
+      operationId: listAdminUsers
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/GlobalRole'
+        - name: enabled
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Paginated administration view
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageAdminUserDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [Administration]
+      operationId: createAdminUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserCreateRequest'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/admin/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Administration]
+      operationId: getAdminUser
+      responses:
+        '200':
+          description: Safe administration view of one user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [Administration]
+      operationId: updateAdminUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdateRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [Administration]
+      operationId: deleteAdminUser
+      summary: Soft-delete an eligible user; preserve linked history.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204':
+          description: User deleted logically
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/categories:
+    get:
+      tags: [Categories]
+      operationId: listCategories
+      parameters:
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Visible localized category records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [Categories]
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryDraft'
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Categories]
+      operationId: getCategory
+      responses:
+        '200':
+          description: Category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [Categories]
+      operationId: updateCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdateRequest'
+      responses:
+        '200':
+          description: Category updated or deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [Categories]
+      operationId: deleteCategory
+      summary: Soft-delete an unused category; deactivate categories used by live projects instead.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204':
+          description: Category deleted logically
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams:
+    get:
+      tags: [Teams]
+      operationId: listMyTeams
+      responses:
+        '200':
+          description: Active teams visible to the caller
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      tags: [Teams]
+      operationId: createTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamDraft'
+      responses:
+        '201':
+          description: Team created with exactly one active LEADER membership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Teams]
+      operationId: getTeam
+      responses:
+        '200':
+          description: Team detail; project data is separately scoped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      tags: [Teams]
+      operationId: updateTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamUpdateRequest'
+      responses:
+        '200':
+          description: Team updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/team-catalog:
+    get:
+      tags: [Teams]
+      operationId: listTeamCatalog
+      summary: Minimal public cards of open teams; no project identifiers or counts.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated minimal team cards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageTeamCardDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{teamId}/members:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    get:
+      tags: [Teams]
+      operationId: listTeamMembers
+      responses:
+        '200':
+          description: Current team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamMemberDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{teamId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+      - $ref: '#/components/parameters/userId'
+    delete:
+      tags: [Teams]
+      operationId: leaveOrRemoveTeamMember
+      description: Pending assignments across all affected projects block departure; no automatic reassignment.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204':
+          description: Membership ended without deleting history
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{teamId}/join-requests:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    post:
+      tags: [Teams]
+      operationId: requestTeamJoin
+      responses:
+        '201':
+          description: Pending join request; does not grant project access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipRequestDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{teamId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    post:
+      tags: [Teams]
+      operationId: inviteTeamMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteRequest'
+      responses:
+        '201':
+          description: Pending invitation; recipient must accept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipRequestDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/membership-requests:
+    get:
+      tags: [Teams]
+      operationId: listMembershipRequests
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/MembershipRequestStatus'
+        - name: teamId
+          in: query
+          schema:
+            $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Only requests visible to the initiator, student or leader
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MembershipRequestDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/membership-requests/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Teams]
+      operationId: decideMembershipRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipDecisionRequest'
+      responses:
+        '200':
+          description: Decision and current request status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipRequestDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/membership-requests/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Teams]
+      operationId: cancelMembershipRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedRequest'
+      responses:
+        '200':
+          description: Cancelled pending request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipRequestDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/teams/{teamId}/transfer-leadership:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    post:
+      tags: [Teams]
+      operationId: transferTeamLeadership
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadershipTransferRequest'
+      responses:
+        '200':
+          description: Team with exactly one new active leader
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/admin/teams/{teamId}/close:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    post:
+      tags: [Administration, Teams]
+      operationId: closeTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionedRequest'
+      responses:
+        '200':
+          description: Closed team; history and completed projects preserved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamDTO'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /api/projects:
+    get:
+      tags: [Projects]
+      operationId: searchProjects
+      description: >
+        Apply ProjectAccessPolicy first, then combine filters with AND before count/page and serialization.
+        Omitted mentorAssigned matches either state; false requires no mentor, true requires an assigned mentor.
+        mentorAssigned=false with mentorId is contradictory and yields an empty page. ADMIN can request
+        status=SUBMITTED&mentorAssigned=false for the unassigned submission queue.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ProjectStatus' }
+        - name: categoryId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: mentorId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: mentorAssigned
+          in: query
+          description: Optional assignment-presence filter, combined with mentorId by AND.
+          schema: { type: boolean }
+        - name: teamId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200':
+          {
+            description: Scoped project page,
+            content: { application/json: { schema: { $ref: '#/components/schemas/PageProjectSummaryDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Projects]
+      operationId: createProject
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDraft' } } }
+      responses:
+        '201': { description: New DRAFT project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Projects]
+      operationId: getProject
+      responses:
+        '200':
+          { description: Scoped project detail, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Projects]
+      operationId: updateProject
+      description: Team ID, mentor, status and score are never accepted by this ordinary update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectUpdateRequest' } } }
+      responses:
+        '200': { description: Updated project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Projects]
+      operationId: deleteProject
+      summary: Soft-delete only in permitted states; ADMIN must supply a reason.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+        - name: reason
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 10000 }
+      responses:
+        '204': { description: Project deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/submit:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: submitProjectIdea
+      summary: Leader submits DRAFT to SUBMITTED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectActionRequest' } } }
+      responses:
+        '200': { description: Submitted project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: withdrawProjectIdea
+      summary: Leader withdraws SUBMITTED to DRAFT for editing.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectActionRequest' } } }
+      responses:
+        '200': { description: Draft project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/approve:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: approveProjectIdea
+      summary: Current assigned mentor approves SUBMITTED idea.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectActionRequest' } } }
+      responses:
+        '200': { description: Approved project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/reject:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: rejectProjectIdea
+      summary: Current assigned mentor rejects SUBMITTED idea with a reason.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonedProjectActionRequest' } } }
+      responses:
+        '200': { description: Rejected project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/revise:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: reviseRejectedProject
+      summary: Leader returns REJECTED to DRAFT.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectActionRequest' } } }
+      responses:
+        '200': { description: Draft project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/actions/start:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: startApprovedProject
+      summary: Leader starts APPROVED project work.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectActionRequest' } } }
+      responses:
+        '200': { description: In-progress project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/mentor:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    put:
+      tags: [Projects, Administration]
+      operationId: assignProjectMentor
+      summary: ADMIN assigns or changes current mentor before COMPLETED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MentorAssignmentRequest' } } }
+      responses:
+        '200':
+          {
+            description: Project with current assignment,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/members:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: listProjectMembers
+      responses:
+        '200':
+          {
+            description: Current explicit project members; leader participation is implicit,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ProjectMemberDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Projects]
+      operationId: addProjectMember
+      summary: Leader directly adds an active TeamMember in an editable project state.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProjectMemberAddRequest' } } }
+      responses:
+        '201':
+          {
+            description: Active project member,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectMemberDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/userId'
+    delete:
+      tags: [Projects]
+      operationId: leaveOrRemoveProjectMember
+      summary: End active membership after assignment and state checks.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Active project membership ended }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/history:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: listProjectHistory
+      responses:
+        '200':
+          {
+            description: Immutable project history,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ProjectHistoryDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/readiness:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: getSubmissionReadiness
+      responses:
+        '200':
+          {
+            description: Three final-submission gates,
+            content: { application/json: { schema: { $ref: '#/components/schemas/SubmissionReadinessDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/final-review/submit:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: submitProjectFinalReview
+      summary: Leader submits IN_PROGRESS to REVIEW after exactly three gates.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/VersionedRequest' } } }
+      responses:
+        '200': { description: Review project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/final-review/return:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: returnProjectForChanges
+      summary: Current assigned mentor returns REVIEW to IN_PROGRESS with a reason.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonedProjectActionRequest' } } }
+      responses:
+        '200': { description: Returned project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/final-review/accept:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Projects]
+      operationId: acceptAndEvaluateProject
+      summary: Atomically save Evaluation and COMPLETED; current mentor only, once.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EvaluationRequest' } } }
+      responses:
+        '200':
+          {
+            description: Stored server-calculated evaluation,
+            content: { application/json: { schema: { $ref: '#/components/schemas/EvaluationDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/evaluation:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: getProjectEvaluation
+      responses:
+        '200':
+          {
+            description: Completed project's read-only evaluation,
+            content: { application/json: { schema: { $ref: '#/components/schemas/EvaluationDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/submission-members:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: listSubmissionMembers
+      responses:
+        '200':
+          {
+            description: Immutable historical membership for submissions,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SubmissionMemberDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      operationId: listProjectTasks
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TaskStatus' }
+        - name: priority
+          in: query
+          schema: { $ref: '#/components/schemas/TaskPriority' }
+        - name: assigneeId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200':
+          {
+            description: Scoped tasks including filtered total,
+            content: { application/json: { schema: { $ref: '#/components/schemas/PageTaskDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Tasks]
+      operationId: createTask
+      summary: Effective participant creates TODO task in an editable project.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskDraft' } } }
+      responses:
+        '201': { description: New TODO task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Tasks]
+      operationId: getTask
+      responses:
+        '200': { description: Scoped task detail, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Tasks]
+      operationId: updateTask
+      summary: Edit allow-listed fields; status and project ID cannot be changed here.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskUpdateRequest' } } }
+      responses:
+        '200': { description: Updated task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Tasks]
+      operationId: deleteTask
+      summary: Soft-delete eligible TODO/IN_PROGRESS task; REVIEW/DONE require a workflow transition first.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Task deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/assignee:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    put:
+      tags: [Tasks]
+      operationId: reassignTask
+      summary: Assignee must be a current effective participant of the same project.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskAssigneeRequest' } } }
+      responses:
+        '200':
+          {
+            description: Reassigned task and separate ASSIGNED history event,
+            content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/actions/start:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    post:
+      tags: [Tasks]
+      operationId: startTask
+      summary: Assignee or leader starts TODO while project is IN_PROGRESS.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskActionRequest' } } }
+      responses:
+        '200': { description: In-progress task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/actions/submit-review:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    post:
+      tags: [Tasks]
+      operationId: submitTaskReview
+      summary: Assignee or leader sends IN_PROGRESS task to leader REVIEW.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskActionRequest' } } }
+      responses:
+        '200':
+          { description: Task awaiting leader review, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/actions/approve:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    post:
+      tags: [Tasks]
+      operationId: approveTaskReview
+      summary: Leader accepts REVIEW task as DONE, including the leader's own task.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaskActionRequest' } } }
+      responses:
+        '200': { description: Done task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/actions/return:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    post:
+      tags: [Tasks]
+      operationId: returnTaskReview
+      summary: Leader returns REVIEW to IN_PROGRESS with a required reason.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonedTaskActionRequest' } } }
+      responses:
+        '200': { description: Returned task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/actions/reopen:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    post:
+      tags: [Tasks]
+      operationId: reopenDoneTask
+      summary: Leader reopens DONE to IN_PROGRESS with a reason; next completion still requires REVIEW.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReasonedTaskActionRequest' } } }
+      responses:
+        '200': { description: Reopened task, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/tasks/{taskId}/history:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    get:
+      tags: [Tasks]
+      operationId: listTaskHistory
+      responses:
+        '200':
+          {
+            description: Immutable task events including actor and reason,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TaskHistoryDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/my-tasks:
+    get:
+      tags: [Tasks]
+      operationId: listMyTasks
+      summary: Current assignments across the caller's accessible projects only.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+        - name: projectId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: teamId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TaskStatus' }
+        - name: priority
+          in: query
+          schema: { $ref: '#/components/schemas/TaskPriority' }
+        - name: deadlineFrom
+          in: query
+          schema: { $ref: '#/components/schemas/LocalDate' }
+        - name: deadlineTo
+          in: query
+          schema: { $ref: '#/components/schemas/LocalDate' }
+      responses:
+        '200': { description: Scoped task page, content: { application/json: { schema: { $ref: '#/components/schemas/PageTaskDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/leader/task-reviews:
+    get:
+      tags: [Tasks]
+      operationId: listLeaderTaskReviews
+      summary: REVIEW tasks in projects of teams currently led by the caller.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          {
+            description: Scoped leader review queue,
+            content: { application/json: { schema: { $ref: '#/components/schemas/PageTaskDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/milestones:
+    get:
+      tags: [Milestones]
+      operationId: listProjectMilestones
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200':
+          {
+            description: Scoped stages ordered by deadline then stable ID,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MilestoneDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Milestones]
+      operationId: createMilestone
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDraft' } } }
+      responses:
+        '201':
+          { description: New NOT_STARTED stage, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestones/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Milestones]
+      operationId: getMilestone
+      responses:
+        '200':
+          { description: Scoped stage detail, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Milestones]
+      operationId: changeMilestone
+      summary: Leader edits stage with reason, clearing any old mentor check.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneChangeRequest' } } }
+      responses:
+        '200': { description: Changed stage, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Milestones]
+      operationId: deleteMilestone
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Stage deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestones/{id}/actions/start:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Milestones]
+      operationId: startMilestone
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneActionRequest' } } }
+      responses:
+        '200': { description: In-progress stage, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestones/{id}/actions/complete:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Milestones]
+      operationId: completeMilestone
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneActionRequest' } } }
+      responses:
+        '200': { description: Completed stage, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestones/{id}/actions/reopen:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Milestones]
+      operationId: reopenMilestone
+      summary: Leader reopens with reason and clears old check.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneReopenRequest' } } }
+      responses:
+        '200': { description: Reopened stage, content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestones/{id}/check:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Milestones]
+      operationId: checkMilestone
+      summary: Current mentor checks a COMPLETED stage during project IN_PROGRESS; not a final submission gate.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneCheckRequest' } } }
+      responses:
+        '200':
+          {
+            description: Checked stage with status unchanged,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/comments:
+    get:
+      tags: [Discussion]
+      operationId: listComments
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: taskId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200':
+          {
+            description: Scoped project or task discussion,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CommentDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Discussion]
+      operationId: createComment
+      summary: Validate ContentTarget and current access; text-only discussion remains allowed in REVIEW.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CommentRequest' } } }
+      responses:
+        '201': { description: New comment, content: { application/json: { schema: { $ref: '#/components/schemas/CommentDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/comments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      tags: [Discussion]
+      operationId: updateComment
+      summary: Author edits own comment; ADMIN moderation only outside REVIEW and COMPLETED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CommentUpdateRequest' } } }
+      responses:
+        '200': { description: Updated comment, content: { application/json: { schema: { $ref: '#/components/schemas/CommentDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Discussion]
+      operationId: deleteComment
+      summary: Soft-delete with author or permitted ADMIN rights; COMPLETED remains read-only.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Comment deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/feedback:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Discussion]
+      operationId: listMentorFeedback
+      responses:
+        '200':
+          {
+            description: Scoped immutable feedback entries,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MentorFeedbackDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Discussion]
+      operationId: createMentorFeedback
+      summary: Current assigned mentor posts standalone feedback before COMPLETED, including REVIEW.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FeedbackRequest' } } }
+      responses:
+        '201':
+          {
+            description: Immutable feedback entry,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MentorFeedbackDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/problem-flag:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    put:
+      tags: [Discussion]
+      operationId: setProjectProblemFlag
+      summary: Independent flag, not a fourth final-submission gate.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProblemFlagRequest' } } }
+      responses:
+        '200':
+          { description: Project with flag state, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/attachments:
+    get:
+      tags: [Attachments]
+      operationId: listAttachments
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: taskId
+          in: query
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200':
+          {
+            description: Authorized file metadata only,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AttachmentDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Attachments]
+      operationId: uploadAttachment
+      summary: At most 20 MiB of verified PDF, DOCX, PPTX, PNG, JPG or ZIP content.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [projectId, file]
+              properties:
+                projectId: { $ref: '#/components/schemas/Id' }
+                taskId: { $ref: '#/components/schemas/Id' }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          {
+            description: Private attachment metadata,
+            content: { application/json: { schema: { $ref: '#/components/schemas/AttachmentDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/attachments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    delete:
+      tags: [Attachments]
+      operationId: deleteAttachment
+      summary: Uploader or ADMIN may soft-delete before REVIEW/COMPLETED after current access check.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Attachment deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/attachments/{id}/content:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [Attachments]
+      operationId: downloadAttachment
+      summary: Stream through authorized server after rechecking current project and task access.
+      responses:
+        '200':
+          description: Private file bytes, with safe Content-Disposition and detected Content-Type.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listMyNotifications
+      summary: Only recipient may read; stale target content is hidden after access revocation.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          {
+            description: Localized recipient notifications,
+            content: { application/json: { schema: { $ref: '#/components/schemas/PageNotificationDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/VersionedRequest' } } }
+      responses:
+        '200':
+          { description: Read notification, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboard
+      summary: Role-specific counts computed only after applying current access policy.
+      responses:
+        '200':
+          { description: Real scoped dashboard, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/teams:
+    get:
+      tags: [Administration, Teams]
+      operationId: listAdminTeams
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          {
+            description: Administrative team list,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TeamDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }

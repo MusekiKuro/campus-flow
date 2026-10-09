@@ -6,9 +6,13 @@
 
 Создать проверенную PostgreSQL-модель CampusFlow, общие политики доступа и безопасный контракт для дальнейших backend/UI задач. Прочитать [план CF-02 и общие интерфейсы](../superpowers/plans/2026-10-08-campusflow-implementation.md), [основную спецификацию](../planning/CAMPUSFLOW_DESIGN.md), [модель и матрицу](../planning/DOMAIN_AND_ACCESS.md), [UI/UX](../planning/UI_UX_DESIGN.md), [baseline](generation-baseline.md). Уже принятые решения не обсуждать заново.
 
-Исполнитель — coder gpt-6-sol/max. Координатор владеет PROJECT_STATE.md, TASKS.md и общим планом; reviewer пишет только свой отчёт. Других исполнителей не создавать, чужие изменения не откатывать, самостоятельно следующие CF-задачи не брать.
+Исполнители — coder gpt-6-sol/max: `/root/cf02_domain` и `/root/cf02_contract`. Координатор владеет PROJECT_STATE.md, TASKS.md и общим планом; reviewer пишет только свой отчёт. Других исполнителей не создавать, чужие изменения не откатывать, самостоятельно следующие CF-задачи не брать.
 
 ## Область записи
+
+Разделение подтверждено до изменений контрактных файлов: `cf02_domain` владеет Java, миграциями, Java-тестами, ER и CF-02-report; `cf02_contract` — OpenAPI YAML, сгенерированным TS, scripts, package.json/package-lock.json, API-разделом README и отдельным CF-02-contract-report. Нельзя одновременно редактировать одну область. Java DTO согласуются с единственным владельцем OpenAPI через сообщения и проверяются при интеграции. MilestoneStatus: NOT_STARTED/IN_PROGRESS/COMPLETED; OVERDUE вычисляется, PLANNED не вводится.
+
+Источник глобальной роли — существующая связь User.authorities; отдельный конкурирующий столбец роли не добавляется. GlobalRole вычисляется с приоритетом ADMIN → MENTOR → STUDENT (совместимый JHipster маркер ROLE_USER). Проверки студенческой роли используют общий resolver: у сгенерированного ADMIN также имеется ROLE_USER, поэтому одного contains(ROLE_USER) недостаточно. В CF-03 изменение роли обновит ту же связь, SessionGuard будет читать текущие полномочия. Блокировка пользователя допускается при действующих членствах и не удаляет их; смена роли/удаление связанного пользователя подчиняются более строгим правилам плана.
 
 - Доменные сущности/enums и репозитории; расширение существующего JHipster User, без второй системы пользователей.
 - Liquibase changelog CF-02 и подключение в master; ER `docs/architecture/data-model.md`.

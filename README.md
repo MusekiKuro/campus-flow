@@ -32,17 +32,24 @@ npm run typecheck
 npm run test:ui              # Vitest
 npm run build:ui             # Vite production build
 npm run lint
-npm run test:tools           # OpenAPI export/check script
+npm run test:tools           # canonical contract and live export/check scripts
 ```
 
 `npm run test:e2e` запускает Playwright против уже работающего приложения. Первый запуск скачивает Chromium; для стабильного результата нужны доступные сервер, PostgreSQL и браузерные зависимости.
 
-Springdoc выдаёт `/v3/api-docs` пользователю с ролью `ROLE_ADMIN`. Для получения и сверки контракта запустите сервер и передайте его действующий JWT через переменную окружения:
+Плановый контракт [campusflow.openapi.yaml](docs/api/campusflow.openapi.yaml) задаёт DTO и будущие маршруты CF-03…16. Команды ниже проверяют этот YAML (включая ссылки) и детерминированно обновляют или сверяют с ним TypeScript-типы без запущенного сервера:
+
+```bash
+npm run api:generate          # src/main/webapp/app/shared/api/campusflow.ts
+npm run api:check             # ошибка при неверном YAML или устаревших типах
+```
+
+Springdoc выдаёт `/v3/api-docs` пользователю с ролью `ROLE_ADMIN`. Отдельные команды экспортируют и сверяют только **фактически работающие** endpoints в [openapi.json](docs/api/openapi.json). Для них запустите сервер и передайте действующий JWT через переменную окружения:
 
 ```bash
 export CAMPUSFLOW_API_TOKEN='<admin JWT>'
-npm run api:generate          # docs/api/openapi.json
-npm run api:check             # сравнение файла с текущим API
+npm run api:live:export       # docs/api/openapi.json
+npm run api:live:check        # сравнение снимка с текущим API
 ```
 
-При другом адресе сервера задайте `CAMPUSFLOW_API_BASE_URL`. Токен не сохраняется в файле контракта. Базовый JHipster создаёт только английский и русский словари; полный казахский перевод, роли CampusFlow, восьмичасовой отзывной вход и предметные экраны входят в последующие задачи.
+При другом адресе сервера задайте `CAMPUSFLOW_API_BASE_URL`. Токен не сохраняется в файле снимка. Наличие маршрута в плановом YAML не означает, что он уже доступен в live API. Базовый JHipster создаёт только английский и русский словари; полный казахский перевод, роли CampusFlow, восьмичасовой отзывной вход и предметные экраны входят в последующие задачи.

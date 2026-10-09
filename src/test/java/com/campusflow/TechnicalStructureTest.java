@@ -19,6 +19,8 @@ class TechnicalStructureTest {
         .layer("Config").definedBy("..config..")
         .layer("Web").definedBy("..web..")
         .optionalLayer("Service").definedBy("..service..")
+        .layer("Access").definedBy("..access..")
+        .layer("Notification").definedBy("..notification..")
         .layer("Security").definedBy("..security..")
         .optionalLayer("Persistence").definedBy("..repository..")
         .layer("Domain").definedBy("..domain..")
@@ -26,9 +28,11 @@ class TechnicalStructureTest {
         .whereLayer("Config").mayNotBeAccessedByAnyLayer()
         .whereLayer("Web").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Service").mayOnlyBeAccessedByLayers("Web", "Config")
+        .whereLayer("Access").mayOnlyBeAccessedByLayers("Web", "Service", "Security", "Config", "Notification")
+        .whereLayer("Notification").mayOnlyBeAccessedByLayers("Web", "Service", "Config")
         .whereLayer("Security").mayOnlyBeAccessedByLayers("Config", "Service", "Web")
-        .whereLayer("Persistence").mayOnlyBeAccessedByLayers("Service", "Security", "Web", "Config")
-        .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config")
+        .whereLayer("Persistence").mayOnlyBeAccessedByLayers("Service", "Security", "Web", "Config", "Access", "Notification")
+        .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config", "Access", "Notification")
 
         .ignoreDependency(belongToAnyOf(CampusflowApp.class), alwaysTrue())
         .ignoreDependency(alwaysTrue(), belongToAnyOf(

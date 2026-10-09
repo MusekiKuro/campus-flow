@@ -140,6 +140,9 @@ class UserResourceIT {
             restUserMockMvc
                 .perform(post("/api/admin/users").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO)))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.resetKey").doesNotExist())
+                .andExpect(jsonPath("$.deletedAt").doesNotExist())
                 .andReturn()
                 .getResponse()
                 .getContentAsString(),
