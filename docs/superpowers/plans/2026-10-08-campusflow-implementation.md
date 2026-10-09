@@ -76,7 +76,7 @@
 
 ### Фактическая карта основы после генерации CF-01 (08.10.2026)
 
-JHipster 9.4.0 сгенерирован в корне рабочей папки: Maven/Java 21, Boot 4.1.1, Jupiter 6.0.3, React 19.3.0, TypeScript 6.0.3, Vite 8.3.0, Vitest 5.0.0. Приложению требуется Node >=24.21.0, хотя генератор допускает Node 22. Полная совместимость ещё не подтверждена: PostgreSQL/Testcontainers gate заблокирован Docker-доступом; результаты — [CF-01](../../implementation/CF-01-report.md).
+JHipster 9.4.0 сгенерирован в корне рабочей папки: Maven/Java 21, Boot 4.1.1, Jupiter 6.0.3, React 19.3.0, TypeScript 6.0.3, Vite 8.3.0, Vitest 5.0.0. Приложению требуется Node >=24.21.0, хотя генератор допускает Node 22. 09.10.2026 фактическая совместимость подтверждена полным Maven verify на Java21/Jupiter6 с PostgreSQL18.6, клиентской сборкой, live JWT/OpenAPI и 41 Playwright-тестом; результаты — [CF-01](../../implementation/CF-01-report.md).
 
 - Vitest наследует Vite root `src/main/webapp`; новые компонентные тесты размещаются в `app/modules/campusflow/__tests__/`. Плановые пути ниже уже выровнены, тесты не оставляются вне области обнаружения.
 - Playwright использует `src/test/javascript/playwright/e2e` и `**/*.pw.ts`; CampusFlow E2E размещаются в его `campusflow/`, чтобы Vitest не исполнял E2E как unit.
@@ -153,11 +153,11 @@ Review/проверки выполняются ежедневно в задач�
 
 **Files:** будущие `.yo-rc.json`, `pom.xml`, `package.json`, `package-lock.json`, `src/main/resources/config/application-dev.yml`, `src/test/java/com/campusflow/BootstrapIT.java`; создать `docs/implementation/generation-baseline.md`, начальный `README.md`.
 **Interfaces:** создаёт единственный `/api` origin, Maven `test/verify`, npm `typecheck`, `test:ui`, `build:ui`, `test:e2e`, `api:generate`, `api:check`, `lint`; scripts оборачивают фактически выбранные инструменты без дублирования тестового стека.
-- [ ] Зафиксировать разрешение, рабочую копию/ветку и состояние; проверить JDK 21/toolchain, Node требования выбранного JHipster, Docker daemon и доступность Testcontainers, не считать старый обзор текущей проверкой.
-- [ ] По текущей официальной документации проверить параметры генератора и создать React/TS/PostgreSQL/Maven-монолит с JWT/Liquibase/i18n; зафиксировать точные версии и все реальные пути. Не понижать Boot/JUnit и не менять основу молча при несовместимости.
-- [ ] `BootstrapIT.loadsContextAndMigratesPostgres` должен запускать настоящий PostgreSQL, миграции и защищённый API; после настройки исходные проверки и этот тест проходят. Проверить effective POM: Java 21, Boot 4, Jupiter 6; OpenAPI endpoint доступен разрешённому пользователю.
-- [ ] Выполнить `./mvnw verify`, `npm ci`, `npm run typecheck`, `npm run build:ui`; ожидается exit 0, реально исполненный JUnit 6 test, PostgreSQL connection и клиентский build. Записать отчёты и версию Node, обновить пути этого плана до CF-02.
-- [ ] Цикл R; commit `build: establish verified JHipster baseline`. Откат: возвращать только созданный scaffold в своей рабочей копии, сохранить исходные planning-документы; недоступный Docker/несовместимость записать блокером соответствующей проверки.
+- [x] Зафиксировать разрешение, рабочую копию/ветку и состояние; проверить JDK 21/toolchain, Node требования выбранного JHipster, Docker daemon и доступность Testcontainers, не считать старый обзор текущей проверкой.
+- [x] По текущей официальной документации проверить параметры генератора и создать React/TS/PostgreSQL/Maven-монолит с JWT/Liquibase/i18n; зафиксировать точные версии и все реальные пути. Не понижать Boot/JUnit и не менять основу молча при несовместимости.
+- [x] `BootstrapIT.loadsContextAndMigratesPostgres` должен запускать настоящий PostgreSQL, миграции и защищённый API; после настройки исходные проверки и этот тест проходят. Проверить effective POM: Java 21, Boot 4, Jupiter 6; OpenAPI endpoint доступен разрешённому пользователю.
+- [x] Выполнить `./mvnw verify`, `npm ci`, `npm run typecheck`, `npm run build:ui`; ожидается exit 0, реально исполненный JUnit 6 test, PostgreSQL connection и клиентский build. Записать отчёты и версию Node, обновить пути этого плана до CF-02.
+- [x] Цикл R; commit `build: establish verified JHipster baseline`. Откат: возвращать только созданный scaffold в своей рабочей копии, сохранить исходные planning-документы; недоступный Docker/несовместимость записать блокером соответствующей проверки.
 
 ### CF-02 — Схема данных, безопасный API и единый доступ
 

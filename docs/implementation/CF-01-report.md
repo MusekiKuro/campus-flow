@@ -2,7 +2,7 @@
 
 Обновлено: 09.10.2026, Asia/Almaty. Ветка `campusflow/implementation`, исходный commit документов `cb16ea4`. Ответственный за общие `PROJECT_STATE.md` и `TASKS.md` — координатор; эти файлы исполнитель не менял. Commit scaffold также сделает координатор после ревью.
 
-**Статус: частично проверено, обязательный PostgreSQL gate заблокирован доступом к Docker daemon.** Основа JHipster 9.4.0 с требуемыми технологиями создана; Java unit, npm install/typecheck/build/UI tests проходят. Полный `./mvnw verify` запущен и завершился exit 1: Testcontainers не получил доступ к Docker, поэтому `BootstrapIT` скомпилирован, но его проверки PostgreSQL, Liquibase, защищённого API и OpenAPI не исполнились. CF-01 нельзя считать завершённой.
+**Статус: обязательные CF-01 runtime-проверки прошли; ожидается итоговое независимое ревью и фиксация координатором.** Основа JHipster 9.4.0 с требуемыми технологиями создана. После настройки штатного доступа к Docker полный `./mvnw -ntp verify` на Java 21 завершился exit 0: 46 unit и 117 integration tests без failures/errors/skips, в том числе `BootstrapIT` 2/2 на настоящем PostgreSQL 18.6. Отдельно прошли тест сохранности Compose volume, live JWT/OpenAPI и Playwright 41/41. Первоначальный отказ Testcontainers от 08.10 описан ниже как исторический результат до настройки Docker.
 
 ## Изменения
 
@@ -10,15 +10,16 @@
 - Добавлены `package-lock.json` и команды `typecheck`, `test:ui`, `build:ui`, `test:e2e`, `api:generate`, `api:check`, `test:tools`; существующий `lint` используется напрямую. `docker:db:down` сохраняет volume, удаление данных вынесено в явно названный `docker:db:reset`.
 - Отдельный `tsconfig.typecheck.json` отключает project references только для проверки основного приложения без emit. Прямой `tsc --noEmit --project tsconfig.json` в генерации выдавал TS6305 по не созданным `.d.ts` для `tsconfig.vitest.json`; `tsc --build --noEmit` дополнительно выдавал TS6310. Исходные настройки сборки генератора не переписаны.
 - `scripts/openapi.mjs` экспортирует защищённый `/v3/api-docs` по JWT администратора и сравнивает сохранённый JSON с работающим API. Три локальных теста написаны до реализации: RED из-за отсутствующего скрипта, затем GREEN на generate, расхождение и совпадение.
-- `BootstrapIT.loadsContextAndMigratesPostgres` через существующий `DatabaseTestcontainer` проверяет продукт БД, имя базы, записи Liquibase, таблицу `jhi_user`, admin API и OpenAPI. Второй тест требует 401 для анонимного клиента. Оба зависят от настоящего PostgreSQL и пока не прошли из-за Docker.
+- `BootstrapIT.loadsContextAndMigratesPostgres` через существующий `DatabaseTestcontainer` проверяет продукт БД, имя базы, записи Liquibase, таблицу `jhi_user`, admin API и OpenAPI. Второй тест требует 401 для анонимного клиента. Оба прошли на настоящем PostgreSQL 18.6 в итоговом `verify`.
 - Jib runtime image выровнен с Java 21, `.superpowers/` игнорируется Git, README описывает воспроизводимый запуск. Удалён неиспользуемый `eslint-disable` из сгенерированного `routes.tsx`.
 - В `pom.xml` закреплён `commons-text` 1.15.0 для обеих цепочек Liquibase 5.0.3 и opencsv 5.12.0. Это устраняет обнаруженный Maven Enforcer `dependencyConvergence` без отключения правила и без понижения версии прямой зависимости Liquibase.
 - По замечанию независимого ревью PostgreSQL получил именованный Compose volume `postgresql-data:/var/lib/postgresql`; этот volume объявлен в `postgresql.yml`, `services.yml` и `app.yml`, так как последние два используют `extends`. Скрипт `docker:db:down` не использует `-v`, а удаление данных остаётся явной командой `docker:db:reset`. README исправлен: стандартный `./mvnw` запускает dev-сборку клиента.
 - Совместимые dev-зависимости обновлены до `concurrently@10.0.6` и `sass@1.105.1` с новым lockfile. `generator-jhipster@9.4.0` и `vite-plugin-static-copy@4.1.1` не понижались.
+- Portable Temurin 21.0.12.1+1 и Node 24.21.0 восстановлены из официальных архивов в игнорируемом `/.tools/`, оба SHA-256 совпали с baseline; системные Java/Node не менялись. Из живого разрешённого API сохранён [OpenAPI 3.1 контракт](../api/openapi.json) без JWT.
 
 ## Проверки и доказательства
 
-Все npm-команды ниже запускались с Node 24.21.0/npm 11.19.0; Maven — с Temurin 21.0.12.1+1/Maven Wrapper 3.9.16. Portable инструменты находились в `/tmp/campusflow-node24` и `/tmp/campusflow-jdk21`; обычный запуск требует эквиваленты на PATH. Генератор 9.4.0 установлен в `/tmp/campusflow-tools`. Скачанные JDK/Node сверены с официальными SHA-256 (см. baseline).
+Первоначальные npm-команды 08.10 запускались с Node 24.21.0/npm 11.19.0; Maven — с Temurin 21.0.12.1+1/Maven Wrapper 3.9.16. Portable инструменты тогда находились в `/tmp/campusflow-node24` и `/tmp/campusflow-jdk21`, а генератор 9.4.0 — в `/tmp/campusflow-tools`. Для итогового runtime-прогона 09.10 Temurin 21.0.12.1+1 и Node 24.21.0/npm 11.19.0 восстановлены в `/.tools/`. Скачанные архивы сверены с официальными SHA-256 (см. baseline); обычный запуск требует эквивалентные версии на PATH.
 
 | Проверка | Результат |
 | --- | --- |
@@ -34,7 +35,7 @@
 | `npm run test:ui` | exit 0; Vitest 5.0.0, **17 files/133 tests passed**; отчёт `target/test-results/TESTS-results-vitest.xml` |
 | `npm run lint` после последней правки | exit 0, **0 errors/0 warnings**. Первый прогон дал одно generated предупреждение `eslint-disable`, оно исправлено; промежуточная ошибка форматирования нового скрипта также исправлена и проверена повторно |
 | `npm run test:tools` после последней правки | exit 0, **3/3 tests passed** с локальным HTTP API и проверкой JWT-заголовка |
-| `./mvnw -ntp verify` | **exit 1**, unit **46/46**, Failsafe **117 tests: 9 passed, 108 context errors**; `BootstrapIT` 2 errors до выполнения assertions. Причина — `Could not find a valid Docker environment`; XML в `target/failsafe-reports/` |
+| `./mvnw -ntp verify` 08.10 до настройки Docker | **exit 1**, unit **46/46**, Failsafe **117 tests: 9 passed, 108 context errors**; `BootstrapIT` 2 errors до выполнения assertions. Причина — `Could not find a valid Docker environment`. Итоговый успешный прогон 09.10 приведён ниже |
 
 После fix round 1 (08–09.10.2026) выполнены следующие **затронутые клиентские проверки** на обновлённом `package-lock.json`. Все шесть exit codes ниже наблюдались непосредственно при запуске 08.10; 09.10 логи прочитаны повторно, suite без новых исходных изменений не запускались. Логи сохранены в `target/cf01/`.
 
@@ -51,9 +52,27 @@
 
 Статическая проверка Compose после исправления: `docker compose -f src/main/docker/{postgresql,services,app}.yml config --quiet` выполнена **отдельно для каждого файла**, все три команды дали **exit 0** вне sandbox, без вывода. Точные команды и exit codes сохранены в [`target/cf01/compose-config.log`](../../target/cf01/compose-config.log). Внутри sandbox snap-confine прекращает каждый вызов до разбора YAML; в разрешённом внешнем вызове статическая проверка успешна. Это не доказывает сохранность контрольной записи при реальном `down/up`.
 
-Сохранившиеся XML отчёты повторно прочитаны координатором 09.10: Surefire 9 файлов/46 тестов без failures/errors/skips, JVM 21.0.12.1 и Jupiter engine 6.0.3; Failsafe 14 файлов/117 тестов/108 errors, оба теста `BootstrapIT` остановлены до assertions. Файлы `target/` доступны в этой рабочей копии. Временные `/tmp/campusflow-*` с JDK, Node, effective POM, dependency tree, Maven и audit логами после смены дня отсутствуют; их команды и исторические результаты приведены выше, но исходные временные файлы более не доступны для повторного просмотра. Новый Maven run 09.10 не выполнялся, так как Java/POM не менялись после успешного unit прогона, а Docker gate остаётся закрытым.
+До настройки Docker сохранённые XML были повторно прочитаны координатором 09.10: Surefire 9 файлов/46 тестов без failures/errors/skips, JVM 21.0.12.1 и Jupiter engine 6.0.3; прежний Failsafe 14 файлов/117 тестов/108 errors, оба теста `BootstrapIT` остановились до assertions. Временные `/tmp/campusflow-*` с JDK, Node, effective POM, dependency tree, Maven и audit логами после смены дня исчезли. Эти факты относятся только к первому прерванному окружением этапу; успешный runtime-прогон ниже создал новые XML.
 
-Docker в sandbox завершился ошибкой snap `read-only XDG_RUNTIME_DIR`; в разрешённом внешнем запуске клиент Docker 29.8.0 ответил `permission denied` для `unix:///var/run/docker.sock`. Testcontainers 2.0.5 в `verify` обнаружил тот же недоступный socket и остановил контекст до подключения/миграций. Диагностика координатора 09.10 показала уже установленный Docker snap 29.8.0 (rev 3613) и работающий `docker.dockerd`; socket принадлежит `root:root` с mode `660`, группа `docker` отсутствует. Требуется штатно настроить доступ текущего пользователя к существующему daemon; переустановка Docker не нужна. Обычный sudo без пароля и rootless runtime недоступны. Права/группы исполнитель не менял.
+Ранее Docker в sandbox завершался ошибкой snap `read-only XDG_RUNTIME_DIR`, а внешний клиент 29.8.0 получал `permission denied` для `unix:///var/run/docker.sock`. Пользователь настроил штатный доступ; 09.10 `docker info` вне sandbox вернул daemon 29.8.0 с exit 0. Внутри sandbox snap-confine по-прежнему не запускает Docker, поэтому runtime-команды выполнены разрешённым внешним способом. Исполнитель не менял системные права или группы.
+
+## Итоговые runtime-проверки 09.10.2026
+
+После восстановления toolchain первый `verify` был прерван вместе с предыдущим turn на этапе Surefire, без Failsafe и без итогового exit code; его лог сохранён как `target/cf01/verify-interrupted.log`. Повторный **непрерванный** прогон дал следующие результаты:
+
+| Проверка | Фактический результат и свидетельство |
+| --- | --- |
+| `docker info` вне sandbox | exit 0, Docker daemon 29.8.0 |
+| `./mvnw -ntp verify` с `JAVA_HOME=.tools/jdk21` | **exit 0, BUILD SUCCESS**; Enforcer `DependencyConvergence passed`, Surefire **46/46**, Failsafe **117/117**, ноль failures/errors/skips. [`verify-runtime.log`](../../target/cf01/verify-runtime.log), [`verify-runtime.exit`](../../target/cf01/verify-runtime.exit) |
+| `BootstrapIT` внутри Failsafe | **2/2 passed** на Testcontainers `postgres:18.6`; контейнер реально стартовал с JDBC `localhost:32769/campusflow` в этом прогоне, Liquibase и assertions БД/API исполнены. XML `target/failsafe-reports/TEST-com.campusflow.BootstrapIT.xml` содержит JVM 21.0.12.1 и `junit-jupiter-engine-6.0.3.jar` |
+| Актуальные XML | Surefire 9 файлов/46 тестов; Failsafe 14 файлов/117 тестов; в обоих наборах 0 errors/failures/skips |
+| Изолированная проверка Compose volume | Project `cf01-persistence-20261009` создал только свой volume `cf01-persistence-20261009_postgresql-data` на `/var/lib/postgresql`. `up --wait`, CREATE/INSERT, обычный `down`, повторный `up --wait` и SELECT дали exit 0; SELECT вернул контрольный `cf01-20261009`. Затем **только этот тестовый project** удалён `down -v` exit 0; `docker volume inspect` подтвердил отсутствие его volume (ожидаемый exit 1). [`compose-persistence.log`](../../target/cf01/compose-persistence.log) |
+| Live JWT и OpenAPI | На локальном dev-приложении анонимный `/v3/api-docs` вернул 401; вход администратора вернул 200 и JWT (не выведен и не сохранён); с JWT `/api/account`, `/api/admin/users` и `/v3/api-docs` вернули 200. API выдаёт OpenAPI 3.1.0 с 12 paths. `npm run api:generate` и `npm run api:check` оба exit 0 через документированный `http://localhost:8080`; контракт [docs/api/openapi.json](../api/openapi.json). [`live-api.log`](../../target/cf01/live-api.log), [`live-api.exit`](../../target/cf01/live-api.exit) |
+| `npm run test:e2e` | **exit 0, Playwright Chromium 41/41 passed** против работающего :8080. Браузер скачан только в игнорируемый `.tools/playwright-browsers`. [`playwright.log`](../../target/cf01/playwright.log), [`playwright.exit`](../../target/cf01/playwright.exit) |
+
+Dev PostgreSQL `campusflow-postgresql-1` и приложение на `:8080` оставлены работающими для последующих локальных демонстрационных/API-проверок координатора; старт БД — [`demo-db.log`](../../target/cf01/demo-db.log), сервер — [`demo-app.log`](../../target/cf01/demo-app.log). Это отдельный обычный dev volume `campusflow_postgresql-data`; его **не** очищали. Архивы JDK/Node и браузерный кеш находятся в игнорируемом `/.tools/`, не в Git.
+
+В ходе Maven frontend `npm install` на итоговом lockfile показал сводку **12 advisories (8 high, 4 critical)**. Это вывод установщика, а не детальный повторный `npm audit`/доказательство уязвимости runtime. Расклад старого audit ниже остаётся историей до обновления `concurrently` и Sass.
 
 Read-only `npm audit --json` **до fix round** завершился ожидаемым exit 1: **15 dev/build graph advisories (9 high, 6 critical)**. `npm audit --omit=dev --json` тогда завершился exit 0 с **0 production advisories**. Это историческая классификация npm graph до обновления двух зависимостей; временные JSON в `/tmp/campusflow-npm-audit*.json` более не доступны. Аудит после fix round не запускался, поэтому его численные результаты здесь не заявляются.
 
@@ -66,10 +85,8 @@ Read-only `npm audit --json` **до fix round** завершился ожида�
 
 Остальные 11 записей прежнего audit — транзитивные звенья этих цепочек. Автоматическое `npm audit fix --force` не применялось; откат JHipster/Vite plugin менял бы выбранную основу. Исходное предупреждение Maven Enforcer для `commons-text` через Liquibase/opencsv устранено управлением версией 1.15.0 и повторным `validate`. Оставшиеся длинные Ant property warnings исходят из generated Maven plugin и не являются ошибкой проверок.
 
-## Оставшиеся критерии и следующий шаг
+## Передача координатору и границы CF-01
 
-- После настройки штатного доступа текущего пользователя к уже работающему Docker daemon или предоставления разрешённого совместимого endpoint повторить **полный** `./mvnw verify` на JDK 21 и устранить подтверждённые ошибки `BootstrapIT`/исходных IT, если они проявятся после старта PostgreSQL. Проверить в отчётах реально запущенный JUnit 6, Liquibase и соединение PostgreSQL. Пока совместимость полного стека не `PASS`.
-- На доступном Docker daemon проверить `docker:db:up`, контрольную запись в PostgreSQL, `docker:db:down`/`docker:db:up` и сохранность записи в именованном volume; затем отдельно проверить осознанный reset. Статический `config --quiet` этого runtime gate не заменяет.
-- На работающем приложении под действующим JWT администратора исполнить `npm run api:generate`/`api:check` и проверить доступность `/v3/api-docs`; локальные тесты скрипта не заменяют этот runtime gate.
-- `npm run test:e2e` не запускался: для Playwright нужен работающий сервер с PostgreSQL. Полный казахский словарь, восьмичасовая отзывная сессия и бизнес-функции относятся к последующим CF-задачам.
-- Независимое ревью scaffold и данного отчёта делает координатор с reviewer; подтверждённые замечания по CF-01 исправит тот же исполнитель и повторит затронутые проверки.
+Обязательные проверки основы CF-01 теперь выполнены на итоговых файлах: Java 21/Boot 4/JUnit 6, реальный PostgreSQL/Liquibase, Compose persistence, live OpenAPI и Playwright. Существенных новых исходных ошибок при runtime-прогонах не обнаружено. Нужны финальное независимое ревью добавленного OpenAPI контракта, изменений `.gitignore` и этого отчёта, затем фиксация координатором. Локальные `target/cf01/` и `/.tools/` игнорируются Git; численные результаты и команды продублированы здесь для сохранения свидетельств после очистки временных файлов.
+
+Полный казахский словарь, восьмичасовая отзывная сессия, роли CampusFlow и бизнес-функции относятся к последующим CF-задачам. Сводка npm advisories требует отдельного планового разбора, если координатор включит его в будущий scope; она не меняет результат функциональных CF-01 gates.

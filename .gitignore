@@ -74,6 +74,7 @@ out/
 /log/
 /target/
 /.superpowers/
+/.tools/
 
 ######################
 # Gradle

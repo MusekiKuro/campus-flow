@@ -9,7 +9,7 @@ CampusFlow — приложение для студенческих команд
 - Node.js **24.21.0 или новее** и npm 10+ для сгенерированного клиента. Сам генератор допускает Node 22, но `package.json` приложения требует Node 24.21.0+.
 - Рабочий Docker daemon с доступом текущего пользователя для PostgreSQL 18 и интеграционных тестов Testcontainers.
 
-Настройки генератора закреплены в [.yo-rc.json](.yo-rc.json). Версии и фактические результаты первого прогона записаны в [generation-baseline.md](docs/implementation/generation-baseline.md) и [CF-01-report.md](docs/implementation/CF-01-report.md).
+Настройки генератора закреплены в [.yo-rc.json](.yo-rc.json). Версии и фактические результаты проверок записаны в [generation-baseline.md](docs/implementation/generation-baseline.md) и [CF-01-report.md](docs/implementation/CF-01-report.md). На Java 21 и доступном Docker прошли Maven `verify` (46 unit и 117 integration tests), проверка сохранности PostgreSQL volume, live OpenAPI и 41 Playwright тест.
 
 ## Локальный запуск
 
