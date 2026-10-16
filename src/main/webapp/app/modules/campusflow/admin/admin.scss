@@ -1,0 +1,314 @@
+.cf-admin {
+  max-width: 1180px;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.cf-admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #d8d8dd;
+  padding-bottom: 24px;
+}
+.cf-admin-head h1 {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cf-admin-head .cf-primary {
+  margin-top: 8px;
+}
+.cf-admin-filters {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 0;
+  border-bottom: 1px solid #d8d8dd;
+}
+.cf-admin-filters label,
+.cf-admin-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+}
+.cf-admin select,
+.cf-admin input,
+.cf-admin textarea {
+  min-height: 44px;
+  border: 1px solid #a7a9b0;
+  background: #fff;
+  color: #17181c;
+  padding: 9px 12px;
+  border-radius: 0;
+}
+.cf-admin textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.cf-admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+.cf-admin table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.cf-admin th,
+.cf-admin td {
+  border-bottom: 1px solid #d8d8dd;
+  padding: 16px 12px;
+  vertical-align: top;
+}
+.cf-admin th {
+  color: #424650;
+  font-size: 0.875rem;
+}
+.cf-admin td:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cf-admin-cell-label {
+  display: none;
+}
+.cf-admin td button,
+.cf-admin-pages button,
+.cf-admin-current button,
+.cf-admin-buttons button {
+  min-height: 44px;
+  border: 1px solid #002fa7;
+  padding: 8px 12px;
+  background: #fff;
+  color: #002fa7;
+}
+.cf-admin button.cf-primary {
+  background: #002fa7;
+  color: #fff;
+  border: 1px solid #002fa7;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+.cf-admin button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cf-admin-pages {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+.cf-admin-editor {
+  margin-top: 36px;
+  border-top: 1px solid #002fa7;
+  padding-top: 24px;
+}
+.cf-admin-editor form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+.cf-admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cf-admin-field label {
+  font-weight: 600;
+}
+.cf-admin-field [aria-invalid='true'] {
+  border-color: #a12b2b;
+}
+.cf-admin-field small[role='alert'] {
+  color: #8c1d1d;
+}
+.cf-admin-editor h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+.cf-admin-editor small {
+  font-weight: 400;
+  color: #575b65;
+}
+.cf-admin-editor .cf-admin-check {
+  flex-direction: row;
+  align-items: center;
+}
+.cf-admin-check input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
+.cf-admin-buttons,
+.cf-admin-current {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cf-admin-current {
+  border-left: 3px solid #002fa7;
+  padding: 16px;
+  background: #f7f7f8;
+}
+.cf-admin-current h3,
+.cf-admin-current p {
+  width: 100%;
+  margin: 0;
+}
+.cf-admin-teams .cf-admin-filters {
+  align-items: end;
+}
+.cf-admin-teams .cf-admin-filters label {
+  flex: 1 1 16rem;
+}
+.cf-admin-teams .cf-admin-filters input {
+  flex: 2 1 20rem;
+}
+.cf-admin-teams .cf-admin-notice {
+  margin: 20px 0 0;
+  border-left: 3px solid #002fa7;
+  padding: 12px 16px;
+  background: #f4f7ff;
+}
+.cf-admin-team-detail {
+  margin-top: 36px;
+  border-top: 2px solid #002fa7;
+  padding-top: 24px;
+}
+.cf-admin-team-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.cf-admin-team-detail-head h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+.cf-admin-team-detail-head p {
+  margin: 8px 0 0;
+  color: #424650;
+}
+.cf-admin-team-eyebrow {
+  color: #002fa7 !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cf-admin-team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 24px;
+}
+.cf-admin-team-grid section {
+  min-width: 0;
+  border-top: 1px solid #aab6d4;
+  padding-top: 16px;
+}
+.cf-admin-team-grid h3 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+.cf-admin-team-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-admin-team-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid #e1e4eb;
+  padding: 12px 0;
+}
+.cf-admin-team-list li > :last-child {
+  flex: 0 0 auto;
+  color: #525866;
+  text-align: right;
+}
+.cf-admin-team-list a {
+  color: #002fa7;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.cf-admin-team-blocker {
+  border-left: 3px solid #9a321c;
+  padding: 10px 12px;
+  background: #fff7f4;
+}
+.cf-admin-confirm-backdrop {
+  position: fixed;
+  z-index: 1050;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 45%);
+}
+.cf-admin-confirm {
+  width: min(100%, 34rem);
+  border-top: 4px solid #002fa7;
+  padding: 28px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 20%);
+}
+.cf-admin-confirm h3 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+}
+.cf-admin-confirm p {
+  margin-bottom: 24px;
+}
+@media (max-width: 700px) {
+  .cf-admin-editor form {
+    grid-template-columns: 1fr;
+  }
+  .cf-admin-team-grid {
+    grid-template-columns: 1fr;
+  }
+  .cf-admin-table-wrap {
+    overflow-x: visible;
+  }
+  .cf-admin table,
+  .cf-admin tbody,
+  .cf-admin tr,
+  .cf-admin td {
+    display: block;
+  }
+  .cf-admin thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .cf-admin tr {
+    border-bottom: 1px solid #d8d8dd;
+    padding: 12px 0;
+  }
+  .cf-admin td {
+    border: 0;
+    padding: 5px 0;
+    overflow-wrap: anywhere;
+  }
+  .cf-admin td:last-child {
+    display: flex;
+  }
+  .cf-admin-cell-label {
+    display: inline;
+    font-weight: 600;
+  }
+}

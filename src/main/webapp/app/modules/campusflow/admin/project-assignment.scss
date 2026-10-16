@@ -1,0 +1,297 @@
+.cf-project-assignments {
+  max-width: 1160px;
+  min-width: 0;
+  color: #15171b;
+  overflow-wrap: anywhere;
+}
+
+.cf-project-assignments *,
+.cf-project-assignments *::before,
+.cf-project-assignments *::after {
+  box-sizing: border-box;
+}
+
+.cf-assignment-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  border-bottom: 1px solid #d7d9de;
+  padding-bottom: 24px;
+}
+
+.cf-assignment-kicker {
+  margin: 0 0 12px;
+  color: #002fa7;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cf-assignment-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.cf-assignment-queues {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-project-assignments button {
+  min-height: 42px;
+  border: 1px solid #002fa7;
+  border-radius: 0;
+  padding: 8px 14px;
+  background: #002fa7;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cf-project-assignments button:disabled {
+  border-color: #aeb3bd;
+  background: #e8e9ec;
+  color: #676c75;
+  cursor: not-allowed;
+}
+
+.cf-project-assignments button:focus-visible,
+.cf-project-assignments input:focus,
+.cf-project-assignments select:focus {
+  outline: 3px solid #6d91ff;
+  outline-offset: 2px;
+}
+
+.cf-assignment-queues button[aria-pressed='true'] {
+  background: #fff;
+  color: #002fa7;
+}
+
+.cf-assignment-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 28px 0 12px;
+}
+
+.cf-assignment-search {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 560px);
+}
+
+.cf-assignment-search label,
+.cf-assignment-status-filter,
+.cf-assignment-controls label {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.cf-assignment-search > div {
+  display: flex;
+  gap: 8px;
+}
+
+.cf-project-assignments input,
+.cf-project-assignments select {
+  min-width: 0;
+  border: 1px solid #9da2ad;
+  border-radius: 0;
+  background: #fff;
+  color: #15171b;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.cf-assignment-search input {
+  width: 100%;
+}
+
+.cf-assignment-status-filter {
+  display: grid;
+  gap: 8px;
+}
+
+.cf-assignment-count {
+  min-height: 24px;
+  color: #5b606a;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-assignment-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #d7d9de;
+}
+
+.cf-assignment-row {
+  display: grid;
+  grid-template-columns: 56px minmax(220px, 1fr) minmax(250px, 0.85fr);
+  align-items: start;
+  gap: 20px;
+  border-bottom: 1px solid #d7d9de;
+  padding: 22px 4px;
+}
+
+.cf-assignment-index {
+  color: #002fa7;
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-assignment-project h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.cf-assignment-project p {
+  margin: 4px 0;
+  color: #5b606a;
+}
+
+.cf-assignment-status {
+  display: inline-block;
+  margin: 8px 0;
+  border-left: 2px solid #002fa7;
+  padding-left: 8px;
+  color: #002fa7;
+  font-size: 0.8rem;
+}
+
+.cf-assignment-current {
+  padding-top: 4px;
+  font-size: 0.9rem;
+}
+
+.cf-assignment-current span {
+  color: #5b606a;
+}
+
+.cf-assignment-controls {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+
+.cf-assignment-candidates {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+}
+
+.cf-assignment-candidate-total {
+  color: #5b606a;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-assignment-controls select {
+  width: 100%;
+}
+
+.cf-assignment-mentor-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.cf-assignment-mentor-pager button,
+.cf-project-assignments .cf-assignment-secondary {
+  min-height: 36px;
+  padding: 6px 9px;
+  background: #fff;
+  color: #002fa7;
+  font-size: 0.82rem;
+}
+
+.cf-assignment-mentor-pager button:last-child {
+  justify-self: end;
+}
+
+.cf-assignment-mentor-pager span {
+  color: #5b606a;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-assignment-readonly,
+.cf-assignment-feedback,
+.cf-assignment-state,
+.cf-assignment-empty {
+  border-left: 3px solid #002fa7;
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: #f4f6fb;
+  color: #30343c;
+}
+
+.cf-assignment-small-state {
+  margin: 0;
+  color: #5b606a;
+}
+
+.cf-assignment-project-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cf-assignment-project-pager span {
+  color: #5b606a;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 820px) {
+  .cf-assignment-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cf-assignment-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px 14px;
+  }
+
+  .cf-assignment-controls,
+  .cf-assignment-readonly {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .cf-assignment-search > div,
+  .cf-assignment-project-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cf-assignment-project-pager span {
+    text-align: center;
+  }
+
+  .cf-assignment-mentor-pager {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cf-assignment-mentor-pager span {
+    text-align: center;
+  }
+}

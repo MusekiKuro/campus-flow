@@ -1,0 +1,309 @@
+.cf-dashboard {
+  width: 100%;
+  max-width: 1240px;
+  margin-top: 36px;
+}
+
+.cf-dashboard-heading {
+  border-bottom: 1px solid #d8d8dd;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+}
+
+.cf-dashboard-heading .cf-eyebrow {
+  margin: 0 0 10px;
+}
+
+.cf-dashboard-heading h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.cf-dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #d8d8dd;
+  border-left: 1px solid #d8d8dd;
+}
+
+.cf-dashboard-metric {
+  display: grid;
+  min-height: 116px;
+  align-content: space-between;
+  gap: 14px;
+  padding: 15px;
+  border-right: 1px solid #d8d8dd;
+  border-bottom: 1px solid #d8d8dd;
+  color: #17181c;
+  text-decoration: none;
+}
+
+a.cf-dashboard-metric:hover {
+  background: #f7f7f8;
+  color: #002fa7;
+}
+
+.cf-dashboard-metric span {
+  color: #575b65;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.cf-dashboard-metric strong {
+  color: #002fa7;
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-dashboard-student-metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.cf-dashboard-student-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr);
+  gap: 28px;
+  margin-top: 30px;
+}
+
+.cf-dashboard-student-side {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+
+.cf-dashboard-projects {
+  padding: 0;
+  border-top: 1px solid #d8d8dd;
+  margin: 0;
+  list-style: none;
+}
+
+.cf-dashboard-projects > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-dashboard-projects > li > a {
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.cf-dashboard-projects > li > p,
+.cf-dashboard-projects > li > small {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #575b65;
+  font-size: 0.86rem;
+}
+
+.cf-dashboard-projects > li > time {
+  color: #575b65;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cf-dashboard-all-link {
+  display: inline-flex;
+  margin-top: 12px;
+  font-weight: 650;
+}
+
+.cf-dashboard-mentor-queues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 28px;
+}
+
+.cf-dashboard-watch {
+  margin-top: 28px;
+}
+
+.cf-dashboard .cf-my-tasks-embedded {
+  max-width: none;
+  margin-top: 36px;
+}
+
+.cf-dashboard .cf-my-tasks-embedded .cf-my-tasks-heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.cf-dashboard .cf-my-tasks-all-link {
+  display: inline-flex;
+  margin-top: 16px;
+  font-weight: 650;
+}
+
+.cf-dashboard-section {
+  min-width: 0;
+}
+
+.cf-dashboard-section h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.cf-dashboard-task-list,
+.cf-dashboard-feedback-list {
+  padding: 0;
+  border-top: 1px solid #d8d8dd;
+  margin: 0;
+  list-style: none;
+}
+
+.cf-dashboard-task-list > li,
+.cf-dashboard-feedback-list > li {
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-dashboard-task {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 4px;
+}
+
+.cf-dashboard-task-number {
+  color: #002fa7;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.cf-dashboard-task-number::before {
+  counter-increment: dashboard-task;
+  content: counter(dashboard-task, decimal-leading-zero);
+}
+
+.cf-dashboard-task-list {
+  counter-reset: dashboard-task;
+}
+
+.cf-dashboard-task a,
+.cf-dashboard-feedback-list a {
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cf-dashboard-task p,
+.cf-dashboard-feedback-list p {
+  margin: 4px 0 0;
+  color: #575b65;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.cf-dashboard-task time,
+.cf-dashboard-feedback-list small {
+  color: #575b65;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cf-dashboard-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 7px;
+  border: 1px solid #d8d8dd;
+  color: #17181c;
+  font-size: 0.78rem;
+}
+
+.cf-dashboard-status-review,
+.cf-dashboard-status-in_progress {
+  border-color: #002fa7;
+  color: #002fa7;
+}
+
+.cf-dashboard-feedback-list li {
+  display: grid;
+  gap: 6px;
+  padding: 13px 4px;
+}
+
+.cf-dashboard-feedback-list small {
+  white-space: normal;
+}
+
+.cf-dashboard-empty {
+  padding: 14px;
+  border-top: 1px solid #d8d8dd;
+  border-bottom: 1px solid #d8d8dd;
+  margin: 0;
+  color: #575b65;
+}
+
+.cf-dashboard-project-counts {
+  margin-top: 28px;
+}
+
+.cf-dashboard-admin-users {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .cf-dashboard-metrics,
+  .cf-dashboard-admin-users {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cf-dashboard-student-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-dashboard-mentor-queues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .cf-dashboard-student-metrics,
+  .cf-dashboard-metrics,
+  .cf-dashboard-admin-users {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-dashboard-task {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 7px 10px;
+  }
+
+  .cf-dashboard-student-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-dashboard-projects > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-dashboard-projects > li > p,
+  .cf-dashboard-projects > li > small {
+    grid-column: 1;
+  }
+
+  .cf-dashboard-task .cf-dashboard-status,
+  .cf-dashboard-task time {
+    grid-column: 2;
+  }
+
+  .cf-dashboard-task time {
+    white-space: normal;
+  }
+}
