@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261010000100-cf04-pending-pair" author="campusflow" dbms="postgresql">
+        <sql>DROP INDEX ux_cf_membership_request_pending</sql>
+        <sql>CREATE UNIQUE INDEX ux_cf_membership_request_pending_pair ON cf_team_membership_request(team_id,user_id) WHERE status = 'PENDING'</sql>
+    </changeSet>
+</databaseChangeLog>
