@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+  <changeSet id="20261009000100-cf03-account" author="campusflow" dbms="postgresql">
+    <sql><![CDATA[
+ALTER TABLE jhi_user ALTER COLUMN first_name TYPE varchar(200);
+ALTER TABLE jhi_user ALTER COLUMN last_name TYPE varchar(200);
+CREATE UNIQUE INDEX ux_cf_user_email_ci ON jhi_user(lower(email)) WHERE email IS NOT NULL;
+    ]]></sql>
+  </changeSet>
+</databaseChangeLog>

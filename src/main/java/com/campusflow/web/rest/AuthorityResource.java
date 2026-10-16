@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,6 +30,7 @@ public class AuthorityResource {
     private static final Logger LOG = LoggerFactory.getLogger(AuthorityResource.class);
 
     private static final String ENTITY_NAME = "adminAuthority";
+    private static final Set<String> RESERVED_AUTHORITY_NAMES = Set.of("ROLE_ADMIN", "ROLE_MENTOR", "ROLE_USER");
 
     @Value("${jhipster.clientApp.name:campusflow}")
     private String applicationName;
@@ -95,6 +97,9 @@ public class AuthorityResource {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> deleteAuthority(@PathVariable("id") String id) {
         LOG.debug("REST request to delete Authority : {}", id);
+        if (RESERVED_AUTHORITY_NAMES.contains(id)) {
+            throw new BadRequestAlertException("reserved authority cannot be deleted", ENTITY_NAME, "authority.reserved");
+        }
         authorityRepository.deleteById(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id))

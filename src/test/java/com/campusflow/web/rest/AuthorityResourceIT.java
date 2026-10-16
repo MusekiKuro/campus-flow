@@ -8,8 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.campusflow.IntegrationTest;
 import com.campusflow.domain.Authority;
+import com.campusflow.domain.User;
+import com.campusflow.domain.enumeration.GlobalRole;
 import com.campusflow.repository.AuthorityRepository;
+import com.campusflow.repository.UserRepository;
 import jakarta.persistence.EntityManager;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,12 +39,22 @@ class AuthorityResourceIT {
 
     private static final String ENTITY_API_URL = "/api/authorities";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{name}";
+    private static final String TEST_ADMIN_PASSWORD = "cf-authority-test-password";
 
     @Autowired
     private ObjectMapper om;
 
     @Autowired
     private AuthorityRepository authorityRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private EntityManager em;
@@ -174,6 +191,75 @@ class AuthorityResourceIT {
 
         // Validate the database contains one less item
         assertDecrementedRepositoryCount(databaseSizeBeforeDelete);
+    }
+
+    @Test
+    @Transactional
+    void reservedAuthoritiesCannotBeDeletedAndMentorProvisioningRemainsAvailable() throws Exception {
+        jdbc.update("delete from jhi_user_authority where authority_name in ('ROLE_ADMIN', 'ROLE_MENTOR', 'ROLE_USER')");
+        assertThat(jdbc.queryForObject(
+            "select count(*) from jhi_user_authority where authority_name in ('ROLE_ADMIN', 'ROLE_MENTOR', 'ROLE_USER')",
+            Long.class
+        )).isZero();
+
+        for (String reservedAuthority : Set.of("ROLE_ADMIN", "ROLE_MENTOR", "ROLE_USER")) {
+            restAuthorityMockMvc
+                .perform(delete(ENTITY_API_URL_ID, reservedAuthority).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("error.authority.reserved"));
+            assertThat(authorityRepository.existsById(reservedAuthority)).isTrue();
+        }
+
+        String adminEmail = "cf-authority-admin-" + UUID.randomUUID() + "@example.org";
+        User administrator = new User();
+        administrator.setLogin("cf-authority-" + UUID.randomUUID().toString().replace("-", ""));
+        administrator.setPassword(passwordEncoder.encode(TEST_ADMIN_PASSWORD));
+        administrator.setFirstName("Authority");
+        administrator.setLastName("Test Admin");
+        administrator.setEmail(adminEmail);
+        administrator.setLangKey("en");
+        administrator.setActivated(true);
+        administrator.setAuthorities(Set.of(authorityRepository.findById("ROLE_ADMIN").orElseThrow()));
+        userRepository.saveAndFlush(administrator);
+
+        String token = om.readTree(
+            restAuthorityMockMvc
+                .perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(Map.of("email", adminEmail, "password", TEST_ADMIN_PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString()
+        ).path("token").asString();
+        String mentorEmail = "cf-authority-mentor-" + UUID.randomUUID() + "@example.org";
+        var createdMentor = restAuthorityMockMvc
+            .perform(post("/api/admin/users").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(Map.of(
+                    "firstName", "Provisioned", "lastName", "Mentor", "email", mentorEmail,
+                    "password", TEST_ADMIN_PASSWORD, "role", GlobalRole.MENTOR, "preferredLocale", "en"
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        assertThat(om.readTree(createdMentor.getResponse().getContentAsString()).path("role").asString()).isEqualTo("MENTOR");
+        assertThat(jdbc.queryForObject(
+            "select count(*) from jhi_user_authority ua join jhi_user u on u.id=ua.user_id where u.email=? and ua.authority_name='ROLE_MENTOR'",
+            Long.class, mentorEmail
+        )).isEqualTo(1L);
+    }
+
+    @Test
+    @Transactional
+    @WithMockUser(authorities = { "ROLE_USER" })
+    void deleteAuthorityRemainsAdminOnly() throws Exception {
+        authority.setName(UUID.randomUUID().toString());
+        insertedAuthority = authorityRepository.saveAndFlush(authority);
+
+        restAuthorityMockMvc
+            .perform(delete(ENTITY_API_URL_ID, authority.getName()).accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.message").value("error.http.403"));
+
+        assertThat(authorityRepository.existsById(authority.getName())).isTrue();
     }
 
     protected long getRepositoryCount() {

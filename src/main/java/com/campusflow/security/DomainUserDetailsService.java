@@ -49,7 +49,7 @@ public class DomainUserDetailsService implements UserDetailsService {
     }
 
     private org.springframework.security.core.userdetails.User createSpringSecurityUser(String lowercaseLogin, User user) {
-        if (!user.isActivated()) {
+        if (!user.isActivated() || user.getDeletedAt() != null) {
             throw new UserNotActivatedException("User " + lowercaseLogin + " was not activated");
         }
         return UserWithId.fromUser(user);

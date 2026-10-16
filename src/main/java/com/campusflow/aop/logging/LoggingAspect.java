@@ -49,6 +49,7 @@ public class LoggingAspect {
         within(com.campusflow.repository..*)
         || within(com.campusflow.service..*)
         || within(com.campusflow.web.rest..*)
+        || within(com.campusflow.account..*)
         """
     )
     public void applicationPackagePointcut() {
@@ -73,7 +74,11 @@ public class LoggingAspect {
      */
     @AfterThrowing(pointcut = "applicationPackagePointcut() && springBeanPointcut()", throwing = "e")
     public void logAfterThrowing(JoinPoint joinPoint, Throwable e) {
-        logException(joinPoint, e);
+        if (isAccountCall(joinPoint)) {
+            logger(joinPoint).error("Exception in {}()", joinPoint.getSignature().getName());
+        } else {
+            logException(joinPoint, e);
+        }
     }
 
     /**
@@ -87,16 +92,25 @@ public class LoggingAspect {
     public Object logAround(ProceedingJoinPoint joinPoint) throws Throwable {
         var log = logger(joinPoint);
         if (log.isDebugEnabled()) {
-            log.debug("Enter: {}() with argument[s] = {}", joinPoint.getSignature().getName(), Arrays.toString(joinPoint.getArgs()));
+            Object[] arguments = isAccountCall(joinPoint) ? new Object[] { "<redacted>" } : joinPoint.getArgs();
+            log.debug("Enter: {}() with argument[s] = {}", joinPoint.getSignature().getName(), Arrays.toString(arguments));
         }
         try {
             Object result = joinPoint.proceed();
-            logExit(log, joinPoint, result);
+            logExit(log, joinPoint, isAccountCall(joinPoint) ? "<redacted>" : result);
             return result;
         } catch (IllegalArgumentException e) {
-            logIllegalArgument(log, joinPoint);
+            if (isAccountCall(joinPoint)) {
+                log.error("Illegal argument in {}()", joinPoint.getSignature().getName());
+            } else {
+                logIllegalArgument(log, joinPoint);
+            }
             throw e;
         }
+    }
+
+    private boolean isAccountCall(JoinPoint joinPoint) {
+        return joinPoint.getSignature().getDeclaringTypeName().startsWith("com.campusflow.account.");
     }
 
     private void logExit(Logger log, JoinPoint joinPoint, Object result) {

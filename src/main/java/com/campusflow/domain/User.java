@@ -57,16 +57,16 @@ public class User extends AbstractAuditingEntity<Long> implements Serializable {
     @Column(name = "password_hash", length = 60, nullable = false)
     private String password;
 
-    @Size(max = 50)
-    @Column(name = "first_name", length = 50)
+    @Size(max = 200)
+    @Column(name = "first_name", length = 200)
     private String firstName;
 
-    @Size(max = 50)
-    @Column(name = "last_name", length = 50)
+    @Size(max = 200)
+    @Column(name = "last_name", length = 200)
     private String lastName;
 
     @Email
-    @Size(min = 5, max = 254)
+    @Size(max = 254)
     @Column(name = "email", length = 254, unique = true)
     private String email;
 

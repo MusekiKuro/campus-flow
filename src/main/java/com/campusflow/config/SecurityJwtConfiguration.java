@@ -43,7 +43,8 @@ public class SecurityJwtConfiguration {
                 ) {
                     metersService.trackTokenMalformed();
                 } else {
-                    LOG.error("Unknown JWT error {}", e.getMessage());
+                    // Decoder messages can include rejected token material; never write them to logs.
+                    LOG.error("Unknown JWT validation error");
                 }
                 throw e;
             }

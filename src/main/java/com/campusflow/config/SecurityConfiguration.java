@@ -3,10 +3,19 @@ package com.campusflow.config;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 import com.campusflow.security.*;
+import com.campusflow.account.SessionGuard;
+import com.campusflow.shared.ApiProblem;
 import com.campusflow.web.filter.SpaWebFilter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
@@ -19,15 +28,20 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import tech.jhipster.config.JHipsterProperties;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableMethodSecurity(securedEnabled = true)
 public class SecurityConfiguration {
 
     private final JHipsterProperties jHipsterProperties;
+    private final SessionGuard sessionGuard;
+    private final ObjectMapper objectMapper;
 
-    public SecurityConfiguration(JHipsterProperties jHipsterProperties) {
+    public SecurityConfiguration(JHipsterProperties jHipsterProperties, SessionGuard sessionGuard, ObjectMapper objectMapper) {
         this.jHipsterProperties = jHipsterProperties;
+        this.sessionGuard = sessionGuard;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
@@ -58,12 +72,7 @@ public class SecurityConfiguration {
                     .requestMatchers("/*.ico", "/*.png", "/*.svg", "/*.webapp").permitAll()
                     .requestMatchers("/assets/**").permitAll()
                     .requestMatchers("/swagger-ui/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/authenticate").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/authenticate").permitAll()
-                    .requestMatchers("/api/register").permitAll()
-                    .requestMatchers("/api/activate").permitAll()
-                    .requestMatchers("/api/account/reset-password/init").permitAll()
-                    .requestMatchers("/api/account/reset-password/finish").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/**").authenticated()
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
@@ -74,12 +83,42 @@ public class SecurityConfiguration {
                     .requestMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN)
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(exceptions ->
-                exceptions
-                    .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
-                    .accessDeniedHandler(new BearerTokenAccessDeniedHandler())
-            )
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()));
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint(this::unauthorized)
+                .accessDeniedHandler(this::forbidden))
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .authenticationEntryPoint(this::unauthorized)
+                .accessDeniedHandler(this::forbidden)
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(sessionGuard)));
         return http.build();
+    }
+
+    private void unauthorized(jakarta.servlet.http.HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response, org.springframework.security.core.AuthenticationException error)
+            throws IOException, jakarta.servlet.ServletException {
+        new BearerTokenAuthenticationEntryPoint().commence(request, response, error);
+        writeProblem(request, response, HttpStatus.UNAUTHORIZED, "session.invalid");
+    }
+
+    private void forbidden(jakarta.servlet.http.HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response, org.springframework.security.access.AccessDeniedException error)
+            throws IOException, jakarta.servlet.ServletException {
+        new BearerTokenAccessDeniedHandler().handle(request, response, error);
+        writeProblem(request, response, HttpStatus.FORBIDDEN, "action.forbidden");
+    }
+
+    private void writeProblem(jakarta.servlet.http.HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response, HttpStatus status, String code) throws IOException {
+        String correlationId = request.getHeader("X-Correlation-ID");
+        try {
+            correlationId = UUID.fromString(correlationId).toString();
+        } catch (RuntimeException invalidCorrelationId) {
+            correlationId = UUID.randomUUID().toString();
+        }
+        response.setStatus(status.value());
+        response.setHeader("X-Correlation-ID", correlationId);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getOutputStream(), new ApiProblem(status.value(), code, Map.of(), List.of(), correlationId));
     }
 }

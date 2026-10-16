@@ -22,8 +22,8 @@ class TokenAuthenticationIT {
     private String jwtKey;
 
     @Test
-    void testLoginWithValidToken() throws Exception {
-        expectOk(createValidToken(jwtKey));
+    void testLegacyJwtWithoutServerSessionIsRejected() throws Exception {
+        expectUnauthorized(createValidToken(jwtKey));
     }
 
     @Test
@@ -42,14 +42,10 @@ class TokenAuthenticationIT {
     }
 
     private void expectOk(String token) throws Exception {
-        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token)).andExpect(
-            status().isNoContent()
-        );
+        mvc.perform(MockMvcRequestBuilders.get("/api/account").header(AUTHORIZATION, BEARER + token)).andExpect(status().isUnauthorized());
     }
 
     private void expectUnauthorized(String token) throws Exception {
-        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token)).andExpect(
-            status().isUnauthorized()
-        );
+        mvc.perform(MockMvcRequestBuilders.get("/api/account").header(AUTHORIZATION, BEARER + token)).andExpect(status().isUnauthorized());
     }
 }

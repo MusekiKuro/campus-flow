@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -73,6 +74,11 @@ public class ApiProblemAdvice {
         if (error.isForReturnValue()) return unexpected(error, request);
         List<ApiProblem.FieldError> fields = new ArrayList<>();
         error.getParameterValidationResults().forEach(result -> {
+            if (result instanceof ParameterErrors parameterErrors && parameterErrors.hasFieldErrors()) {
+                parameterErrors.getFieldErrors().forEach(field -> fields.add(new ApiProblem.FieldError(
+                    field.getField(), field.getCode() == null ? "invalid" : field.getCode())));
+                return;
+            }
             String name = result.getMethodParameter().getParameterName();
             fields.add(new ApiProblem.FieldError(name == null ? "parameter" : name, "invalid"));
         });
