@@ -119,6 +119,7 @@ Desktop.ini
 ######################
 /bin/
 /deploy/
+/var/campusflow-attachments/
 
 ######################
 # Logs
@@ -154,3 +155,8 @@ Desktop.ini
 ######################
 coverage/
 .nyc_output/
+
+# Local Compose settings; the documented example remains versioned.
+/.env
+/.env.local
+/.env.*.local
