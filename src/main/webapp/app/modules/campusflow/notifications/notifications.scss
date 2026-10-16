@@ -1,0 +1,52 @@
+.cf-notification-filter {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 18rem);
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.cf-notification-filter label {
+  font-weight: 700;
+}
+
+.cf-notification-filter select {
+  min-height: 44px;
+  border: 1px solid #777b84;
+  border-radius: 0;
+  background: #fff;
+  color: #16171a;
+  padding: 8px 12px;
+}
+
+.cf-notification-filter select:focus-visible,
+.cf-notification-actions a:focus-visible,
+.cf-notification-actions button:focus-visible {
+  outline: 3px solid #002fa7;
+  outline-offset: 3px;
+}
+
+.cf-notifications .cf-notification-status {
+  display: inline-block;
+  border-left: 3px solid #002fa7;
+  padding-left: 8px;
+  font-weight: 700;
+}
+
+.cf-notification-actions a {
+  color: #002fa7;
+  font-weight: 700;
+  padding: 8px;
+  text-underline-offset: 3px;
+}
+
+.cf-notification-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .cf-notification-filter {
+    grid-template-columns: 1fr;
+  }
+}
