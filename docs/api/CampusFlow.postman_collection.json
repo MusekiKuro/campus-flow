@@ -1,0 +1,3053 @@
+{
+  "info": {
+    "name": "CampusFlow API regression — auth, CRUD, workflow and Team lifecycle",
+    "_postman_id": "8da78b03-9fd3-4a52-8755-68d4905be132",
+    "description": "Repeatable against a fresh isolated local CampusFlow database. Supply leader, member, mentor and admin credentials through the runtime environment; account IDs, entity IDs and current optimistic versions are captured from API responses. The first login creates a unique runKey. The collection preserves the accepted 74-request CF-06/07 sequence and appends API-only Team lifecycle/access checks plus student register/login/profile/logout and revoked-session checks. No database writes are performed outside the API; no credentials are stored in this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login leader",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{leaderEmail}}\",\n  \"password\": \"{{leaderPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runKey\", Date.now().toString(36) + Math.random().toString(36).slice(2, 8));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"leaderToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Read leader account ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"leaderId\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login member",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"memberToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read member account ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"memberId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login mentor",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{mentorEmail}}\",\n  \"password\": \"{{mentorPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"mentorToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read mentor account ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mentorToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"mentorId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"adminToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create team",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CF05 demonstration team {{runKey}}\",\n  \"description\": \"Project workflow\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"teamId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invite team member",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams/{{teamId}}/invitations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{memberId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r=pm.response.json(); pm.collectionVariables.set(\"invitationId\",r.id); pm.collectionVariables.set(\"invitationVersion\",r.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accept team invitation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/membership-requests/{{invitationId}}/decision",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"ACCEPT\",\n  \"expectedVersion\": {{invitationVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nameKk\": \"Ғылым {{runKey}}\",\n  \"nameRu\": \"Наука {{runKey}}\",\n  \"nameEn\": \"Science {{runKey}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"categoryId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create draft project",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Campus research\",\n  \"description\": \"Initial idea\",\n  \"teamId\": {{teamId}},\n  \"categoryId\": {{categoryId}},\n  \"startDate\": \"2026-10-11\",\n  \"deadline\": \"2026-12-20\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const p = pm.response.json(); pm.collectionVariables.set(\"projectId\", p.id); pm.collectionVariables.set(\"projectVersion\", p.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Team member cannot read project before selection",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add explicit project member",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/members",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{memberId}},\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"explicit member\",()=>pm.expect(pm.response.json().user.id).to.eql(Number(pm.collectionVariables.get(\"memberId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read project and refreshed version",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Selected member reads project",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit idea",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/submit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Frozen project update rejected",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Forbidden edit\",\n  \"description\": \"Frozen\",\n  \"categoryId\": {{categoryId}},\n  \"startDate\": \"2026-10-11\",\n  \"deadline\": \"2026-12-20\",\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin unassigned submission queue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects?status=SUBMITTED&mentorAssigned=false"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"queue contains project\",()=>pm.expect(pm.response.json().content.some(p=>p.id===Number(pm.collectionVariables.get(\"projectId\")))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assign mentor",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/mentor",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mentorId\": {{mentorId}},\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject idea with reason",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mentorToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/reject",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}},\n  \"reason\": \"Please clarify scope\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read immutable history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/history"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"rejection reason retained\",()=>pm.expect(pm.response.json().some(h=>h.eventType===\"REJECTED\"&&h.reason===\"Please clarify scope\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revise rejected idea",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/revise",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resubmit revised idea",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/submit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Approve idea",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mentorToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start approved work",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{projectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"projectVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Create self-review task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"projectId\":{{projectId}},\"title\":\"Self review {{runKey}}\",\"description\":\"Task workflow\",\"assigneeId\":{{leaderId}},\"priority\":\"HIGH\",\"deadline\":\"2026-12-19\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const t=pm.response.json(); pm.test(\"TODO\",()=>pm.expect(t.status).to.eql(\"TODO\")); pm.collectionVariables.set(\"cf06WorkflowTaskId\",t.id); pm.collectionVariables.set(\"cf06WorkflowVersion\",t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Cannot approve TODO",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Start self task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"IN_PROGRESS\",()=>pm.expect(pm.response.json().status).to.eql(\"IN_PROGRESS\")); pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Submit self task for review",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/submit-review",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"REVIEW\",()=>pm.expect(pm.response.json().status).to.eql(\"REVIEW\")); pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Member cannot approve task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Approve reviewed task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"DONE\",()=>pm.expect(pm.response.json().status).to.eql(\"DONE\")); pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Reopen requires reason",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/reopen",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}},\"reason\":\"  \"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Reopen completed task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/reopen",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}},\"reason\":\"Needs another pass\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"IN_PROGRESS\",()=>pm.expect(pm.response.json().status).to.eql(\"IN_PROGRESS\")); pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Resubmit task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/submit-review",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Return reviewed task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/return",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}},\"reason\":\"Please rework\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"returned IN_PROGRESS\",()=>pm.expect(pm.response.json().status).to.eql(\"IN_PROGRESS\"));",
+              "pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Reassign returned task to member",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/assignee",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"assigneeId\":{{memberId}},\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"member assignee\",()=>pm.expect(pm.response.json().assignee.id).to.eql(Number(pm.collectionVariables.get(\"memberId\"))));",
+              "pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Member submits returned task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/submit-review",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"REVIEW again\",()=>pm.expect(pm.response.json().status).to.eql(\"REVIEW\"));",
+              "pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Leader reapproves member work",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/approve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{cf06WorkflowVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"DONE again\",()=>pm.expect(pm.response.json().status).to.eql(\"DONE\"));",
+              "pm.collectionVariables.set(\"cf06WorkflowVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Read task history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/history"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"eleven immutable events\",()=>pm.expect(pm.response.json().length).to.eql(11));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 List DONE task",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks?projectId={{projectId}}&status=DONE&size=10&sort=id,asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"filtered total\",()=>pm.expect(pm.response.json().totalElements).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Stale reopen rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06WorkflowTaskId}}/actions/reopen",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":0,\"reason\":\"Stale\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Create milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"projectId\":{{projectId}},\"title\":\"Research checkpoint\",\"description\":\"Demonstrate the first result\",\"deadline\":\"2026-12-19\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage created\", () => pm.response.to.have.status(201));",
+              "const m=pm.response.json(); pm.test(\"planned stage and strict shape\", () => { pm.expect(m.status).to.eql(\"NOT_STARTED\"); pm.expect(m.projectId).to.eql(Number(pm.collectionVariables.get(\"projectId\"))); pm.expect(m).to.have.all.keys(\"id\",\"projectId\",\"title\",\"description\",\"deadline\",\"status\",\"overdue\",\"version\",\"createdAt\",\"updatedAt\"); });",
+              "pm.collectionVariables.set(\"milestoneId\",m.id); pm.collectionVariables.set(\"milestoneVersion\",m.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Read milestone",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage visible\", () => pm.response.to.have.status(200));",
+              "pm.test(\"same stage\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"milestoneId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Member cannot start milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Attempt\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"member cannot change stage\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Cannot complete before start",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Skipped start\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage cannot skip start\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Start milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Work began\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage started\", () => pm.response.to.have.status(200));",
+              "pm.test(\"working status\", () => pm.expect(pm.response.json().status).to.eql(\"IN_PROGRESS\"));",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Complete milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Result delivered\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage completed\", () => pm.response.to.have.status(200));",
+              "pm.test(\"completion metadata\", () => { const m=pm.response.json(); pm.expect(m.status).to.eql(\"COMPLETED\"); pm.expect(m.overdue).to.eql(false); pm.expect(m.completedAt).to.be.a(\"string\"); pm.expect(m.completedBy.id).to.be.above(0); });",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Mentor checks milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mentorToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/check",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"remarks\":\"Reviewed result\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"mentor check saved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"check keeps completed status\", () => { const m=pm.response.json(); pm.expect(m.status).to.eql(\"COMPLETED\"); pm.expect(m.checkedBy.id).to.eql(Number(pm.collectionVariables.get(\"mentorId\"))); pm.expect(m.checkRemarks).to.eql(\"Reviewed result\"); });",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Leader edits and clears check",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Research checkpoint revised\",\"description\":\"Demonstrate the revised result\",\"deadline\":\"2026-12-19\",\"reason\":\"Corrected result\",\"expectedVersion\":{{milestoneVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage edited\", () => pm.response.to.have.status(200));",
+              "pm.test(\"old mentor check cleared\", () => { const m=pm.response.json(); pm.expect(m.status).to.eql(\"COMPLETED\"); pm.expect(m).not.to.have.property(\"checkedAt\"); pm.expect(m).not.to.have.property(\"checkedBy\"); pm.expect(m).not.to.have.property(\"checkRemarks\"); });",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Mentor rechecks milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mentorToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/check",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"remarks\":\"Rechecked revision\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"new check saved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"new remarks shown\", () => pm.expect(pm.response.json().checkRemarks).to.eql(\"Rechecked revision\"));",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Leader reopens and clears check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/reopen",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Another correction needed\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage reopened\", () => pm.response.to.have.status(200));",
+              "pm.test(\"completion and check cleared\", () => { const m=pm.response.json(); pm.expect(m.status).to.eql(\"IN_PROGRESS\"); [\"completedAt\",\"completedBy\",\"checkedAt\",\"checkedBy\",\"checkRemarks\"].forEach(k => pm.expect(m).not.to.have.property(k)); });",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Complete reopened milestone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}/actions/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":{{milestoneVersion}},\"reason\":\"Rework finished\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage recompleted\", () => pm.response.to.have.status(200));",
+              "pm.test(\"check not restored\", () => { const m=pm.response.json(); pm.expect(m.status).to.eql(\"COMPLETED\"); pm.expect(m).not.to.have.property(\"checkedAt\"); });",
+              "pm.collectionVariables.set(\"milestoneVersion\", pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 List milestones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones?projectId={{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stages listed\", () => pm.response.to.have.status(200));",
+              "pm.test(\"created stage included\", () => pm.expect(pm.response.json().some(m => m.id === Number(pm.collectionVariables.get(\"milestoneId\")))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Stale milestone edit rejected",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Stale\",\"description\":\"Rejected update\",\"deadline\":\"2026-12-19\",\"reason\":\"Stale\",\"expectedVersion\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stale stage version rejected\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Delete milestone",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}?expectedVersion={{milestoneVersion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"stage soft deleted\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF07 Deleted milestone hidden",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/milestones/{{milestoneId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"deleted stage hidden\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stale write rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{projectId}}/actions/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Visible projects scoped list",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects?teamId={{teamId}}&sort=id,asc&page=0&size=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Create isolated CRUD category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nameKk\":\"Міндет {{runKey}}\",\"nameRu\":\"Задача {{runKey}}\",\"nameEn\":\"Task {{runKey}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const c=pm.response.json(); pm.collectionVariables.set(\"cf06CrudCategoryId\",c.id); pm.collectionVariables.set(\"cf06CrudCategoryVersion\",c.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Read isolated CRUD category",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories/{{cf06CrudCategoryId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"same category\",()=>pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"cf06CrudCategoryId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Update isolated CRUD category",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories/{{cf06CrudCategoryId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nameKk\":\"Міндет жаңартылды {{runKey}}\",\"nameRu\":\"Задача обновлена {{runKey}}\",\"nameEn\":\"Task updated {{runKey}}\",\"active\":true,\"expectedVersion\":{{cf06CrudCategoryVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"updated category name\",()=>pm.expect(pm.response.json().nameEn).to.eql(\"Task updated \"+pm.collectionVariables.get(\"runKey\")));",
+              "pm.collectionVariables.set(\"cf06CrudCategoryVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create draft for CRUD delete",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"CF05 CRUD delete sample\",\n  \"description\": \"Temporary draft\",\n  \"teamId\": {{teamId}},\n  \"categoryId\": {{cf06CrudCategoryId}},\n  \"startDate\": \"2026-10-11\",\n  \"deadline\": \"2026-12-20\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const p=pm.response.json(); pm.collectionVariables.set(\"deleteProjectId\",p.id); pm.collectionVariables.set(\"deleteProjectVersion\",p.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Read isolated draft project",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{deleteProjectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"DRAFT project\",()=>pm.expect(pm.response.json().status).to.eql(\"DRAFT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update draft project",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{deleteProjectId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"CF05 CRUD updated\",\n  \"description\": \"Updated draft\",\n  \"categoryId\": {{cf06CrudCategoryId}},\n  \"startDate\": \"2026-10-11\",\n  \"deadline\": \"2026-12-20\",\n  \"expectedVersion\": {{deleteProjectVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"updated title\",()=>pm.expect(pm.response.json().title).to.eql(\"CF05 CRUD updated\"));",
+              "pm.collectionVariables.set(\"deleteProjectVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Create draft CRUD task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"projectId\":{{deleteProjectId}},\"title\":\"CRUD task {{runKey}}\",\"description\":\"Draft task\",\"assigneeId\":{{leaderId}},\"priority\":\"MEDIUM\",\"deadline\":\"2026-12-19\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const t=pm.response.json(); pm.collectionVariables.set(\"cf06CrudTaskId\",t.id); pm.collectionVariables.set(\"cf06CrudTaskVersion\",t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Read draft CRUD task",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06CrudTaskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"TODO task\",()=>pm.expect(pm.response.json().status).to.eql(\"TODO\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Update draft CRUD task",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06CrudTaskId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"CRUD task updated\",\"description\":\"Edited draft task\",\"assigneeId\":{{leaderId}},\"priority\":\"CRITICAL\",\"deadline\":\"2026-12-18\",\"expectedVersion\":{{cf06CrudTaskVersion}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"updated title\",()=>pm.expect(pm.response.json().title).to.eql(\"CRUD task updated\")); pm.collectionVariables.set(\"cf06CrudTaskVersion\",pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 List draft CRUD task",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks?projectId={{deleteProjectId}}&priority=CRITICAL&size=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"one filtered task\",()=>pm.expect(pm.response.json().totalElements).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Delete draft CRUD task",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06CrudTaskId}}?expectedVersion={{cf06CrudTaskVersion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Deleted draft task hidden",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{cf06CrudTaskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete draft project",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{deleteProjectId}}?expectedVersion={{deleteProjectVersion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deleted project is hidden",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/projects/{{deleteProjectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF06 Delete isolated CRUD category",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories/{{cf06CrudCategoryId}}?expectedVersion={{cf06CrudCategoryVersion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Read own active team as member",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams/{{teamId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const t = pm.response.json(); pm.collectionVariables.set(\"teamVersion\", t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Member cannot update team",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{memberToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams/{{teamId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Unauthorized member update {{runKey}}\",\n  \"description\": \"Must remain unchanged\",\n  \"expectedVersion\": {{teamVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Create isolated team for ADMIN close",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CF17 closure check {{runKey}}\",\n  \"description\": \"Dedicated empty team for the ADMIN close API scenario\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const t = pm.response.json(); pm.collectionVariables.set(\"closureTeamId\", t.id); pm.collectionVariables.set(\"closureTeamVersion\", t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Read isolated team",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams/{{closureTeamId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const t = pm.response.json(); pm.test(\"team id\", () => pm.expect(t.id).to.eql(Number(pm.collectionVariables.get(\"closureTeamId\")))); pm.collectionVariables.set(\"closureTeamVersion\", t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Update isolated team",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/teams/{{closureTeamId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CF17 updated closure check {{runKey}}\",\n  \"description\": \"Updated by its active leader\",\n  \"expectedVersion\": {{closureTeamVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const t = pm.response.json(); pm.test(\"updated name\", () => pm.expect(t.name).to.eql(\"CF17 updated closure check \" + pm.collectionVariables.get(\"runKey\"))); pm.collectionVariables.set(\"closureTeamVersion\", t.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Leader cannot call ADMIN close",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{leaderToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/teams/{{closureTeamId}}/close",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{closureTeamVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 ADMIN closes empty team",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/teams/{{closureTeamId}}/close",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": {{closureTeamVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const t = pm.response.json(); pm.test(\"closed timestamp recorded\", () => pm.expect(t.closedAt).to.be.a(\"string\")); pm.test(\"no active members remain\", () => pm.expect(t.memberCount).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Unauthenticated account read rejected",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Register API-only student",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Student\",\n  \"email\": \"campusflow+{{runKey}}@example.test\",\n  \"password\": \"{{leaderPassword}}\",\n  \"preferredLocale\": \"en\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const a = pm.response.json(); pm.test(\"registered role is STUDENT\", () => pm.expect(a.role).to.eql(\"STUDENT\")); pm.test(\"registered email is run-specific\", () => pm.expect(a.email).to.eql(\"campusflow+\" + pm.collectionVariables.get(\"runKey\") + \"@example.test\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Login registered student",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"campusflow+{{runKey}}@example.test\",\n  \"password\": \"{{leaderPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"registeredToken\", pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Read registered student profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{registeredToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const a = pm.response.json(); pm.test(\"registered account profile\", () => pm.expect(a.email).to.eql(\"campusflow+\" + pm.collectionVariables.get(\"runKey\") + \"@example.test\")); pm.test(\"role remains STUDENT\", () => pm.expect(a.role).to.eql(\"STUDENT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Logout registered student",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{registeredToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CF17 Revoked session cannot read account",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{registeredToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/account"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "leaderEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "leaderPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "leaderToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mentorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teamId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "projectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "projectVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invitationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invitationVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deleteProjectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deleteProjectVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "leaderId",
+      "value": ""
+    },
+    {
+      "key": "cf06WorkflowTaskId",
+      "value": ""
+    },
+    {
+      "key": "cf06WorkflowVersion",
+      "value": ""
+    },
+    {
+      "key": "cf06CrudCategoryId",
+      "value": ""
+    },
+    {
+      "key": "cf06CrudCategoryVersion",
+      "value": ""
+    },
+    {
+      "key": "cf06CrudTaskId",
+      "value": ""
+    },
+    {
+      "key": "cf06CrudTaskVersion",
+      "value": ""
+    },
+    {
+      "key": "milestoneId",
+      "value": ""
+    },
+    {
+      "key": "milestoneVersion",
+      "value": ""
+    }
+  ]
+}

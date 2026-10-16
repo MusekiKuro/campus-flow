@@ -70,6 +70,7 @@ export type NotificationType =
   | 'PROJECT_REJECTED'
   | 'NEW_FEEDBACK'
   | 'EVALUATION_RECEIVED'
+  | 'MENTOR_ASSIGNMENT_ENDED'
   | 'JOIN_REQUEST'
   | 'INVITATION'
   | 'MEMBERSHIP_DECIDED';
@@ -510,6 +511,7 @@ export type MilestoneCheckRequest = {
 
 export type MilestoneActionRequest = {
   expectedVersion: Version;
+  reason: string;
 };
 
 export type MilestoneReopenRequest = {
@@ -1816,6 +1818,33 @@ export type UpdateProjectResponses = {
 };
 
 export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
+
+export type GetProjectSummaryData = {
+  body?: never;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/summary';
+};
+
+export type GetProjectSummaryErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetProjectSummaryError = GetProjectSummaryErrors[keyof GetProjectSummaryErrors];
+
+export type GetProjectSummaryResponses = {
+  /**
+   * Scoped project summary
+   */
+  200: ProjectSummaryDTO;
+};
+
+export type GetProjectSummaryResponse = GetProjectSummaryResponses[keyof GetProjectSummaryResponses];
 
 export type SubmitProjectIdeaData = {
   body: ProjectActionRequest;

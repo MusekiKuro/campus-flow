@@ -195,6 +195,7 @@ components:
           PROJECT_REJECTED,
           NEW_FEEDBACK,
           EVALUATION_RECEIVED,
+          MENTOR_ASSIGNMENT_ENDED,
           JOIN_REQUEST,
           INVITATION,
           MEMBERSHIP_DECIDED,
@@ -1122,10 +1123,14 @@ components:
     MilestoneActionRequest:
       type: object
       additionalProperties: false
-      required: [expectedVersion]
+      required: [expectedVersion, reason]
       properties:
         expectedVersion:
           $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 10000
     MilestoneReopenRequest:
       type: object
       additionalProperties: false
@@ -2232,6 +2237,19 @@ paths:
           schema: { type: string, minLength: 1, maxLength: 10000 }
       responses:
         '204': { description: Project deleted logically }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/summary:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Projects]
+      operationId: getProjectSummary
+      description: >
+        Returns the summary projection for a project visible under the current ProjectAccessPolicy scope.
+        Hidden or deleted projects return 404. Progress uses only non-deleted tasks; zero tasks yields 0 percent.
+      responses:
+        '200':
+          { description: Scoped project summary, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectSummaryDTO' } } } }
         default: { $ref: '#/components/responses/Problem' }
   /api/projects/{projectId}/actions/submit:
     parameters:

@@ -20,6 +20,28 @@ function documentText(document) {
   return `${JSON.stringify(normalize(document), null, 2)}\n`;
 }
 
+function normalizeGeneratedServerOrigins(document, endpoint) {
+  if (!Array.isArray(document.servers)) return document;
+
+  const origin = endpoint.origin;
+  return {
+    ...document,
+    servers: document.servers.map(server => {
+      if (!server || server.description !== 'Generated server url' || typeof server.url !== 'string') return server;
+
+      let declaredUrl;
+      try {
+        declaredUrl = new URL(server.url);
+      } catch {
+        return server;
+      }
+
+      if (declaredUrl.origin !== origin) return server;
+      return { ...server, url: `${declaredUrl.pathname}${declaredUrl.search}${declaredUrl.hash}` };
+    }),
+  };
+}
+
 async function main() {
   const mode = process.argv[2];
   if (!['generate', 'check'].includes(mode)) throw new Error('expected generate or check');
@@ -34,7 +56,7 @@ async function main() {
   const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
   if (!response.ok) throw new Error(`GET /v3/api-docs returned HTTP ${response.status}`);
 
-  const live = documentText(await response.json());
+  const live = documentText(normalizeGeneratedServerOrigins(await response.json(), endpoint));
   const output = resolve(process.env.CAMPUSFLOW_API_OUTPUT ?? 'docs/api/openapi.json');
 
   if (mode === 'generate') {
