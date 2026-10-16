@@ -1,0 +1,222 @@
+.cf-attachments {
+  display: grid;
+  gap: 1.5rem;
+  color: #002fa7;
+}
+
+.cf-attachments-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-bottom: 1px solid #002fa7;
+  padding-bottom: 1rem;
+}
+
+.cf-attachments-kicker,
+.cf-attachment-context {
+  margin: 0 0 0.35rem;
+  color: #435b91;
+  font-size: 0.9rem;
+}
+
+.cf-attachments h1,
+.cf-attachments h2,
+.cf-attachments h3 {
+  margin: 0;
+  color: #002fa7;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.cf-attachments h1 {
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+}
+
+.cf-attachments h2 {
+  font-size: 1.2rem;
+}
+
+.cf-attachments h3 {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.cf-attachments-limit {
+  max-width: 24rem;
+  margin: 0;
+  color: #435b91;
+  text-align: right;
+}
+
+.cf-attachment-group {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cf-attachment-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #b7c5e4;
+}
+
+.cf-attachment-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.2fr) minmax(15rem, 2fr) auto;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid #b7c5e4;
+  padding: 1rem 0;
+}
+
+.cf-attachment-metadata {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.cf-attachment-metadata > div {
+  min-width: 0;
+}
+
+.cf-attachment-metadata dt {
+  color: #435b91;
+  font-size: 0.78rem;
+}
+
+.cf-attachment-metadata dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.cf-attachment-actions,
+.cf-attachment-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cf-attachment-primary,
+.cf-attachment-secondary,
+.cf-attachment-danger {
+  min-height: 2.65rem;
+  border: 1px solid #002fa7;
+  border-radius: 0;
+  padding: 0.55rem 0.85rem;
+  background: #fff;
+  color: #002fa7;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cf-attachment-primary {
+  background: #002fa7;
+  color: #fff;
+}
+
+.cf-attachment-danger {
+  border-color: #a52235;
+  color: #8d1c2c;
+}
+
+.cf-attachment-primary:focus-visible,
+.cf-attachment-secondary:focus-visible,
+.cf-attachment-danger:focus-visible,
+.cf-attachments input:focus-visible {
+  outline: 3px solid #6084d4;
+  outline-offset: 2px;
+}
+
+.cf-attachment-primary:disabled,
+.cf-attachment-secondary:disabled,
+.cf-attachment-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cf-attachment-empty,
+.cf-attachment-readonly,
+.cf-attachment-notice,
+.cf-attachment-resolution {
+  margin: 0;
+  border-left: 3px solid #002fa7;
+  padding: 0.75rem 1rem;
+  background: #f7f7f8;
+}
+
+.cf-attachment-notice[role='alert'],
+.cf-attachment-resolution {
+  border-left-color: #a52235;
+  color: #6f1a27;
+}
+
+.cf-attachment-resolution {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.cf-attachment-resolution p {
+  margin: 0;
+}
+
+.cf-attachment-upload {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  border-top: 1px solid #002fa7;
+  padding-top: 1.25rem;
+}
+
+.cf-attachment-upload label {
+  font-weight: 650;
+}
+
+.cf-attachment-upload input[type='file'] {
+  max-width: 100%;
+  color: #002fa7;
+  font: inherit;
+}
+
+.cf-attachment-upload p {
+  max-width: 42rem;
+  margin: 0;
+  color: #435b91;
+}
+
+.cf-attachment-upload .cf-attachment-error {
+  color: #8d1c2c;
+}
+
+.cf-attachment-upload .cf-attachment-selected {
+  overflow-wrap: anywhere;
+  color: #002fa7;
+}
+
+@media (max-width: 820px) {
+  .cf-attachments-header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .cf-attachments-limit {
+    text-align: left;
+  }
+
+  .cf-attachment-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .cf-attachment-metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-attachment-actions > button {
+    flex: 1 1 8rem;
+  }
+}
