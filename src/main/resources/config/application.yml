@@ -92,6 +92,11 @@ management:
 spring:
   application:
     name: campusflow
+  servlet:
+    multipart:
+      # Leave multipart envelope overhead headroom; the service enforces the exact 20 MiB file limit.
+      max-file-size: 21MB
+      max-request-size: 22MB
   docker:
     compose:
       enabled: true
@@ -227,3 +232,9 @@ jhipster:
 # ===================================================================
 
 # application:
+campusflow:
+  notifications:
+    email:
+      # Email delivery remains queued until the local fake fixture is explicitly enabled.
+      enabled: false
+      gateway-uri: http://127.0.0.1:8787

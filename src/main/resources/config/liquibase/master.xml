@@ -13,6 +13,10 @@
 
     <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261008000100_campusflow.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261009000100_cf03_account.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261010000100_cf04_team.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261012070100_cf07_milestone_history.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261014000100_cf12_email_delivery.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
