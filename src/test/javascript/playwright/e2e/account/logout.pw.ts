@@ -1,15 +1,9 @@
-import { accountMenuSelector, loginItemSelector, navbarSelector } from '../../support/commands';
-import { expect, test } from '../../support/fixtures';
+import { expect, test } from '@playwright/test';
+import { readAdminCredentials, signInUi, signOutUi } from '../../support/campusflow';
 
-test.describe('logout', () => {
-  test('go to home page when successfully logs out', async ({ page, jhi }) => {
-    const { username, password } = jhi.credentials();
-    await jhi.login(username, password);
-    await page.goto('');
-
-    await jhi.navbar.clickOnLogoutItem();
-
-    await page.locator(navbarSelector).locator(accountMenuSelector).click();
-    await expect(page.locator(navbarSelector).locator(accountMenuSelector).locator(loginItemSelector)).toBeVisible();
-  });
+test('signs out of the current CampusFlow session', async ({ page }) => {
+  await signInUi(page, await readAdminCredentials());
+  await signOutUi(page);
+  await expect(page.locator('#cf-login-error')).toHaveCount(0);
+  await expect(page.locator('header .cf-top-actions a[href="/account/profile"]')).toHaveCount(0);
 });

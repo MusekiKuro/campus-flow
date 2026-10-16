@@ -1,32 +1,46 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
-// `ng e2e` starts the dev server itself and reports its url through PLAYWRIGHT_TEST_BASE_URL; without it the
-// suite would target the backend port, which serves no frontend while the dev server is the one hosting it.
-const baseURL = process.env.E2E_BASE_URL ?? process.env.PLAYWRIGHT_TEST_BASE_URL ?? 'http://localhost:8080/';
+process.umask(0o077);
+
+const required = (name: string): string => {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`e2e_config_missing_${name.toLowerCase()}`);
+  return value;
+};
+
+const baseURL = new URL(required('E2E_BASE_URL'));
+if (
+  baseURL.protocol !== 'http:' ||
+  !['127.0.0.1', 'localhost', '[::1]', '::1'].includes(baseURL.hostname) ||
+  !baseURL.port ||
+  baseURL.pathname !== '/' ||
+  baseURL.search ||
+  baseURL.hash
+) {
+  throw new Error('e2e_config_requires_explicit_loopback_http_origin');
+}
+
+const runId = required('E2E_RUN_ID');
+if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{4,17}$/.test(runId)) throw new Error('e2e_config_invalid_run_id');
+const runDirectory = path.join('target', 'mvp', 'm2-cf17-e-16', 'runs', runId);
 
 export default defineConfig({
   testDir: './src/test/javascript/playwright/e2e',
-  // Not *.spec.ts: the client unit test runner (vitest) globs that by default and would try to run the e2e specs.
   testMatch: '**/*.pw.ts',
-  outputDir: 'target/playwright/results',
-  // The Cypress suite retries twice; keep the same tolerance for a fair parity comparison.
-  retries: 2,
+  globalSetup: './src/test/javascript/playwright/support/e2e-preflight.mjs',
+  outputDir: path.join(runDirectory, 'artifacts'),
+  retries: 0,
+  globalTimeout: 300_000,
   fullyParallel: false,
-  // The specs create and delete server side data, so they must not race each other.
   workers: 1,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'target/playwright/report' }]] : [['list']],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: path.join(runDirectory, 'report') }]],
   use: {
-    baseURL,
-    viewport: { width: 1200, height: 720 },
+    baseURL: baseURL.toString(),
+    viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    // Off like cypress; the ci workflows turn it on through the `ci: e2e-video` pull request label.
-    video: process.env.PLAYWRIGHT_VIDEO === 'true' ? 'on' : 'off',
+    video: 'off',
   },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });
