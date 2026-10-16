@@ -1,0 +1,135 @@
+name: CampusFlow CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify and real-browser E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 225
+    env:
+      CI: 'true'
+
+    steps:
+      - name: Check out source without a persisted token
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+
+      - name: Set up Node 24.21.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.21.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+          package-manager-cache: false
+
+      - name: Install locked npm dependencies
+        run: npm ci --no-audit --no-fund
+        timeout-minutes: 15
+
+      - name: Run backend unit and PostgreSQL Testcontainers integration tests
+        run: ./mvnw -ntp --batch-mode -P'!webapp' verify
+        timeout-minutes: 35
+
+      - name: Lint
+        run: npm run lint
+        timeout-minutes: 10
+
+      - name: Typecheck
+        run: npm run typecheck
+        timeout-minutes: 10
+
+      - name: Run UI tests with coverage thresholds
+        run: npm run test:ui
+        timeout-minutes: 20
+
+      - name: Run API and local mail tooling tests
+        run: |
+          npm run test:tools
+          node --test scripts/notification-mail-fixture/test/*.test.mjs
+          node --test scripts/mailpit-preview/preview.test.mjs
+          node --test scripts/ci/*.test.mjs
+        timeout-minutes: 10
+
+      - name: Check canonical API contract and generated types
+        run: npm run api:check
+        timeout-minutes: 10
+
+      - name: Build production UI
+        run: npm run webapp:build:prod
+        timeout-minutes: 10
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+        timeout-minutes: 15
+
+      - name: Prepare a fresh Compose project and disposable seed credentials
+        id: prepare
+        run: node scripts/ci/compose-e2e.mjs prepare
+        timeout-minutes: 2
+
+      - name: Build and start the isolated delivery stack
+        run: node scripts/ci/compose-e2e.mjs up
+        timeout-minutes: 45
+
+      - name: Check the live API against the tracked OpenAPI snapshot
+        run: node scripts/ci/compose-e2e.mjs live-openapi
+        timeout-minutes: 2
+
+      - name: Run real-browser E2E against the loopback Compose app
+        id: e2e
+        run: npm run test:e2e
+        timeout-minutes: 10
+
+      - name: Upload bounded backend, UI, and API test reports
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        timeout-minutes: 5
+        with:
+          name: campusflow-ci-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/surefire-reports/TEST-*.xml
+            target/failsafe-reports/TEST-*.xml
+            target/test-results/TESTS-results-vitest.xml
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Upload disposable-account Playwright failure evidence (1-day retention)
+        if: always() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        timeout-minutes: 5
+        with:
+          name: campusflow-e2e-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/mvp/m2-cf17-e-16/runs/${{ env.E2E_RUN_ID }}/report/
+            target/mvp/m2-cf17-e-16/runs/${{ env.E2E_RUN_ID }}/artifacts/**/*.zip
+            target/mvp/m2-cf17-e-16/runs/${{ env.E2E_RUN_ID }}/artifacts/**/*.png
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Capture bounded private Compose diagnostics after failure
+        if: failure() && steps.prepare.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/ci/compose-e2e.mjs diagnostics
+        timeout-minutes: 2
+
+      - name: Tear down only this run's Compose project and volumes
+        if: always() && steps.prepare.outcome == 'success'
+        run: node scripts/ci/compose-e2e.mjs down
+        timeout-minutes: 5
