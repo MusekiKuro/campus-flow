@@ -8,6 +8,7 @@
 .cf-task-board-head {
   display: flex;
   align-items: end;
+  flex-wrap: wrap;
   gap: 16px;
   border-bottom: 1px solid #d8d8dd;
   padding: 0 0 20px;
@@ -35,15 +36,18 @@
 
 .cf-task-view-switch {
   display: inline-flex;
+  flex: 0 0 auto;
   border: 1px solid #8a8d95;
 }
 
 .cf-task-view-switch button {
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 8px 14px;
   border: 0;
   background: #fff;
   color: #17181c;
+  white-space: nowrap;
 }
 
 .cf-task-view-switch button + button {
@@ -73,6 +77,11 @@
   color: #fff;
   font-weight: 650;
   text-decoration: none;
+}
+
+.cf-task-board-head > .cf-task-primary {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .cf-task-primary:hover,
