@@ -1,0 +1,820 @@
+.cf-task-board,
+.cf-task-detail {
+  width: 100%;
+  max-width: 1240px;
+  color: #17181c;
+}
+
+.cf-task-board-head {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  border-bottom: 1px solid #d8d8dd;
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+}
+
+.cf-task-board-head > div:first-child {
+  margin-right: auto;
+}
+
+.cf-task-identity {
+  margin: 0 0 8px;
+  color: #575b65;
+  font-size: 0.9rem;
+}
+
+.cf-task-board-head h2,
+.cf-task-detail-head h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+
+.cf-task-view-switch {
+  display: inline-flex;
+  border: 1px solid #8a8d95;
+}
+
+.cf-task-view-switch button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: #fff;
+  color: #17181c;
+}
+
+.cf-task-view-switch button + button {
+  border-left: 1px solid #8a8d95;
+}
+
+.cf-task-view-switch button[aria-pressed='true'] {
+  background: #002fa7;
+  color: #fff;
+}
+
+.cf-task-primary,
+.cf-task-secondary,
+.cf-task-danger,
+.cf-task-pager button,
+.cf-task-lane-pager button,
+.cf-task-back,
+.cf-task-clear,
+.cf-task-write-message button,
+.cf-task-conflict-preview button,
+.cf-task-data-error button,
+.cf-task-unknown button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #002fa7;
+  background: #002fa7;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.cf-task-primary:hover,
+.cf-task-pager button:not(:disabled):hover,
+.cf-task-lane-pager button:not(:disabled):hover,
+.cf-task-write-message button:hover,
+.cf-task-conflict-preview button:hover,
+.cf-task-data-error button:hover,
+.cf-task-unknown button:hover {
+  background: #00247d;
+}
+
+.cf-task-primary:disabled,
+.cf-task-secondary:disabled,
+.cf-task-danger:disabled,
+.cf-task-pager button:disabled,
+.cf-task-lane-pager button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cf-task-secondary,
+.cf-task-back,
+.cf-task-clear {
+  background: #fff;
+  color: #002fa7;
+}
+
+.cf-task-danger {
+  border-color: #9a1b1b;
+  background: #9a1b1b;
+}
+
+.cf-task-danger:hover {
+  background: #721414;
+}
+
+.cf-task-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid #d8d8dd;
+  margin-bottom: 16px;
+}
+
+.cf-task-filters label,
+.cf-task-form-fields label,
+.cf-task-reason-form label,
+.cf-task-mobile-lane label {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.cf-task-filters select,
+.cf-task-form-fields input,
+.cf-task-form-fields select,
+.cf-task-form-fields textarea,
+.cf-task-reason-form textarea,
+.cf-task-mobile-lane select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #8a8d95;
+  border-radius: 0;
+  background: #fff;
+  color: #17181c;
+}
+
+.cf-task-form-fields textarea,
+.cf-task-reason-form textarea {
+  resize: vertical;
+}
+
+.cf-task-filters select:focus-visible,
+.cf-task-form-fields input:focus-visible,
+.cf-task-form-fields select:focus-visible,
+.cf-task-form-fields textarea:focus-visible,
+.cf-task-reason-form textarea:focus-visible,
+.cf-task-mobile-lane select:focus-visible {
+  outline: 3px solid #002fa7;
+  outline-offset: 2px;
+}
+
+.cf-task-server-total,
+.cf-task-board-total {
+  margin: 18px 0;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.cf-task-list {
+  border-top: 1px solid #d8d8dd;
+}
+
+.cf-task-row-item {
+  display: block;
+}
+
+.cf-task-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 42px minmax(140px, 1fr) minmax(130px, 0.8fr) minmax(80px, 0.45fr) minmax(105px, 0.55fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid #d8d8dd;
+  background: #fff;
+  color: #17181c;
+  text-align: left;
+}
+
+.cf-task-row:hover,
+.cf-task-card:hover {
+  background: #f7f7f8;
+}
+
+.cf-task-row-number {
+  color: #002fa7;
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.cf-task-row-main {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.cf-task-row-main strong,
+.cf-task-row-main small,
+.cf-task-row time,
+.cf-task-card span,
+.cf-task-card time {
+  overflow-wrap: anywhere;
+}
+
+.cf-task-row-main small,
+.cf-task-card span,
+.cf-task-card time {
+  color: #575b65;
+  font-size: 0.88rem;
+}
+
+.cf-task-status,
+.cf-task-priority {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid #d8d8dd;
+  background: #fff;
+  color: #17181c;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.cf-task-status-review,
+.cf-task-status-in_progress {
+  border-color: #002fa7;
+  color: #002fa7;
+}
+
+.cf-task-status-done {
+  border-color: #536447;
+  color: #35452b;
+}
+
+.cf-task-pager,
+.cf-task-lane-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #d8d8dd;
+  font-size: 0.9rem;
+}
+
+.cf-task-pager button,
+.cf-task-lane-pager button {
+  min-height: 40px;
+  padding: 7px 11px;
+}
+
+.cf-task-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  border-top: 1px solid #d8d8dd;
+  border-left: 1px solid #d8d8dd;
+}
+
+.cf-task-lane {
+  min-width: 0;
+  border-right: 1px solid #d8d8dd;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-task-lane > header {
+  min-height: 70px;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 12px;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-task-lane h3 {
+  margin: 0;
+  font-size: 0.97rem;
+  line-height: 1.35;
+}
+
+.cf-task-lane > header strong {
+  color: #002fa7;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-task-card {
+  display: grid;
+  width: calc(100% - 16px);
+  min-height: 120px;
+  gap: 8px;
+  margin: 8px;
+  padding: 12px;
+  border: 1px solid #d8d8dd;
+  background: #fff;
+  color: #17181c;
+  text-align: left;
+}
+
+.cf-task-card strong {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cf-task-lane-empty {
+  padding: 0 12px;
+  color: #575b65;
+  font-size: 0.88rem;
+}
+
+.cf-task-lane-pager {
+  flex-wrap: wrap;
+  padding: 10px;
+  border-top: 1px solid #d8d8dd;
+  border-bottom: 0;
+}
+
+.cf-task-lane-pager button {
+  padding: 6px 8px;
+}
+
+.cf-task-mobile-lane {
+  display: none;
+}
+
+.cf-task-empty,
+.cf-task-read-only,
+.cf-task-form-note,
+.cf-task-data-error,
+.cf-task-unknown,
+.cf-task-conflict-preview,
+.cf-task-write-message {
+  padding: 12px 14px;
+  border-left: 3px solid #002fa7;
+  background: #f7f7f8;
+}
+
+.cf-task-read-only {
+  margin: 14px 0;
+  color: #575b65;
+}
+
+.cf-task-editor {
+  max-width: 680px;
+  padding: 20px 0;
+  border-top: 1px solid #d8d8dd;
+  margin-top: 20px;
+}
+
+.cf-task-editor h3,
+.cf-task-history h3,
+.cf-task-confirm h3 {
+  margin: 0 0 18px;
+  font-size: 1.3rem;
+}
+
+.cf-task-form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.cf-task-form-fields label:not(:first-child) {
+  margin-top: 10px;
+}
+
+.cf-task-field-error {
+  color: #9a1b1b;
+  font-size: 0.87rem;
+}
+
+.cf-task-form-actions,
+.cf-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cf-task-detail {
+  max-width: 900px;
+}
+
+.cf-task-detail-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #d8d8dd;
+  margin-bottom: 18px;
+}
+
+.cf-task-back {
+  margin-bottom: 22px;
+}
+
+.cf-task-detail-project {
+  margin: 0 0 10px;
+  color: #575b65;
+}
+
+.cf-task-detail-head .cf-task-status {
+  margin: 12px 0 0;
+}
+
+.cf-task-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #d8d8dd;
+  border-left: 1px solid #d8d8dd;
+  margin: 0;
+}
+
+.cf-task-facts > div {
+  min-width: 0;
+  padding: 12px;
+  border-right: 1px solid #d8d8dd;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-task-facts dt {
+  margin-bottom: 6px;
+  color: #575b65;
+  font-size: 0.83rem;
+}
+
+.cf-task-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.cf-task-description {
+  margin: 20px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cf-task-overdue {
+  display: block;
+  color: #9a1b1b;
+  font-size: 0.83rem;
+}
+
+.cf-task-reason-form {
+  max-width: 620px;
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.cf-task-history {
+  border-top: 1px solid #d8d8dd;
+  margin-top: 26px;
+  padding-top: 20px;
+}
+
+.cf-task-history ol {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid #d8d8dd;
+}
+
+.cf-task-history li {
+  padding: 12px 0;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-task-history-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) minmax(180px, 1fr) auto;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.cf-task-history-row time {
+  color: #575b65;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-task-history li p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cf-task-history-reason {
+  padding-left: 12px;
+  border-left: 2px solid #002fa7;
+}
+
+.cf-task-confirm-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(23 24 28 / 42%);
+}
+
+.cf-task-confirm {
+  width: min(100%, 520px);
+  padding: 24px;
+  border: 1px solid #8a8d95;
+  background: #fff;
+}
+
+@media (max-width: 1020px) {
+  .cf-task-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-task-lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cf-task-board-head {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+
+  .cf-task-board-head > div:first-child {
+    width: 100%;
+  }
+
+  .cf-task-view-switch {
+    flex: 0 0 auto;
+  }
+
+  .cf-task-view-switch button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .cf-task-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .cf-task-filters label:not(:first-child) {
+    margin-top: 8px;
+  }
+
+  .cf-task-lanes,
+  .cf-task-lanes-filtered {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-task-lane:not([data-mobile-active='true']) {
+    display: none;
+  }
+
+  .cf-task-mobile-lane {
+    display: grid;
+    gap: 7px;
+    margin: 14px 0;
+  }
+
+  .cf-task-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 12px 4px;
+  }
+
+  .cf-task-row > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+
+  .cf-task-pager {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .cf-task-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-task-history-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.cf-my-tasks {
+  width: 100%;
+  max-width: 1240px;
+}
+
+.cf-my-tasks *,
+.cf-my-tasks *::before,
+.cf-my-tasks *::after {
+  box-sizing: border-box;
+}
+
+.cf-my-tasks-heading {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  border-bottom: 1px solid #d8d8dd;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+}
+
+.cf-my-tasks-heading h1 {
+  flex: 1 0 100%;
+  margin-bottom: 4px;
+}
+
+.cf-my-tasks-heading .cf-eyebrow {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.cf-my-task-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 0 0 18px;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-my-task-filters label,
+.cf-my-task-pager label {
+  display: grid;
+  gap: 6px;
+  color: #575b65;
+  font-size: 0.88rem;
+}
+
+.cf-my-task-filters input,
+.cf-my-task-filters select,
+.cf-my-task-pager select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #8a8d95;
+  border-radius: 0;
+  background: #fff;
+  color: #17181c;
+}
+
+.cf-my-task-filters :focus-visible,
+.cf-my-task-pager :focus-visible {
+  outline: 3px solid #002fa7;
+  outline-offset: 2px;
+}
+
+.cf-my-task-total {
+  margin: 18px 0;
+  color: #17181c;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.cf-my-task-list {
+  padding: 0;
+  border-top: 1px solid #d8d8dd;
+  margin: 0;
+  list-style: none;
+  counter-reset: my-task;
+}
+
+.cf-my-task-row {
+  display: grid;
+  grid-template-columns: 34px minmax(160px, 1.4fr) minmax(100px, 0.6fr) minmax(90px, 0.5fr) minmax(115px, 0.65fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 11px 6px;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-my-task-number {
+  color: #002fa7;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.cf-my-task-number::before {
+  counter-increment: my-task;
+  content: counter(my-task, decimal-leading-zero);
+}
+
+.cf-my-task-main {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.cf-my-task-main a {
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.cf-my-task-main span {
+  color: #575b65;
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+
+.cf-my-task-row > span:not(.cf-my-task-number) {
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.cf-my-task-status {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid #d8d8dd;
+  color: #17181c;
+  font-size: 0.78rem;
+}
+
+.cf-my-task-status-review,
+.cf-my-task-status-in_progress {
+  border-color: #002fa7;
+  color: #002fa7;
+}
+
+.cf-my-task-row time {
+  color: #575b65;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-my-task-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #d8d8dd;
+}
+
+.cf-my-task-pager > button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #002fa7;
+  background: #fff;
+  color: #002fa7;
+  font-weight: 650;
+}
+
+.cf-my-task-pager > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cf-my-task-pager label {
+  display: flex;
+  align-items: center;
+}
+
+.cf-my-task-pager select {
+  width: 90px;
+}
+
+@media (max-width: 900px) {
+  .cf-my-task-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-my-task-row {
+    grid-template-columns: 30px minmax(140px, 1.4fr) minmax(90px, 0.6fr) minmax(90px, 0.5fr);
+  }
+
+  .cf-my-task-row time {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 620px) {
+  .cf-my-task-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-my-task-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px 10px;
+    padding: 12px 4px;
+  }
+
+  .cf-my-task-row > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+
+  .cf-my-task-pager {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
