@@ -1,0 +1,15 @@
+package com.campusflow.notification;
+
+public enum NotificationType {
+    MENTOR_ASSIGNED,
+    MENTOR_ASSIGNMENT_ENDED,
+    TASK_ASSIGNED,
+    PROJECT_APPROVED,
+    PROJECT_REJECTED,
+    NEW_FEEDBACK,
+    EVALUATION_RECEIVED,
+    DEADLINE_APPROACHING,
+    JOIN_REQUEST,
+    INVITATION,
+    MEMBERSHIP_DECIDED,
+}

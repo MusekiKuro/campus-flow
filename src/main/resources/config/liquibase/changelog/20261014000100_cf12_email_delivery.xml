@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261014000100-cf12-email-delivery" author="campusflow">
+        <sql>
+            ALTER TABLE cf_notification_delivery
+                ADD COLUMN email_message_json jsonb,
+                ADD COLUMN first_attempt_at timestamptz,
+                ADD COLUMN idempotency_expires_at timestamptz;
+
+            ALTER TABLE cf_notification_delivery
+                ADD CONSTRAINT ck_cf_notification_email_message_object
+                    CHECK (email_message_json IS NULL OR jsonb_typeof(email_message_json)='object'),
+                ADD CONSTRAINT ck_cf_notification_email_attempt_window
+                    CHECK ((first_attempt_at IS NULL AND idempotency_expires_at IS NULL) OR
+                           (first_attempt_at IS NOT NULL AND idempotency_expires_at IS NOT NULL AND
+                            idempotency_expires_at > first_attempt_at));
+
+            CREATE INDEX ix_cf_notification_email_due
+                ON cf_notification_delivery(next_attempt_at,id)
+                WHERE channel='EMAIL' AND status IN ('PENDING','RETRYABLE','UNKNOWN') AND email_message_json IS NOT NULL;
+        </sql>
+    </changeSet>
+</databaseChangeLog>
