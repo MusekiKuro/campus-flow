@@ -1,7 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TranslatorContext } from 'react-jhipster';
+import { Storage, TranslatorContext } from 'react-jhipster';
+import { configureStore } from '@reduxjs/toolkit';
+import dayjs from 'dayjs';
+import axios from 'axios';
+import 'app/config/dayjs';
 
 import locale, { loaded, setLocale, updateLocale } from 'app/shared/reducers/locale';
+import authentication, { clearAuthToken, initialState, login, logout } from 'app/shared/reducers/authentication';
+import { campusApi } from 'app/modules/campusflow/shared/api-client';
+import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
+
+const ruImportGate = vi.hoisted(() => {
+  let releaseImport!: () => void;
+  let signalImportStarted!: () => void;
+  const started = new Promise<void>(resolve => {
+    signalImportStarted = resolve;
+  });
+  const gate = new Promise<void>(resolve => {
+    releaseImport = resolve;
+  });
+  return {
+    started,
+    gate,
+    markStarted: () => signalImportStarted(),
+    release: () => releaseImport(),
+  };
+});
+
+vi.mock('../../../i18n/ru/ru.js', async () => {
+  ruImportGate.markStarted();
+  await ruImportGate.gate;
+  return { default: {} };
+});
 
 vi.mock('../../../i18n/en/en.js', () => ({ default: { key: 'value' } }));
 
@@ -76,20 +106,65 @@ describe('Locale reducer tests', () => {
     });
   });
 
+  it('does not apply a delayed translation choice from account A after account B selects its preference', async () => {
+    clearAuthToken();
+    const accountA = {
+      id: 11,
+      firstName: 'Әлия',
+      lastName: 'А',
+      email: 'a@example.test',
+      role: 'STUDENT',
+      preferredLocale: 'kk',
+      enabled: true,
+      version: 1,
+    } as const;
+    const accountB = { ...accountA, id: 22, firstName: 'Бек', email: 'b@example.test', version: 2 };
+    const state = configureStore({
+      reducer: { authentication, locale },
+      preloadedState: {
+        authentication: { ...initialState, account: accountA, isAuthenticated: true, sessionHasBeenFetched: true },
+        locale: { currentLocale: 'kk', loadedKeys: ['kk'], lastChange: 0 },
+      },
+    });
+    TranslatorContext.registerTranslations('kk', {});
+    TranslatorContext.setLocale('kk');
+    dayjs.locale('kk');
+    document.documentElement.lang = 'kk';
+    Storage.session.set(AUTHENTICATION_TOKEN_KEY, 'jwt-A');
+
+    const oldChoice = state.dispatch(setLocale('ru'));
+    await ruImportGate.started;
+
+    vi.spyOn(campusApi, 'logout').mockResolvedValue(undefined);
+    expect(await state.dispatch(logout())).toBe(true);
+    vi.spyOn(campusApi, 'login').mockResolvedValue({ token: 'jwt-B', expiresAt: '2026-10-10T08:00:00Z' });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: accountB } as any);
+    expect(await state.dispatch(login('b@example.test', 'password'))).toBe('authenticated');
+    expect(state.getState().locale.currentLocale).toBe('kk');
+
+    ruImportGate.release();
+    await oldChoice;
+
+    expect(state.getState().locale.currentLocale).toBe('kk');
+    expect(TranslatorContext.context.locale).toBe('kk');
+    expect(dayjs.locale()).toBe('kk');
+    expect(document.documentElement.lang).toBe('kk');
+  });
+
   describe('loaded reducer', () => {
-    let initialState;
+    let localeInitialState;
 
     beforeEach(() => {
-      initialState = { currentLocale: defaultLocale, lastChange: 0, loadedKeys: [] };
+      localeInitialState = { currentLocale: defaultLocale, lastChange: 0, loadedKeys: [] };
     });
 
     it("and empty parameter, doesn't add anything", () => {
-      const localeState = locale(initialState, loaded({}));
+      const localeState = locale(localeInitialState, loaded({}));
       expect(localeState).toMatchObject({ currentLocale: defaultLocale, loadedKeys: [] });
     });
 
     it('and keys parameter, adds to loadedKeys', () => {
-      const localeState = locale(initialState, loaded({ keys: ['foo'] }));
+      const localeState = locale(localeInitialState, loaded({ keys: ['foo'] }));
       expect(localeState).toMatchObject({ currentLocale: defaultLocale, loadedKeys: ['foo'] });
     });
   });

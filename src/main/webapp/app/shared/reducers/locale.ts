@@ -2,6 +2,7 @@ import { TranslatorContext } from 'react-jhipster';
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import dayjs from 'dayjs';
+import { getAuthSessionIdentity, isAuthSessionIdentityCurrent } from './auth-session';
 
 const initialState = {
   currentLocale: '',
@@ -11,18 +12,23 @@ const initialState = {
 
 export type LocaleState = Readonly<typeof initialState>;
 
-const registerTranslations = async (locale: string) => {
-  const translations = await import(`../../../i18n/${locale}/${locale}.js`);
-  TranslatorContext.registerTranslations(locale, translations.default);
-};
+let localeRequestSequence = 0;
 
 export const setLocale = createAsyncThunk('locale/setLocale', async (locale: string, thunkAPI: any) => {
+  const requestSequence = ++localeRequestSequence;
+  const sessionIdentity = getAuthSessionIdentity();
+  const isCurrentRequest = () => requestSequence === localeRequestSequence && isAuthSessionIdentityCurrent(sessionIdentity);
   const { loadedKeys } = thunkAPI.getState().locale;
   if (!loadedKeys.includes(locale)) {
-    await registerTranslations(locale);
+    const translations = await import(`../../../i18n/${locale}/${locale}.js`);
+    if (!isCurrentRequest()) return locale;
+    TranslatorContext.registerTranslations(locale, translations.default);
     thunkAPI.dispatch(loaded({ keys: [locale] }));
   }
-  thunkAPI.dispatch(updateLocale(locale));
+  if (isCurrentRequest()) {
+    thunkAPI.dispatch(updateLocale(locale));
+    if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  }
   return locale;
 });
 
@@ -37,6 +43,7 @@ export const LocaleSlice = createSlice({
         TranslatorContext.setLocale(currentLocale);
       }
       state.currentLocale = currentLocale;
+      if (typeof document !== 'undefined') document.documentElement.lang = currentLocale;
     },
     loaded(state, action) {
       const { keys } = action.payload;

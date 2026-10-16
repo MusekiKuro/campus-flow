@@ -1,67 +1,259 @@
-import React, { Suspense } from 'react';
-import { Route } from 'react-router';
-
-import EntitiesRoutes from 'app/entities/routes';
-import Activate from 'app/modules/account/activate/activate';
-import PasswordResetFinish from 'app/modules/account/password-reset/finish/password-reset-finish';
-import PasswordResetInit from 'app/modules/account/password-reset/init/password-reset-init';
-import Register from 'app/modules/account/register/register';
-import Home from 'app/modules/home/home';
-import Login from 'app/modules/login/login';
-import Logout from 'app/modules/login/logout';
-import PrivateRoute from 'app/shared/auth/private-route';
+import React from 'react';
+import { Navigate, Route, useLocation } from 'react-router';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
-import { Authority } from 'app/shared/jhipster/constants';
+import { useAppSelector } from 'app/config/store';
+import type { GlobalRole, Locale } from 'app/shared/api/campusflow';
+import { message } from 'app/modules/campusflow/shared/locale';
+import Login from 'app/modules/campusflow/account/login';
+import Register from 'app/modules/campusflow/account/register';
+import Profile from 'app/modules/campusflow/account/profile';
+import Notifications from 'app/modules/campusflow/notifications/notifications';
+import {
+  NotificationMembershipRequestTarget,
+  NotificationMilestoneTarget,
+  NotificationTaskTarget,
+} from 'app/modules/campusflow/notifications/notification-targets';
+import { Overview } from 'app/modules/campusflow/shell/overview';
+import { RequestState } from 'app/modules/campusflow/shell/request-state';
+import { Logout } from 'app/modules/campusflow/account/logout';
+import { TeamList } from 'app/modules/campusflow/teams/team-list';
+import { TeamCatalog } from 'app/modules/campusflow/teams/team-catalog';
+import { TeamDetail } from 'app/modules/campusflow/teams/team-detail';
+import { Users } from 'app/modules/campusflow/admin/users';
+import { Categories } from 'app/modules/campusflow/admin/categories';
+import { AdminProjectAssignments } from 'app/modules/campusflow/admin/project-assignments';
+import { AdminTeams } from 'app/modules/campusflow/admin/admin-teams';
+import { MentorProjects } from 'app/modules/campusflow/mentor';
+import { ProjectForm } from 'app/modules/campusflow/projects/project-form';
+import { ProjectList } from 'app/modules/campusflow/projects/project-list';
+import { ProjectRedirect, ProjectWorkspace } from 'app/modules/campusflow/projects/project-workspace';
+import { MyTasks, LeaderTaskReviews } from 'app/modules/campusflow/tasks/my-tasks';
 
-const loading = <div>loading ...</div>;
-
-const Account = React.lazy(() => import('app/modules/account'));
-
-const Admin = React.lazy(() => import('app/modules/administration'));
-const AppRoutes = () => {
+const Access = ({ children, roles }: { children: React.ReactNode; roles?: GlobalRole[] }) => {
+  const location = useLocation();
+  const auth = useAppSelector(state => state.authentication);
+  if (!auth.sessionHasBeenFetched) return <RequestState state="loading" />;
+  if (!auth.isAuthenticated) return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+  if (roles && (!auth.account.role || !roles.includes(auth.account.role))) return <RequestState state="denied" />;
+  return <>{children}</>;
+};
+const Pending = () => {
+  const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   return (
-    <div className="view-routes">
-      <Suspense fallback={loading}>
-        <ErrorBoundaryRoutes>
-          <Route index element={<Home />} />
-          <Route path="login" element={<Login />} />
-          <Route path="logout" element={<Logout />} />
-          <Route path="account">
-            <Route
-              path="*"
-              element={
-                <PrivateRoute hasAnyAuthorities={[Authority.ADMIN, Authority.USER]}>
-                  <Account />
-                </PrivateRoute>
-              }
-            />
-            <Route path="register" element={<Register />} />
-            <Route path="activate" element={<Activate />} />
-            <Route path="reset">
-              <Route path="request" element={<PasswordResetInit />} />
-              <Route path="finish" element={<PasswordResetFinish />} />
-            </Route>
-          </Route>
-          <Route
-            path="admin/*"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.ADMIN]}>
-                <Admin />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <EntitiesRoutes />
-              </PrivateRoute>
-            }
-          />
-        </ErrorBoundaryRoutes>
-      </Suspense>
-    </div>
+    <section className="cf-page">
+      <h1>{message(locale, 'noServerFeature')}</h1>
+    </section>
   );
 };
-
+const AppRoutes = () => (
+  <div className="view-routes">
+    <ErrorBoundaryRoutes>
+      <Route index element={<Overview />} />
+      <Route path="login" element={<Login />} />
+      <Route path="logout" element={<Logout />} />
+      <Route path="account/register" element={<Register />} />
+      <Route
+        path="account/profile"
+        element={
+          <Access>
+            <Profile />
+          </Access>
+        }
+      />
+      <Route
+        path="notifications"
+        element={
+          <Access>
+            <Notifications />
+          </Access>
+        }
+      />
+      <Route
+        path="notifications/membership-request/:id"
+        element={
+          <Access>
+            <NotificationMembershipRequestTarget />
+          </Access>
+        }
+      />
+      <Route
+        path="tasks/:id"
+        element={
+          <Access>
+            <NotificationTaskTarget />
+          </Access>
+        }
+      />
+      <Route
+        path="milestones/:id"
+        element={
+          <Access>
+            <NotificationMilestoneTarget />
+          </Access>
+        }
+      />
+      <Route
+        path="projects"
+        element={
+          <Access roles={['STUDENT']}>
+            <ProjectList />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/new"
+        element={
+          <Access roles={['STUDENT']}>
+            <ProjectForm />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/:id/edit"
+        element={
+          <Access roles={['STUDENT']}>
+            <ProjectForm />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/:id"
+        element={
+          <Access>
+            <ProjectRedirect />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/:id/:tab"
+        element={
+          <Access>
+            <ProjectWorkspace />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/*"
+        element={
+          <Access>
+            <RequestState state="denied" />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor"
+        element={
+          <Access roles={['MENTOR']}>
+            <Navigate to="/mentor/projects" replace />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/projects"
+        element={
+          <Access roles={['MENTOR']}>
+            <MentorProjects queue="all" />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/reviews"
+        element={
+          <Access roles={['MENTOR']}>
+            <MentorProjects queue="submitted" />
+          </Access>
+        }
+      />
+      <Route
+        path="my-tasks"
+        element={
+          <Access roles={['STUDENT']}>
+            <MyTasks />
+          </Access>
+        }
+      />
+      <Route
+        path="leader/task-reviews"
+        element={
+          <Access roles={['STUDENT']}>
+            <LeaderTaskReviews />
+          </Access>
+        }
+      />
+      <Route
+        path="teams"
+        element={
+          <Access roles={['STUDENT']}>
+            <TeamList />
+          </Access>
+        }
+      />
+      <Route
+        path="teams/find"
+        element={
+          <Access roles={['STUDENT']}>
+            <TeamCatalog />
+          </Access>
+        }
+      />
+      <Route
+        path="teams/:id"
+        element={
+          <Access roles={['STUDENT']}>
+            <TeamDetail />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/*"
+        element={
+          <Access roles={['MENTOR']}>
+            <Pending />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/users"
+        element={
+          <Access roles={['ADMIN']}>
+            <Users />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/categories"
+        element={
+          <Access roles={['ADMIN']}>
+            <Categories />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/projects"
+        element={
+          <Access roles={['ADMIN']}>
+            <AdminProjectAssignments />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/teams"
+        element={
+          <Access roles={['ADMIN']}>
+            <AdminTeams />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/*"
+        element={
+          <Access roles={['ADMIN']}>
+            <Pending />
+          </Access>
+        }
+      />
+      <Route path="*" element={<RequestState state="denied" />} />
+    </ErrorBoundaryRoutes>
+  </div>
+);
 export default AppRoutes;

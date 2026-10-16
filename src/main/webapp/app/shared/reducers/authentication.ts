@@ -1,165 +1,171 @@
 import { Storage } from 'react-jhipster';
-
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import axios, { AxiosResponse } from 'axios';
-
+import { createAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import axios from 'axios';
 import { AppThunk } from 'app/config/store';
 import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
+import type { AccountDTO, LoginRequest, LoginResult } from 'app/shared/api/campusflow';
+import { campusApi } from 'app/modules/campusflow/shared/api-client';
+import { draftState } from 'app/modules/campusflow/shared/draft-state';
 import { setLocale } from 'app/shared/reducers/locale';
+import { advanceAuthSessionEpoch, getAuthSessionEpoch, isAuthSessionCurrent } from './auth-session';
 
-import { serializeAxiosError } from './reducer.utils';
+export { getAuthSessionEpoch, isAuthSessionCurrent };
 
 export const initialState = {
   loading: false,
   isAuthenticated: false,
   loginSuccess: false,
-  loginError: false, // Errors returned from server side
+  loginError: false,
   showModalLogin: false,
-  account: {} as any,
-  errorMessage: null as unknown as string, // Errors returned from server side
-  redirectMessage: null as unknown as string,
+  account: {} as Partial<AccountDTO>,
+  errorMessage: null as string | null,
+  redirectMessage: null as string | null,
   sessionHasBeenFetched: false,
-  logoutUrl: null as unknown as string,
+  logoutUrl: null as string | null,
+  currentAccountRequestId: null as string | null,
 };
-
 export type AuthenticationState = Readonly<typeof initialState>;
 
-// Actions
-
-export const getSession = (): AppThunk => async (dispatch, getState) => {
-  await dispatch(getAccount());
-
-  const { account } = getState().authentication;
-  if (account?.langKey) {
-    const langKey = Storage.session.get('locale', account.langKey);
-    await dispatch(setLocale(langKey));
-  }
+export const clearAuthToken = () => {
+  advanceAuthSessionEpoch();
+  Storage.local.remove(AUTHENTICATION_TOKEN_KEY);
+  Storage.session.remove(AUTHENTICATION_TOKEN_KEY);
 };
 
-export const getAccount = createAsyncThunk('authentication/get_account', async () => axios.get<any>('api/account'), {
-  serializeError: serializeAxiosError,
-});
+export const getAccount = createAsyncThunk<AccountDTO, number>('authentication/get_account', campusApi.account);
 
-interface IAuthParams {
-  username: string;
-  password: string;
-  rememberMe?: boolean;
-}
+export const accountUpdated = createAction<{ account: AccountDTO; sessionEpoch: number }>('authentication/accountUpdated');
 
-export const authenticate = createAsyncThunk(
+export const getSession = (): AppThunk<Promise<boolean>> => async dispatch => {
+  if (!Storage.session.get(AUTHENTICATION_TOKEN_KEY)) {
+    advanceAuthSessionEpoch();
+    dispatch(sessionAbsent());
+    return false;
+  }
+  const sessionEpoch = getAuthSessionEpoch();
+  const result = await dispatch(getAccount(sessionEpoch));
+  if (getAccount.fulfilled.match(result) && isAuthSessionCurrent(sessionEpoch)) {
+    if (result.payload.enabled) {
+      draftState.activate(result.payload.id);
+      await dispatch(setLocale(result.payload.preferredLocale));
+      return true;
+    }
+    clearAuthToken();
+    draftState.clear();
+    dispatch(logoutSession());
+  }
+  return false;
+};
+
+export const authenticate = createAsyncThunk<LoginResult, LoginRequest & { password: string }, { rejectValue: { status?: number } }>(
   'authentication/login',
-  async (auth: IAuthParams) => axios.post<any>('api/authenticate', auth),
-  {
-    serializeError: serializeAxiosError,
+  async (request, { rejectWithValue }) => {
+    try {
+      return await campusApi.login(request);
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      return rejectWithValue(status === undefined ? {} : { status });
+    }
   },
 );
 
-export const login: (username: string, password: string, rememberMe?: boolean) => AppThunk =
-  (username, password, rememberMe = false) =>
+export type LoginOutcome = 'authenticated' | 'invalidCredentials' | 'loginDenied' | 'loginUnavailable';
+export const login =
+  (email: string, password: string): AppThunk<Promise<LoginOutcome>> =>
   async dispatch => {
-    const result = await dispatch(authenticate({ username, password, rememberMe }));
-    const response = result.payload as AxiosResponse;
-    const bearerToken = response?.headers?.authorization;
-    if (bearerToken?.startsWith('Bearer ')) {
-      const jwt = bearerToken.slice(7, bearerToken.length);
-      if (rememberMe) {
-        Storage.local.set(AUTHENTICATION_TOKEN_KEY, jwt);
-      } else {
-        Storage.session.set(AUTHENTICATION_TOKEN_KEY, jwt);
-      }
+    const result = await dispatch(authenticate({ email, password }));
+    if (authenticate.rejected.match(result)) {
+      if (result.payload?.status === 401) return 'invalidCredentials';
+      if (result.payload?.status === 403) return 'loginDenied';
+      return 'loginUnavailable';
     }
-    dispatch(getSession());
+    clearAuthToken();
+    Storage.session.set(AUTHENTICATION_TOKEN_KEY, result.payload.token);
+    const confirmed = await dispatch(getSession());
+    if (!confirmed) {
+      clearAuthToken();
+      return 'loginUnavailable';
+    }
+    return 'authenticated';
   };
 
-export const clearAuthToken = () => {
-  if (Storage.local.get(AUTHENTICATION_TOKEN_KEY)) {
-    Storage.local.remove(AUTHENTICATION_TOKEN_KEY);
+export const logout = (): AppThunk<Promise<boolean>> => async dispatch => {
+  let revoked = true;
+  try {
+    if (Storage.session.get(AUTHENTICATION_TOKEN_KEY)) await campusApi.logout();
+  } catch {
+    revoked = false;
+  } finally {
+    clearAuthToken();
+    draftState.clear();
+    dispatch(logoutSession());
   }
-  if (Storage.session.get(AUTHENTICATION_TOKEN_KEY)) {
-    Storage.session.remove(AUTHENTICATION_TOKEN_KEY);
-  }
+  return revoked;
 };
 
-export const logout: () => AppThunk = () => dispatch => {
-  clearAuthToken();
-  dispatch(logoutSession());
-};
-
-export const clearAuthentication = messageKey => dispatch => {
-  clearAuthToken();
-  dispatch(authError(messageKey));
-  dispatch(clearAuth());
-};
+export const clearAuthentication =
+  (messageKey: string): AppThunk =>
+  (dispatch, getState) => {
+    const accountId = getState().authentication.account.id;
+    clearAuthToken();
+    draftState.suspend(accountId);
+    dispatch(authError(messageKey));
+    dispatch(clearAuth());
+  };
 
 export const AuthenticationSlice = createSlice({
   name: 'authentication',
   initialState,
   reducers: {
-    logoutSession() {
-      return {
-        ...initialState,
-        showModalLogin: true,
-      };
-    },
-    authError(state, action) {
-      return {
-        ...state,
-        showModalLogin: true,
-        redirectMessage: action.payload,
-      };
-    },
-    clearAuth(state) {
-      return {
-        ...state,
-        loading: false,
-        showModalLogin: true,
-        isAuthenticated: false,
-      };
-    },
+    sessionAbsent: () => ({ ...initialState, sessionHasBeenFetched: true }),
+    logoutSession: () => ({ ...initialState, sessionHasBeenFetched: true }),
+    authError: (state, action) => ({ ...state, redirectMessage: action.payload }),
+    clearAuth: state => ({ ...state, loading: false, account: {}, isAuthenticated: false, sessionHasBeenFetched: true }),
   },
   extraReducers(builder) {
     builder
-      .addCase(authenticate.rejected, (state, action) => ({
-        ...initialState,
-        errorMessage: action.error.message!,
-        showModalLogin: true,
-        loginError: true,
-      }))
-      .addCase(authenticate.fulfilled, state => ({
-        ...state,
-        loading: false,
-        loginError: false,
-        showModalLogin: false,
-        loginSuccess: true,
-      }))
-      .addCase(getAccount.rejected, (state, action) => ({
-        ...state,
-        loading: false,
-        isAuthenticated: false,
-        sessionHasBeenFetched: true,
-        showModalLogin: true,
-        errorMessage: action.error.message!,
-      }))
-      .addCase(getAccount.fulfilled, (state, action) => {
-        const isAuthenticated = action.payload?.data?.activated;
-        return {
-          ...state,
-          isAuthenticated,
-          loading: false,
-          sessionHasBeenFetched: true,
-          account: action.payload.data,
-        };
-      })
       .addCase(authenticate.pending, state => {
         state.loading = true;
+        state.loginError = false;
       })
-      .addCase(getAccount.pending, state => {
+      .addCase(authenticate.fulfilled, state => {
+        state.loading = false;
+        state.loginSuccess = true;
+      })
+      .addCase(authenticate.rejected, state => {
+        state.loading = false;
+        state.loginError = true;
+      })
+      .addCase(getAccount.pending, (state, action) => {
+        if (action.meta.arg !== getAuthSessionEpoch()) return;
         state.loading = true;
+        state.currentAccountRequestId = action.meta.requestId;
+      })
+      .addCase(getAccount.fulfilled, (state, action) => {
+        if (action.meta.arg !== getAuthSessionEpoch() || action.meta.requestId !== state.currentAccountRequestId) return;
+        state.loading = false;
+        state.currentAccountRequestId = null;
+        state.sessionHasBeenFetched = true;
+        state.isAuthenticated = action.payload.enabled;
+        state.account = action.payload;
+      })
+      .addCase(getAccount.rejected, (state, action) => {
+        if (action.meta.arg !== getAuthSessionEpoch() || action.meta.requestId !== state.currentAccountRequestId) return;
+        state.loading = false;
+        state.currentAccountRequestId = null;
+        state.sessionHasBeenFetched = true;
+        state.isAuthenticated = false;
+        state.account = {};
+      })
+      .addCase(accountUpdated, (state, action) => {
+        if (action.payload.sessionEpoch !== getAuthSessionEpoch()) return;
+        state.loading = false;
+        state.currentAccountRequestId = null;
+        state.account = action.payload.account;
+        state.isAuthenticated = action.payload.account.enabled;
+        state.sessionHasBeenFetched = true;
       });
   },
 });
-
-export const { logoutSession, authError, clearAuth } = AuthenticationSlice.actions;
-
-// Reducer
+export const { sessionAbsent, logoutSession, authError, clearAuth } = AuthenticationSlice.actions;
 export default AuthenticationSlice.reducer;

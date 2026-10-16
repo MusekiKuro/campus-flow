@@ -1,15 +1,8 @@
 /* eslint no-console: off */
 export default () => next => action => {
   if (DEVELOPMENT) {
-    const { type, payload, meta, error } = action;
-
-    console.groupCollapsed(type);
-    console.log('Payload:', payload);
-    if (error) {
-      console.log('Error:', error);
-    }
-    console.log('Meta:', meta);
-    console.groupEnd();
+    // Action payloads and metadata may contain credentials or JWTs.
+    console.debug(action.type);
   }
 
   return next(action);

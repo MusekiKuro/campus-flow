@@ -14,7 +14,7 @@ export const Login = () => {
   const navigate = useNavigate();
   const pageLocation = useLocation();
 
-  const handleLogin = (username, password, rememberMe = false) => dispatch(login(username, password, rememberMe));
+  const handleLogin = (username, password) => dispatch(login(username, password));
 
   const handleClose = () => {
     setShowModal(false);
