@@ -1,0 +1,430 @@
+.cf-milestone-timeline {
+  --cf-milestone-blue: #002fa7;
+  --cf-milestone-ink: #17181c;
+  --cf-milestone-muted: #575b65;
+  --cf-milestone-rule: #d8d8dd;
+  color: var(--cf-milestone-ink);
+  background: #fff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.cf-milestone-heading,
+.cf-milestone-detail-header,
+.cf-milestone-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cf-milestone-heading {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-heading h2,
+.cf-milestone-detail h3,
+.cf-milestone-edit-form h3,
+.cf-milestone-edit-form h4 {
+  margin: 0;
+  color: var(--cf-milestone-ink);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.cf-milestone-heading p,
+.cf-milestone-detail-index {
+  margin: 0.45rem 0 0;
+  color: var(--cf-milestone-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-milestone-primary,
+.cf-milestone-secondary,
+.cf-milestone-danger,
+.cf-milestone-link {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--cf-milestone-rule);
+  border-radius: 0;
+  background: #fff;
+  color: var(--cf-milestone-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cf-milestone-primary {
+  border-color: var(--cf-milestone-blue);
+  background: var(--cf-milestone-blue);
+  color: #fff;
+}
+
+.cf-milestone-danger {
+  border-color: #a21d2d;
+  color: #861724;
+}
+
+.cf-milestone-link {
+  min-height: auto;
+  padding: 0.25rem 0;
+  border: 0;
+  color: var(--cf-milestone-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.cf-milestone-primary:hover,
+.cf-milestone-secondary:hover,
+.cf-milestone-danger:hover {
+  outline: 2px solid var(--cf-milestone-blue);
+  outline-offset: 1px;
+}
+
+.cf-milestone-timeline button:focus-visible,
+.cf-milestone-timeline input:focus-visible,
+.cf-milestone-timeline textarea:focus-visible {
+  outline: 3px solid var(--cf-milestone-blue);
+  outline-offset: 2px;
+}
+
+.cf-milestone-timeline button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cf-milestone-rail {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 1.75rem 0 1.5rem;
+  overflow-x: auto;
+  list-style: none;
+  border-bottom: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-rail-item {
+  position: relative;
+  flex: 1 0 10.75rem;
+  min-width: 10.75rem;
+  padding: 0 0.75rem;
+}
+
+.cf-milestone-rail-item::before {
+  position: absolute;
+  z-index: 0;
+  top: 1.05rem;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--cf-milestone-rule);
+  content: '';
+}
+
+.cf-milestone-rail-item:first-child::before {
+  left: 50%;
+}
+
+.cf-milestone-rail-item:last-child::before {
+  right: 50%;
+}
+
+.cf-milestone-rail-button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cf-milestone-number {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--cf-milestone-rule);
+  background: #fff;
+  color: var(--cf-milestone-ink);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.is-selected .cf-milestone-number {
+  border-color: var(--cf-milestone-blue);
+  background: var(--cf-milestone-blue);
+  color: #fff;
+}
+
+.cf-milestone-step-label,
+.cf-milestone-step-date,
+.cf-milestone-step-status {
+  color: var(--cf-milestone-muted);
+  font-size: 0.85rem;
+}
+
+.cf-milestone-step-title {
+  max-width: 18rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.cf-milestone-step-date,
+.cf-milestone-step-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-milestone-overdue {
+  color: #861724;
+  font-weight: 650;
+}
+
+.cf-milestone-detail,
+.cf-milestone-empty,
+.cf-milestone-edit-form,
+.cf-milestone-confirm,
+.cf-milestone-alert,
+.cf-milestone-state {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--cf-milestone-rule);
+  background: #fff;
+}
+
+.cf-milestone-detail-header {
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-detail-index {
+  margin-top: 0;
+  margin-bottom: 0.35rem;
+  color: var(--cf-milestone-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-milestone-status {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--cf-milestone-rule);
+  font-size: 0.88rem;
+}
+
+.cf-milestone-description {
+  max-width: 70ch;
+  margin: 1rem 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cf-milestone-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-metadata > div {
+  min-width: 0;
+  padding: 0.75rem 0.65rem 0.75rem 0;
+  border-bottom: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-metadata dt {
+  margin-bottom: 0.3rem;
+  color: var(--cf-milestone-muted);
+  font-size: 0.85rem;
+}
+
+.cf-milestone-metadata dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-milestone-note {
+  color: var(--cf-milestone-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cf-milestone-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 1rem;
+}
+
+.cf-milestone-edit-form,
+.cf-milestone-action-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.cf-milestone-form-fields {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cf-milestone-form-fields label,
+.cf-milestone-action-form label {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.cf-milestone-timeline input,
+.cf-milestone-timeline textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem;
+  border: 1px solid var(--cf-milestone-rule);
+  border-radius: 0;
+  background: #fff;
+  color: var(--cf-milestone-ink);
+  font: inherit;
+}
+
+.cf-milestone-timeline textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.cf-milestone-field-error {
+  color: #861724;
+  font-size: 0.9rem;
+}
+
+.cf-milestone-alert,
+.cf-milestone-conflict {
+  border-left: 3px solid #a21d2d;
+}
+
+.cf-milestone-conflict {
+  padding: 0.75rem;
+  background: #fff;
+}
+
+.cf-milestone-conflict-values {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--cf-milestone-rule);
+  border-bottom: 1px solid var(--cf-milestone-rule);
+}
+
+.cf-milestone-conflict-values h5 {
+  margin: 0 0 0.55rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.cf-milestone-conflict-values dl {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.cf-milestone-conflict-values dl > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.65fr) minmax(0, 1.35fr);
+  gap: 0.35rem 1rem;
+}
+
+.cf-milestone-conflict-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cf-milestone-success {
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--cf-milestone-rule);
+  color: var(--cf-milestone-ink);
+}
+
+.cf-milestone-uncertain-result {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--cf-milestone-rule);
+}
+
+@media (max-width: 700px) {
+  .cf-milestone-heading,
+  .cf-milestone-detail-header {
+    align-items: flex-start;
+  }
+
+  .cf-milestone-rail {
+    display: block;
+    overflow: visible;
+    padding: 1rem 0 0.5rem;
+    border-bottom: 0;
+  }
+
+  .cf-milestone-rail-item {
+    min-width: 0;
+    padding: 0 0 1.25rem 0.25rem;
+  }
+
+  .cf-milestone-rail-item::before,
+  .cf-milestone-rail-item:first-child::before,
+  .cf-milestone-rail-item:last-child::before {
+    top: 2.1rem;
+    right: auto;
+    bottom: -0.05rem;
+    left: 1.35rem;
+    width: 1px;
+    height: auto;
+  }
+
+  .cf-milestone-rail-item:last-child::before {
+    display: none;
+  }
+
+  .cf-milestone-rail-button {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.65rem;
+  }
+
+  .cf-milestone-number {
+    grid-row: 1 / span 5;
+  }
+
+  .cf-milestone-step-label,
+  .cf-milestone-step-title,
+  .cf-milestone-step-date,
+  .cf-milestone-step-status,
+  .cf-milestone-overdue {
+    grid-column: 2;
+  }
+
+  .cf-milestone-detail,
+  .cf-milestone-empty,
+  .cf-milestone-edit-form,
+  .cf-milestone-confirm,
+  .cf-milestone-alert,
+  .cf-milestone-state {
+    padding: 0.85rem;
+  }
+
+  .cf-milestone-metadata {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-milestone-conflict-values dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+}
