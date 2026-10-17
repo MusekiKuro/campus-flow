@@ -22,6 +22,11 @@
   letter-spacing: -0.055em;
   font-weight: 700;
 }
+.cf-teams-head > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .cf-team-detail-head {
   flex-wrap: wrap;
 }
