@@ -428,3 +428,64 @@
     gap: 0.15rem;
   }
 }
+
+/* RD1 milestone surfaces retain the existing scrollable, accessible timeline. */
+.cf-milestone-timeline {
+  --cf-milestone-blue: var(--cf-accent, #002fa7);
+  --cf-milestone-ink: var(--cf-text, #17181c);
+  --cf-milestone-muted: var(--cf-muted, #596174);
+  --cf-milestone-rule: var(--cf-border, #e2e4e9);
+  background: transparent;
+}
+.cf-milestone-heading,
+.cf-milestone-rail,
+.cf-milestone-detail,
+.cf-milestone-empty,
+.cf-milestone-edit-form,
+.cf-milestone-confirm,
+.cf-milestone-alert,
+.cf-milestone-state {
+  padding: 22px 24px;
+  border: 1px solid var(--cf-milestone-rule);
+  border-radius: var(--cf-radius, 12px);
+  background: var(--cf-surface, #fff);
+}
+.cf-milestone-heading {
+  margin-bottom: 16px;
+}
+.cf-milestone-rail {
+  padding-top: 28px;
+  padding-bottom: 18px;
+}
+.cf-milestone-rail-item::before {
+  top: 1.4rem;
+}
+.cf-milestone-number {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.cf-milestone-primary,
+.cf-milestone-secondary,
+.cf-milestone-danger,
+.cf-milestone-link,
+.cf-milestone-timeline input,
+.cf-milestone-timeline textarea {
+  border-radius: var(--cf-control-radius, 8px);
+}
+.cf-milestone-detail,
+.cf-milestone-edit-form {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .cf-milestone-heading,
+  .cf-milestone-rail,
+  .cf-milestone-detail,
+  .cf-milestone-empty,
+  .cf-milestone-edit-form,
+  .cf-milestone-confirm,
+  .cf-milestone-alert,
+  .cf-milestone-state {
+    padding: 16px;
+  }
+}

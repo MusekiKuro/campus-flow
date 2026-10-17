@@ -4,6 +4,7 @@ import { useAppSelector } from 'app/config/store';
 import type { AccountDTO, Locale, MembershipRequestDTO, TeamDTO, TeamMemberDTO, TeamDraft } from 'app/shared/api/campusflow';
 import { getAuthSessionEpoch, getAuthSessionIdentity } from 'app/shared/reducers/auth-session';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { message, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { draftState } from '../shared/draft-state';
@@ -582,7 +583,10 @@ export const TeamDetail = () => {
   return (
     <section className="cf-page cf-teams">
       <header className="cf-teams-head cf-team-detail-head">
-        <h1>{visibleTeam?.name || message(locale, 'team')}</h1>
+        <h1>
+          <CfIcon name="users" size={28} />
+          {visibleTeam?.name || message(locale, 'team')}
+        </h1>
         <Link to="/teams">{message(locale, 'myTeams')}</Link>
       </header>
       <RequestState state={visibleStatus} retry={uncertain ? () => void reconcile() : visibleStatus === 'unknown' ? undefined : load} />

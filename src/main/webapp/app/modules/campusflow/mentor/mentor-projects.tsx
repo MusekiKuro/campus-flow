@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type { Locale, PageProjectSummaryDTO, ProjectStatus } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { draftState } from '../shared/draft-state';
 import { useTeamSession } from '../teams/team-session';
 import { mentorText, type MentorCopyKey } from './mentor-copy';
@@ -105,8 +106,10 @@ export const MentorProjects = ({ queue }: { queue: MentorQueue }) => {
     <section className="cf-page cf-mentor">
       <header className="cf-mentor-head">
         <div>
-          <p className="cf-mentor-kicker">CampusFlow</p>
-          <h1>{title}</h1>
+          <h1>
+            <CfIcon name="review" size={28} />
+            {title}
+          </h1>
         </div>
         <nav className="cf-mentor-queues" aria-label={mentorText(locale, 'mentorNavigation')}>
           <Link aria-current={queue === 'all' ? 'page' : undefined} to="/mentor/projects">

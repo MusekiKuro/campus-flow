@@ -55,11 +55,211 @@ const RouterLocation = () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   Storage.session.remove(AUTHENTICATION_TOKEN_KEY);
   Storage.session.remove('locale');
+  window.localStorage.removeItem('campusflow.sidebar.collapsed');
 });
 
 describe('CampusFlow shell', () => {
+  const renderShell = (initialEntry = '/') =>
+    render(
+      <Provider store={store()}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <AppShell>
+            <h1>Content</h1>
+          </AppShell>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+  it.each([
+    ['/projects/12/overview', 'Жобалар'],
+    ['/teams/find/available', 'Топ табу'],
+    ['/teams/12', 'Топтар'],
+    ['/projects-archive', 'Шолу'],
+  ])('names the current section for %s without matching a sibling path', (path, expected) => {
+    renderShell(path);
+    expect(document.querySelector('.cf-section-name')?.textContent).toBe(expected);
+  });
+
+  it.each([
+    ['/teams/find', 'Топ табу'],
+    ['/teams/find/available', 'Топ табу'],
+    ['/teams/12', 'Топтар'],
+  ])('marks exactly one current navigation link at %s', (path, expected) => {
+    renderShell(path);
+    const desktopNav = document.querySelector('#cf-desktop-nav') as HTMLElement;
+    const current = within(desktopNav)
+      .getAllByRole('link')
+      .filter(link => link.getAttribute('aria-current') === 'page');
+    expect(current).toHaveLength(1);
+    expect(current[0].textContent).toBe(expected);
+    expect(
+      within(desktopNav)
+        .getAllByRole('link')
+        .filter(link => link.classList.contains('active')),
+    ).toEqual(current);
+  });
+
+  it('collapses desktop navigation, keeps link names, and restores the setting after remount', () => {
+    const view = renderShell();
+    const desktopNav = document.querySelector('.cf-sidebar nav') as HTMLElement;
+    const button = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('button', { name: 'Бүйірлік мәзірді жию' });
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('.cf-sidebar')?.classList.contains('collapsed')).toBe(true);
+    expect(within(desktopNav).getByRole('link', { name: 'Жобалар' })).toBeTruthy();
+    expect(window.localStorage.getItem('campusflow.sidebar.collapsed')).toBe('true');
+
+    view.unmount();
+    renderShell();
+    const restored = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('button', { name: 'Бүйірлік мәзірді жаю' });
+    expect(restored.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(restored);
+    expect(restored.getAttribute('aria-expanded')).toBe('true');
+    expect(window.localStorage.getItem('campusflow.sidebar.collapsed')).toBe('false');
+  });
+
+  it('keeps one localized accessible name on focused collapsed navigation links', () => {
+    renderShell();
+    const sidebar = document.querySelector('.cf-sidebar') as HTMLElement;
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Бүйірлік мәзірді жию' }));
+    const nav = within(sidebar).getByRole('navigation');
+    for (const [name, path] of [
+      ['Шолу', '/'],
+      ['Хабарландырулар', '/notifications'],
+    ]) {
+      const link = within(nav).getByRole('link', { name });
+      link.focus();
+      expect(link.getAttribute('href')).toBe(path);
+      expect(link.getAttribute('aria-label')).toBe(name);
+      expect(within(nav).queryByRole('link', { name: `${name} ${name}` })).toBeNull();
+    }
+  });
+
+  it('ignores corrupt or denied sidebar storage and still allows collapse', () => {
+    window.localStorage.setItem('campusflow.sidebar.collapsed', 'broken');
+    const denied = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError');
+    });
+    renderShell();
+    const button = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('button', { name: 'Бүйірлік мәзірді жию' });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(denied).toHaveBeenCalled();
+    denied.mockRestore();
+  });
+
+  it('starts expanded when sidebar storage cannot be read', () => {
+    const denied = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError');
+    });
+    renderShell();
+    const button = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('button', { name: 'Бүйірлік мәзірді жию' });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    denied.mockRestore();
+  });
+
+  it('keeps mobile drawer behavior independent from a collapsed desktop sidebar', () => {
+    window.localStorage.setItem('campusflow.sidebar.collapsed', 'true');
+    renderShell();
+    const desktopButton = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('button', {
+      name: 'Бүйірлік мәзірді жаю',
+    });
+    const mobileButton = screen.getByRole('button', { name: 'Мәзір' });
+    fireEvent.click(mobileButton);
+    expect(mobileButton.getAttribute('aria-expanded')).toBe('true');
+    expect(desktopButton.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.keyDown(document.querySelector('#cf-mobile-nav') as HTMLElement, { key: 'Escape' });
+    expect(mobileButton.getAttribute('aria-expanded')).toBe('false');
+    expect(desktopButton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('reopens desktop content when the viewport leaves mobile mode', () => {
+    let change: ((event: MediaQueryListEvent) => void) | undefined;
+    const media = {
+      matches: false,
+      addEventListener: vi.fn((_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        change = listener;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => media),
+    );
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Мәзір' }));
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(true);
+    act(() => change?.({ matches: true } as MediaQueryListEvent));
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it.each(['toggle', 'collapsed link'])('moves focus from the desktop sidebar %s to the visible mobile menu on resize', target => {
+    let change: ((event: MediaQueryListEvent) => void) | undefined;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener(_type: string, listener: (event: MediaQueryListEvent) => void) {
+          change = listener;
+        },
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderShell();
+    const sidebar = document.querySelector('.cf-sidebar') as HTMLElement;
+    const toggle = within(sidebar).getByRole('button', { name: 'Бүйірлік мәзірді жию' });
+    if (target === 'collapsed link') fireEvent.click(toggle);
+    const focused = target === 'toggle' ? toggle : within(sidebar).getByRole('link', { name: 'Жобалар' });
+    focused.focus();
+    expect(sidebar.contains(document.activeElement)).toBe(true);
+    act(() => change?.({ matches: false } as MediaQueryListEvent));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Мәзір' }));
+  });
+
+  it('does not steal focus outside the sidebar when entering mobile mode', () => {
+    let change: ((event: MediaQueryListEvent) => void) | undefined;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener(_type: string, listener: (event: MediaQueryListEvent) => void) {
+          change = listener;
+        },
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderShell();
+    screen.getByRole('main').focus();
+    act(() => change?.({ matches: false } as MediaQueryListEvent));
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('recovers focus when the browser blurs the sidebar before reporting a mobile breakpoint', () => {
+    let change: ((event: MediaQueryListEvent) => void) | undefined;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener(_type: string, listener: (event: MediaQueryListEvent) => void) {
+          change = listener;
+        },
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderShell();
+    const desktopLink = within(document.querySelector('.cf-sidebar') as HTMLElement).getByRole('link', { name: 'Жобалар' });
+    desktopLink.focus();
+    desktopLink.blur();
+    expect(document.activeElement).toBe(document.body);
+    act(() => change?.({ matches: false } as MediaQueryListEvent));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Мәзір' }));
+  });
+
   it('keeps role navigation separate', () => {
     expect(navigationFor('STUDENT').map(item => item.to)).toContain('/my-tasks');
     expect(navigationFor('STUDENT').map(item => item.to)).toContain('/leader/task-reviews');

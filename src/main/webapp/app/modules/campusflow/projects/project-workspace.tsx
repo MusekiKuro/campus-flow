@@ -16,6 +16,7 @@ import { DiscussionTab } from '../discussion';
 import { projectApi } from './project-api';
 import { ProjectLifecycle } from './project-lifecycle';
 import { effectiveProjectMembers, ProjectMembers } from './project-members';
+import { ProjectOverview } from './project-overview';
 import './projects.scss';
 
 const tabs = ['overview', 'tasks', 'milestones', 'members', 'files', 'discussion', 'evaluation'] as const;
@@ -172,7 +173,9 @@ export const ProjectWorkspace = () => {
         <div>
           <p className="cf-eyebrow">{visibleState === 'ready' && summary ? summary.teamName : message(locale, 'projects')}</p>
           <h1>{visibleState === 'ready' && project ? project.title : message(locale, 'projects')}</h1>
+          {visibleState === 'ready' && project && <p className="cf-project-head-description">{project.description}</p>}
         </div>
+        {visibleState === 'ready' && project && <span className="cf-project-head-status">{status}</span>}
         {visibleState === 'ready' && canEdit && (
           <Link className="cf-primary" to={`/projects/${id}/edit`} state={{ from: `${location.pathname}${location.search}` }}>
             {message(locale, 'projectEdit')}
@@ -203,31 +206,25 @@ export const ProjectWorkspace = () => {
       {visibleState === 'ready' && project && summary && currentTab === 'overview' && (
         <section className="cf-project-overview" aria-labelledby="cf-project-overview-heading">
           <h2 id="cf-project-overview-heading">{tabLabel('overview', locale)}</h2>
+          <ProjectOverview
+            project={project}
+            summary={summary}
+            participants={
+              teamRosterState === 'ready' && projectMembersState === 'ready' && teamMembers && projectMembers
+                ? effectiveProjectMembers(projectMembers, teamMembers)
+                : undefined
+            }
+            participantsState={teamRosterState !== 'ready' ? teamRosterState : projectMembersState}
+          />
           <dl className="cf-project-facts">
-            <div>
-              <dt>{message(locale, 'projectStatus')}</dt>
-              <dd>{status}</dd>
-            </div>
             <div>
               <dt>{message(locale, 'projectTeam')}</dt>
               <dd>{summary.teamName}</dd>
             </div>
             <div>
-              <dt>{message(locale, 'projectMentor')}</dt>
-              <dd>
-                {summary.mentor ? `${summary.mentor.firstName} ${summary.mentor.lastName}`.trim() : message(locale, 'projectNoMentor')}
-              </dd>
-            </div>
-            <div>
               <dt>{message(locale, 'projectStartDateLabel')}</dt>
               <dd>
                 <time dateTime={project.startDate}>{formatLocalDate(project.startDate, locale)}</time>
-              </dd>
-            </div>
-            <div>
-              <dt>{message(locale, 'projectDeadlineLabel')}</dt>
-              <dd>
-                <time dateTime={summary.deadline}>{formatLocalDate(summary.deadline, locale)}</time>
               </dd>
             </div>
           </dl>
@@ -236,7 +233,6 @@ export const ProjectWorkspace = () => {
             <progress id="cf-project-progress" max={100} value={summary.progressPercent} />
             <span>{message(locale, 'projectProgressValue').replace('{value}', String(summary.progressPercent))}</span>
           </div>
-          <p className="cf-project-description">{project.description}</p>
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
           {role === 'MENTOR' && accountId === project.mentorId && project.status === 'SUBMITTED' && (
             <InitialReviewActions project={project} onChanged={load} />

@@ -1,8 +1,19 @@
 # Очередь CampusFlow
 
-**17.10: полное локальное MVP CF-01…17 завершено. Source b0b3174/27 коммитов, backend379, UI517/59, полный E2E5/5 и независимое final review PASS. Последний touch P2 закрыт: 48 cases/240 targets/4 actual200% CDP. Разрешённая очередь исчерпана; CF18 blocked, PWA metadata proposed. Итоговая документация сохраняется отдельным commit.**
+**17.10: локальное MVP CF-01…17 и редизайн RD1 завершены. Итог RD1: 547 UI tests/59 files, 278 browser cases, actual200%, E2E5/5 на новом Docker-образе и независимое review PASS. Локальный показ http://127.0.0.1:42583; данные сохранены. Разрешённая очередь исчерпана; CF18 blocked, PWA metadata proposed.**
 
-## Активная детализация MVP — 14.10.2026
+## RD1 — редизайн V1, 17.10.2026
+
+Завершённое поручение: [спецификация](docs/planning/REDESIGN_V1.md), [план](docs/superpowers/plans/2026-10-17-campusflow-redesign-v1.md). Все исполнители и reviewer **gpt-6-sol/high**, fork_turns=none. Root владеет общими документами/Git/runtime. Прежняя отсрочка review до MVP к RD1 не применяется.
+
+| ID    | Приоритет | Цель и критерии готовности                                                                      | Зависимости                             | Статус | Владелец / результат                                                                                                                                             |
+| ----- | --------- | ----------------------------------------------------------------------------------------------- | --------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RD1-S | P1        | Оболочка, токены, SVG-иконки, sidebar 240/72px с памятью и keyboard/mobile; focused tests       | Одобренный V1                           | done   | /root/rd1_shell; 31 focused shell/overview tests, independent source review; browser acceptance PASS in RD1-Q                                                    |
+| RD1-P | P1        | Рабочая область проекта на реальных данных, задачи, этапы и оценка в V1; focused tests          | Контракт иконок RD1-S, существующие API | done   | /root/rd1_projects; 124 focused + 65 after copy fix, independent source review; browser acceptance PASS in RD1-Q                                                 |
+| RD1-R | P1        | Dashboard, команды, mentor/admin и вспомогательные панели в V1; focused tests                   | Контракт токенов RD1-S                  | done   | /root/rd1_sections; 213 focused tests, independent source review; browser acceptance PASS in RD1-Q                                                               |
+| RD1-Q | P1        | Интегрированные gates/build, независимое review, визуальная/browser приёмка и локальный preview | RD1-S/P/R                               | done   | /root; [отчёт](docs/implementation/REDESIGN_V1_REPORT.md), reviewer /root/rd1_review; 547UI, 278browser, 3zoom, final E2E5/5, image a3d5c8bc353f, data preserved |
+
+## Историческая детализация завершённого MVP — 14.10.2026
 
 Пауза12.10 снята. Все субагенты **gpt-6-luna/xhigh**, максимум3 одновременно плюсroot. Независимое review по прямому поручению **после готовности MVP**; functional tests/build/live остаются. Таблица ниже — подзадачи существующих CF, не отдельный tracker и не сокращение полного объёма. `done` подзадачи требует указанного проверяемого результата; deferred review не считается PASS. Исторические назначения Sol ниже заменены текущими владельцами этих областей. 14.10 registry прежних исполнителей пуст; T1/T2/D1 переданы новым владельцам в строках ниже. Авторы завершённых подзадач сохраняются как история, не активное владение.
 

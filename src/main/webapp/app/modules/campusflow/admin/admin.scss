@@ -1,5 +1,6 @@
 .cf-admin {
   max-width: 1180px;
+  min-width: 0;
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 .cf-admin-head {
@@ -8,13 +9,27 @@
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  border-bottom: 1px solid #d8d8dd;
-  padding-bottom: 24px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(20px, 3vw, 30px);
 }
 .cf-admin-head h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   border: 0;
   padding: 0;
   margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.cf-admin-head h1 svg {
+  flex: 0 0 auto;
+  color: var(--cf-accent);
 }
 .cf-admin-head .cf-primary {
   margin-top: 8px;
@@ -23,8 +38,11 @@
   display: flex;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 24px 0;
-  border-bottom: 1px solid #d8d8dd;
+  padding: 18px;
+  margin-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 .cf-admin-filters label,
 .cf-admin-editor label {
@@ -36,12 +54,13 @@
 .cf-admin select,
 .cf-admin input,
 .cf-admin textarea {
+  max-width: 100%;
   min-height: 44px;
   border: 1px solid #a7a9b0;
   background: #fff;
-  color: #17181c;
+  color: var(--cf-text);
   padding: 9px 12px;
-  border-radius: 0;
+  border-radius: var(--cf-control-radius);
 }
 .cf-admin textarea {
   min-height: 100px;
@@ -50,7 +69,10 @@
 .cf-admin-table-wrap {
   width: 100%;
   overflow-x: auto;
-  margin-top: 20px;
+  margin-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 .cf-admin table {
   width: 100%;
@@ -59,12 +81,12 @@
 }
 .cf-admin th,
 .cf-admin td {
-  border-bottom: 1px solid #d8d8dd;
+  border-bottom: 1px solid var(--cf-border);
   padding: 16px 12px;
   vertical-align: top;
 }
 .cf-admin th {
-  color: #424650;
+  color: var(--cf-muted);
   font-size: 0.875rem;
 }
 .cf-admin td:last-child {
@@ -80,15 +102,17 @@
 .cf-admin-current button,
 .cf-admin-buttons button {
   min-height: 44px;
-  border: 1px solid #002fa7;
+  border: 1px solid var(--cf-accent);
+  border-radius: var(--cf-control-radius);
   padding: 8px 12px;
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
 }
 .cf-admin button.cf-primary {
-  background: #002fa7;
+  background: var(--cf-accent);
   color: #fff;
-  border: 1px solid #002fa7;
+  border: 1px solid var(--cf-accent);
+  border-radius: var(--cf-control-radius);
   min-height: 44px;
   padding: 10px 16px;
 }
@@ -103,9 +127,11 @@
   margin: 20px 0;
 }
 .cf-admin-editor {
-  margin-top: 36px;
-  border-top: 1px solid #002fa7;
-  padding-top: 24px;
+  margin-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(18px, 2.5vw, 26px);
 }
 .cf-admin-editor form {
   display: grid;
@@ -133,7 +159,7 @@
 }
 .cf-admin-editor small {
   font-weight: 400;
-  color: #575b65;
+  color: var(--cf-muted);
 }
 .cf-admin-editor .cf-admin-check {
   flex-direction: row;
@@ -153,9 +179,9 @@
   gap: 12px;
 }
 .cf-admin-current {
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   padding: 16px;
-  background: #f7f7f8;
+  background: var(--cf-canvas);
 }
 .cf-admin-current h3,
 .cf-admin-current p {
@@ -173,14 +199,16 @@
 }
 .cf-admin-teams .cf-admin-notice {
   margin: 20px 0 0;
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   padding: 12px 16px;
-  background: #f4f7ff;
+  background: var(--cf-accent-soft);
 }
 .cf-admin-team-detail {
-  margin-top: 36px;
-  border-top: 2px solid #002fa7;
-  padding-top: 24px;
+  margin-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(18px, 2.5vw, 26px);
 }
 .cf-admin-team-detail-head {
   display: flex;
@@ -196,10 +224,10 @@
 }
 .cf-admin-team-detail-head p {
   margin: 8px 0 0;
-  color: #424650;
+  color: var(--cf-muted);
 }
 .cf-admin-team-eyebrow {
-  color: #002fa7 !important;
+  color: var(--cf-accent) !important;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -213,8 +241,9 @@
 }
 .cf-admin-team-grid section {
   min-width: 0;
-  border-top: 1px solid #aab6d4;
-  padding-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  padding: 16px;
 }
 .cf-admin-team-grid h3 {
   margin: 0 0 12px;
@@ -230,16 +259,16 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
-  border-bottom: 1px solid #e1e4eb;
+  border-bottom: 1px solid var(--cf-border);
   padding: 12px 0;
 }
 .cf-admin-team-list li > :last-child {
   flex: 0 0 auto;
-  color: #525866;
+  color: var(--cf-muted);
   text-align: right;
 }
 .cf-admin-team-list a {
-  color: #002fa7;
+  color: var(--cf-accent);
   font-weight: 600;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -260,7 +289,8 @@
 }
 .cf-admin-confirm {
   width: min(100%, 34rem);
-  border-top: 4px solid #002fa7;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
   padding: 28px;
   background: #fff;
   box-shadow: 0 18px 60px rgb(0 0 0 / 20%);
@@ -281,6 +311,7 @@
   }
   .cf-admin-table-wrap {
     overflow-x: visible;
+    padding: 0 16px;
   }
   .cf-admin table,
   .cf-admin tbody,
@@ -296,7 +327,7 @@
     clip: rect(0, 0, 0, 0);
   }
   .cf-admin tr {
-    border-bottom: 1px solid #d8d8dd;
+    border-bottom: 1px solid var(--cf-border);
     padding: 12px 0;
   }
   .cf-admin td {

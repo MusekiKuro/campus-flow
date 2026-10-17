@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type { Locale, MembershipRequestDTO, PageTeamCardDTO } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { formatNumber, message } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { teamApi } from './team-api';
@@ -152,7 +153,10 @@ export const TeamCatalog = () => {
   return (
     <section className="cf-page cf-teams">
       <header className="cf-teams-head">
-        <h1>{message(locale, 'findTeam')}</h1>
+        <h1>
+          <CfIcon name="search" size={28} />
+          {message(locale, 'findTeam')}
+        </h1>
         <Link to="/teams">{message(locale, 'myTeams')}</Link>
       </header>
       <form

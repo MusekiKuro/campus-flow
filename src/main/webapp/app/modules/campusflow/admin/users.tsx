@@ -10,6 +10,7 @@ import type {
 import { useAppSelector } from 'app/config/store';
 import { draftState } from '../shared/draft-state';
 import { requestState, validPassword, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { localeNames, message, supportedLocales, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { adminApi, type UserFilters } from './admin-api';
@@ -347,7 +348,10 @@ export const Users = () => {
   return (
     <section className="cf-page cf-admin">
       <header className="cf-admin-head">
-        <h1>{message(locale, 'adminUsersTitle')}</h1>
+        <h1>
+          <CfIcon name="users" size={28} />
+          {message(locale, 'adminUsersTitle')}
+        </h1>
         <button className="cf-primary" type="button" onClick={openCreate}>
           {message(locale, 'adminCreateUser')}
         </button>

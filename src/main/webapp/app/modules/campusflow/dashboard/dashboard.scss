@@ -1,31 +1,39 @@
 .cf-dashboard {
   width: 100%;
   max-width: 1240px;
-  margin-top: 36px;
+  margin-top: 0;
+  min-width: 0;
 }
 
 .cf-dashboard-heading {
-  border-bottom: 1px solid #d8d8dd;
-  padding-bottom: 16px;
-  margin-bottom: 22px;
-}
-
-.cf-dashboard-heading .cf-eyebrow {
-  margin: 0 0 10px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(20px, 3vw, 32px);
+  margin-bottom: 20px;
 }
 
 .cf-dashboard-heading h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 0;
   font-size: clamp(1.7rem, 3vw, 2.4rem);
   line-height: 1.1;
   letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.cf-dashboard-heading h2 svg {
+  flex: 0 0 auto;
+  color: var(--cf-accent);
 }
 
 .cf-dashboard-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid #d8d8dd;
-  border-left: 1px solid #d8d8dd;
+  gap: 12px;
 }
 
 .cf-dashboard-metric {
@@ -33,26 +41,27 @@
   min-height: 116px;
   align-content: space-between;
   gap: 14px;
-  padding: 15px;
-  border-right: 1px solid #d8d8dd;
-  border-bottom: 1px solid #d8d8dd;
-  color: #17181c;
+  padding: 18px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  color: var(--cf-text);
   text-decoration: none;
 }
 
 a.cf-dashboard-metric:hover {
-  background: #f7f7f8;
-  color: #002fa7;
+  background: var(--cf-accent-soft);
+  color: var(--cf-accent);
 }
 
 .cf-dashboard-metric span {
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.88rem;
   line-height: 1.35;
 }
 
 .cf-dashboard-metric strong {
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: clamp(2rem, 3.2vw, 3rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -65,19 +74,19 @@ a.cf-dashboard-metric:hover {
 .cf-dashboard-student-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr);
-  gap: 28px;
-  margin-top: 30px;
+  gap: 16px;
+  margin-top: 20px;
 }
 
 .cf-dashboard-student-side {
   display: grid;
-  gap: 26px;
+  gap: 16px;
   align-content: start;
 }
 
 .cf-dashboard-projects {
   padding: 0;
-  border-top: 1px solid #d8d8dd;
+  border-top: 1px solid var(--cf-border);
   margin: 0;
   list-style: none;
 }
@@ -88,7 +97,7 @@ a.cf-dashboard-metric:hover {
   align-items: center;
   gap: 6px 12px;
   padding: 12px 4px;
-  border-bottom: 1px solid #d8d8dd;
+  border-bottom: 1px solid var(--cf-border);
 }
 
 .cf-dashboard-projects > li > a {
@@ -102,12 +111,12 @@ a.cf-dashboard-metric:hover {
 .cf-dashboard-projects > li > small {
   grid-column: 1 / -1;
   margin: 0;
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.86rem;
 }
 
 .cf-dashboard-projects > li > time {
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -122,8 +131,8 @@ a.cf-dashboard-metric:hover {
 .cf-dashboard-mentor-queues {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-  margin-top: 28px;
+  gap: 16px;
+  margin-top: 20px;
 }
 
 .cf-dashboard-watch {
@@ -149,6 +158,10 @@ a.cf-dashboard-metric:hover {
 
 .cf-dashboard-section {
   min-width: 0;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(18px, 2vw, 24px);
 }
 
 .cf-dashboard-section h2 {
@@ -160,14 +173,14 @@ a.cf-dashboard-metric:hover {
 .cf-dashboard-task-list,
 .cf-dashboard-feedback-list {
   padding: 0;
-  border-top: 1px solid #d8d8dd;
+  border-top: 1px solid var(--cf-border);
   margin: 0;
   list-style: none;
 }
 
 .cf-dashboard-task-list > li,
 .cf-dashboard-feedback-list > li {
-  border-bottom: 1px solid #d8d8dd;
+  border-bottom: 1px solid var(--cf-border);
 }
 
 .cf-dashboard-task {
@@ -179,7 +192,7 @@ a.cf-dashboard-metric:hover {
 }
 
 .cf-dashboard-task-number {
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
   font-weight: 750;
@@ -204,14 +217,14 @@ a.cf-dashboard-metric:hover {
 .cf-dashboard-task p,
 .cf-dashboard-feedback-list p {
   margin: 4px 0 0;
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.88rem;
   overflow-wrap: anywhere;
 }
 
 .cf-dashboard-task time,
 .cf-dashboard-feedback-list small {
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.83rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -221,15 +234,17 @@ a.cf-dashboard-metric:hover {
   display: inline-flex;
   width: fit-content;
   padding: 4px 7px;
-  border: 1px solid #d8d8dd;
-  color: #17181c;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  background: var(--cf-canvas);
+  color: var(--cf-text);
   font-size: 0.78rem;
 }
 
 .cf-dashboard-status-review,
 .cf-dashboard-status-in_progress {
-  border-color: #002fa7;
-  color: #002fa7;
+  border-color: var(--cf-accent);
+  color: var(--cf-accent);
 }
 
 .cf-dashboard-feedback-list li {
@@ -244,10 +259,11 @@ a.cf-dashboard-metric:hover {
 
 .cf-dashboard-empty {
   padding: 14px;
-  border-top: 1px solid #d8d8dd;
-  border-bottom: 1px solid #d8d8dd;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  background: var(--cf-canvas);
   margin: 0;
-  color: #575b65;
+  color: var(--cf-muted);
 }
 
 .cf-dashboard-project-counts {

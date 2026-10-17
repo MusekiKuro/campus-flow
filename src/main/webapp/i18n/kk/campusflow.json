@@ -3,6 +3,8 @@
     "brand": "CampusFlow",
     "menu": "Мәзір",
     "closeMenu": "Мәзірді жабу",
+    "collapseSidebar": "Бүйірлік мәзірді жию",
+    "expandSidebar": "Бүйірлік мәзірді жаю",
     "navigation": "Навигация",
     "skip": "Негізгі мазмұнға өту",
     "language": "Тіл",

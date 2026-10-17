@@ -14,6 +14,7 @@ import { getAuthSessionEpoch } from 'app/shared/reducers/auth-session';
 import { projectApi } from '../projects/project-api';
 import { EmbeddedMyTasks } from '../tasks/my-tasks';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { formatDate, formatLocalDate, formatNumber, message, type MessageKey } from '../shared/locale';
 import { useTeamSession } from '../teams/team-session';
 import { RequestState } from '../shell/request-state';
@@ -371,8 +372,10 @@ export const DashboardPage = () => {
   return (
     <section className="cf-dashboard" aria-labelledby="cf-dashboard-heading">
       <header className="cf-dashboard-heading">
-        <p className="cf-eyebrow">CampusFlow</p>
-        <h2 id="cf-dashboard-heading">{message(locale, title)}</h2>
+        <h2 id="cf-dashboard-heading">
+          <CfIcon name={role === 'MENTOR' ? 'review' : role === 'ADMIN' ? 'grid' : 'home'} size={28} />
+          {message(locale, title)}
+        </h2>
       </header>
       {visibleState !== 'ready' ? (
         <RequestState state={visibleState} retry={() => setRetry(value => value + 1)} />

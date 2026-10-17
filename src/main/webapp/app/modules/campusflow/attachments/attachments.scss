@@ -1,7 +1,8 @@
 .cf-attachments {
   display: grid;
-  gap: 1.5rem;
-  color: #002fa7;
+  gap: 1rem;
+  min-width: 0;
+  color: var(--cf-text);
 }
 
 .cf-attachments-header {
@@ -9,14 +10,16 @@
   align-items: end;
   justify-content: space-between;
   gap: 1.5rem;
-  border-bottom: 1px solid #002fa7;
-  padding-bottom: 1rem;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  padding: clamp(18px, 2.5vw, 26px);
+  background: var(--cf-surface);
 }
 
 .cf-attachments-kicker,
 .cf-attachment-context {
   margin: 0 0 0.35rem;
-  color: #435b91;
+  color: var(--cf-muted);
   font-size: 0.9rem;
 }
 
@@ -24,7 +27,7 @@
 .cf-attachments h2,
 .cf-attachments h3 {
   margin: 0;
-  color: #002fa7;
+  color: var(--cf-text);
   font-weight: 650;
   line-height: 1.2;
 }
@@ -34,7 +37,16 @@
 }
 
 .cf-attachments h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   font-size: 1.2rem;
+}
+
+.cf-attachments h2 svg {
+  flex: 0 0 auto;
+  color: var(--cf-accent);
 }
 
 .cf-attachments h3 {
@@ -45,13 +57,18 @@
 .cf-attachments-limit {
   max-width: 24rem;
   margin: 0;
-  color: #435b91;
+  color: var(--cf-muted);
   text-align: right;
 }
 
 .cf-attachment-group {
   display: grid;
   gap: 0.75rem;
+  min-width: 0;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 
 .cf-attachment-list {
@@ -59,15 +76,15 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #b7c5e4;
+  border-top: 1px solid var(--cf-border);
 }
 
 .cf-attachment-row {
   display: grid;
-  grid-template-columns: minmax(12rem, 1.2fr) minmax(15rem, 2fr) auto;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto;
   align-items: center;
   gap: 1rem;
-  border-bottom: 1px solid #b7c5e4;
+  border-bottom: 1px solid var(--cf-border);
   padding: 1rem 0;
 }
 
@@ -83,7 +100,7 @@
 }
 
 .cf-attachment-metadata dt {
-  color: #435b91;
+  color: var(--cf-muted);
   font-size: 0.78rem;
 }
 
@@ -102,19 +119,19 @@
 .cf-attachment-primary,
 .cf-attachment-secondary,
 .cf-attachment-danger {
-  min-height: 2.65rem;
-  border: 1px solid #002fa7;
-  border-radius: 0;
+  min-height: 44px;
+  border: 1px solid var(--cf-accent);
+  border-radius: var(--cf-control-radius);
   padding: 0.55rem 0.85rem;
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .cf-attachment-primary {
-  background: #002fa7;
+  background: var(--cf-accent);
   color: #fff;
 }
 
@@ -143,9 +160,9 @@
 .cf-attachment-notice,
 .cf-attachment-resolution {
   margin: 0;
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   padding: 0.75rem 1rem;
-  background: #f7f7f8;
+  background: var(--cf-canvas);
 }
 
 .cf-attachment-notice[role='alert'],
@@ -168,8 +185,10 @@
   display: grid;
   justify-items: start;
   gap: 0.75rem;
-  border-top: 1px solid #002fa7;
-  padding-top: 1.25rem;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  padding: clamp(18px, 2.5vw, 26px);
+  background: var(--cf-surface);
 }
 
 .cf-attachment-upload label {
@@ -178,14 +197,15 @@
 
 .cf-attachment-upload input[type='file'] {
   max-width: 100%;
-  color: #002fa7;
+  min-height: 44px;
+  color: var(--cf-accent);
   font: inherit;
 }
 
 .cf-attachment-upload p {
   max-width: 42rem;
   margin: 0;
-  color: #435b91;
+  color: var(--cf-muted);
 }
 
 .cf-attachment-upload .cf-attachment-error {
@@ -194,7 +214,7 @@
 
 .cf-attachment-upload .cf-attachment-selected {
   overflow-wrap: anywhere;
-  color: #002fa7;
+  color: var(--cf-accent);
 }
 
 @media (max-width: 820px) {

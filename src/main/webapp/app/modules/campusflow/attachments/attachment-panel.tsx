@@ -4,6 +4,7 @@ import { useAppSelector } from 'app/config/store';
 import type { AttachmentDTO, Locale, ProjectDTO } from 'app/shared/api/campusflow';
 import { getAuthSessionIdentity, isAuthSessionIdentityCurrent } from 'app/shared/reducers/auth-session';
 import { requestState, type RequestState as ApiState } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { formatDate } from '../shared/locale';
 import { attachmentApi } from './attachment-api';
 import { attachmentText, type AttachmentCopyKey } from './attachment-copy';
@@ -374,7 +375,10 @@ export const AttachmentPanel = ({ project, taskId, canWrite = false, onChanged }
       <header className="cf-attachments-header">
         <div>
           <p className="cf-attachments-kicker">{taskId === undefined ? project.title : tr('taskContext', { id: taskId })}</p>
-          <h2 id="cf-attachments-heading">{tr('heading')}</h2>
+          <h2 id="cf-attachments-heading">
+            <CfIcon name="file" size={24} />
+            {tr('heading')}
+          </h2>
         </div>
       </header>
 

@@ -5,6 +5,7 @@ import { RequestState as SharedRequestState } from '../shell/request-state';
 import { useTeamSession } from '../teams/team-session';
 import { requestState, type RequestState } from '../shared/api-client';
 import { draftState } from '../shared/draft-state';
+import { CfIcon } from '../shared/cf-icon';
 import { canCreateComment, canCreateFeedback, canManageProblemFlag, commentPermissions } from './discussion-policy';
 import { discussionApi } from './discussion-api';
 import { discussionText, type DiscussionCopyKey } from './discussion-copy';
@@ -454,7 +455,7 @@ const Thread = ({ project, taskId, onChanged }: ThreadProps) => {
     <section className="cf-discussion-thread" aria-labelledby={`cf-discussion-heading-${taskId ?? 'project'}`}>
       <header className="cf-discussion-heading-row">
         <div className="cf-discussion-index" aria-hidden="true">
-          {taskId === undefined ? 'P' : 'T'}
+          <CfIcon name="message" size={20} />
         </div>
         <div>
           <h3 id={`cf-discussion-heading-${taskId ?? 'project'}`}>{discussionText(locale, heading)}</h3>
@@ -967,7 +968,7 @@ const FeedbackAndFlag = ({ project, onChanged }: { project: ProjectDTO; onChange
       <section className="cf-discussion-panel" aria-labelledby="cf-feedback-heading">
         <header className="cf-discussion-heading-row">
           <div className="cf-discussion-index" aria-hidden="true">
-            F
+            <CfIcon name="review" size={20} />
           </div>
           <div>
             <h3 id="cf-feedback-heading">{discussionText(locale, 'feedbackTitle')}</h3>
@@ -1064,7 +1065,7 @@ const FeedbackAndFlag = ({ project, onChanged }: { project: ProjectDTO; onChange
       <section className="cf-discussion-panel cf-problem-panel" aria-labelledby="cf-problem-heading">
         <header className="cf-discussion-heading-row">
           <div className="cf-discussion-index" aria-hidden="true">
-            !
+            <CfIcon name="flag" size={20} />
           </div>
           <div>
             <h3 id="cf-problem-heading">{discussionText(locale, 'problemTitle')}</h3>

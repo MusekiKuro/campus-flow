@@ -3,6 +3,8 @@
     "brand": "CampusFlow",
     "menu": "Menu",
     "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "navigation": "Navigation",
     "skip": "Skip to content",
     "language": "Language",

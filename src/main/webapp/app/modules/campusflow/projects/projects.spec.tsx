@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import type {
   AccountDTO,
   CategoryDTO,
   MilestoneDTO,
+  PageTaskDTO,
   ProjectDTO,
   ProjectMemberDTO,
   ProjectSummaryDTO,
@@ -94,7 +95,7 @@ const submissionHistory: SubmissionMemberDTO[] = [
   { submissionNumber: 1, user: { id: 15, firstName: 'G', lastName: 'H' }, wasLeader: true },
 ];
 
-const setup = (path: string, role: AccountDTO['role'] = 'STUDENT', currentLocale: 'kk' | 'ru' | 'en' = 'en') => {
+const setup = (path: string, role: AccountDTO['role'] = 'STUDENT', currentLocale: 'kk' | 'ru' | 'en' = 'en', withSwitch = false) => {
   const currentAccount = { ...account, role };
   draftState.activate(currentAccount.id);
   const store = configureStore({
@@ -107,6 +108,7 @@ const setup = (path: string, role: AccountDTO['role'] = 'STUDENT', currentLocale
   const view = render(
     <Provider store={store}>
       <MemoryRouter initialEntries={[path]}>
+        {withSwitch && <Link to="/projects/8/overview">Switch project</Link>}
         <Routes>
           <Route path="/projects" element={<ProjectList />} />
           <Route path="/projects/new" element={<ProjectForm />} />
@@ -145,6 +147,7 @@ beforeEach(() => {
   vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
   vi.spyOn(teamApi, 'members').mockResolvedValue(leaderRoster);
   vi.spyOn(taskApi, 'list').mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+  vi.spyOn(milestoneApi, 'list').mockResolvedValue([]);
   vi.spyOn(attachmentApi, 'list').mockResolvedValue([]);
   vi.spyOn(discussionApi, 'comments').mockResolvedValue([]);
   vi.spyOn(discussionApi, 'feedback').mockResolvedValue([]);
@@ -156,6 +159,244 @@ afterEach(() => {
 });
 
 describe('student project pages', () => {
+  it.each([
+    ['en', 'Participants: 1'],
+    ['ru', 'Участники: 1'],
+    ['kk', 'Қатысушылар: 1'],
+  ] as const)('labels the real participant count without inflection in %s', async (selectedLocale, label) => {
+    setup('/projects/7/overview', 'STUDENT', selectedLocale);
+    expect(await screen.findByText(label)).toBeTruthy();
+  });
+  it.each([
+    ['en', ['Not started', 'In progress', 'Completed']],
+    ['ru', ['Не начат', 'В работе', 'Завершён']],
+    ['kk', ['Басталмаған', 'Орындалуда', 'Аяқталған']],
+  ] as const)('shows and names every milestone status in %s', async (selectedLocale, labels) => {
+    vi.spyOn(milestoneApi, 'list').mockResolvedValue(
+      (['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'] as const).map((status, index) => ({
+        id: 31 + index,
+        projectId: 7,
+        title: `Stage ${index + 1}`,
+        description: '',
+        deadline: `2026-10-${18 + index}`,
+        status,
+        overdue: false,
+        version: 1,
+        createdAt: '2026-10-12T08:00:00Z',
+        updatedAt: '2026-10-12T08:00:00Z',
+      })),
+    );
+    setup('/projects/7/overview', 'STUDENT', selectedLocale);
+
+    for (const [index, label] of labels.entries()) {
+      const stage = await screen.findByRole('link', { name: `Stage ${index + 1} — ${label} — ${index + 1}` });
+      expect(stage.textContent).toContain(label);
+    }
+  });
+  it('shows nearest active tasks even when completed tasks fill the first server page', async () => {
+    const base: TaskDTO = {
+      id: 80,
+      projectId: 7,
+      title: 'Old completed',
+      description: '',
+      assignee: { id: 12, firstName: 'C', lastName: 'D' },
+      status: 'DONE',
+      priority: 'LOW',
+      deadline: '2026-10-15',
+      createdByUserId: 11,
+      overdue: false,
+      version: 1,
+      createdAt: '2026-10-12T08:00:00Z',
+      updatedAt: '2026-10-12T08:00:00Z',
+    };
+    const active = [
+      { ...base, id: 83, title: 'Review later', status: 'REVIEW' as const, deadline: '2026-10-20' },
+      { ...base, id: 82, title: 'Start now', status: 'TODO' as const, deadline: '2026-10-19' },
+      { ...base, id: 81, title: 'Continue now', status: 'IN_PROGRESS' as const, deadline: '2026-10-19' },
+    ];
+    vi.spyOn(taskApi, 'list').mockImplementation((_id, _page, filters, _signal, _sort, size) => {
+      const rows =
+        filters.status === 'DONE'
+          ? [base]
+          : filters.status
+            ? active.filter(task => task.status === filters.status)
+            : [base, { ...base, id: 79 }, { ...base, id: 78 }];
+      return Promise.resolve({
+        content: rows.slice(0, size),
+        page: 0,
+        size: size ?? 3,
+        totalElements: filters.status === 'DONE' ? 24 : filters.status ? rows.length : 27,
+        totalPages: 9,
+      });
+    });
+    setup('/projects/7/overview');
+
+    expect(await screen.findByText('Start now')).toBeTruthy();
+    const links = screen.getAllByRole('link', { name: /Start now|Continue now|Review later/ });
+    expect(links.map(link => link.textContent)).toEqual(['Continue now', 'Start now', 'Review later']);
+    expect(screen.queryByText('Old completed')).toBeNull();
+    expect(screen.getByText('24 of 27')).toBeTruthy();
+    expect(taskApi.list).toHaveBeenCalledWith(7, 0, { status: 'IN_PROGRESS' }, expect.any(AbortSignal), 'deadline,asc', 3);
+  });
+  it.each([
+    ['en', 'No upcoming tasks.'],
+    ['ru', 'Нет предстоящих задач.'],
+    ['kk', 'Алдағы тапсырмалар жоқ.'],
+  ] as const)('shows an honest all-complete empty state in %s', async (selectedLocale, emptyLabel) => {
+    const completed: TaskDTO = {
+      id: 90,
+      projectId: 7,
+      title: 'Finished work',
+      description: '',
+      assignee: { id: 12, firstName: 'C', lastName: 'D' },
+      status: 'DONE',
+      priority: 'LOW',
+      deadline: '2026-10-18',
+      createdByUserId: 11,
+      overdue: false,
+      version: 1,
+      createdAt: '2026-10-12T08:00:00Z',
+      updatedAt: '2026-10-12T08:00:00Z',
+    };
+    vi.spyOn(taskApi, 'list').mockImplementation((_id, _page, filters, _signal, _sort, size) =>
+      Promise.resolve({
+        content: filters.status && filters.status !== 'DONE' ? [] : [completed],
+        page: 0,
+        size: size ?? 3,
+        totalElements: filters.status && filters.status !== 'DONE' ? 0 : 12,
+        totalPages: 12,
+      }),
+    );
+    setup('/projects/7/overview', 'STUDENT', selectedLocale);
+
+    expect(await screen.findByText(emptyLabel)).toBeTruthy();
+    expect(screen.queryByText('Finished work')).toBeNull();
+  });
+  it('aborts overview reads and hides old project data after a project switch', async () => {
+    let releaseTasks!: (page: PageTaskDTO) => void;
+    let releaseMilestones!: (rows: MilestoneDTO[]) => void;
+    const pendingTasks = new Promise<PageTaskDTO>(resolve => {
+      releaseTasks = resolve;
+    });
+    const pendingMilestones = new Promise<MilestoneDTO[]>(resolve => {
+      releaseMilestones = resolve;
+    });
+    const oldTask: TaskDTO = {
+      id: 81,
+      projectId: 7,
+      title: 'Private old task',
+      description: '',
+      assignee: { id: 12, firstName: 'C', lastName: 'D' },
+      status: 'TODO',
+      priority: 'LOW',
+      deadline: '2026-10-18',
+      createdByUserId: 11,
+      overdue: false,
+      version: 1,
+      createdAt: '2026-10-12T08:00:00Z',
+      updatedAt: '2026-10-12T08:00:00Z',
+    };
+    vi.spyOn(projectApi, 'detail').mockImplementation(id =>
+      Promise.resolve(id === 8 ? { ...project, id: 8, title: 'Project eight' } : project),
+    );
+    vi.spyOn(projectApi, 'summary').mockImplementation(id =>
+      Promise.resolve(id === 8 ? { ...summary, id: 8, title: 'Project eight' } : summary),
+    );
+    vi.spyOn(taskApi, 'list').mockImplementation(id =>
+      id === 7 ? pendingTasks : Promise.resolve({ content: [], page: 0, size: 3, totalElements: 0, totalPages: 0 }),
+    );
+    vi.spyOn(milestoneApi, 'list').mockImplementation(id => (id === 7 ? pendingMilestones : Promise.resolve([])));
+    setup('/projects/7/overview', 'STUDENT', 'en', true);
+    await waitFor(() => expect(taskApi.list).toHaveBeenCalledWith(7, 0, {}, expect.any(AbortSignal), 'deadline,asc', 1));
+
+    fireEvent.click(screen.getByRole('link', { name: 'Switch project' }));
+    expect(await screen.findByRole('heading', { name: 'Project eight' })).toBeTruthy();
+    await act(async () => {
+      releaseTasks({ content: [oldTask], page: 0, size: 3, totalElements: 1, totalPages: 1 });
+      releaseMilestones([
+        {
+          id: 31,
+          projectId: 7,
+          title: 'Private old stage',
+          description: '',
+          deadline: '2026-10-18',
+          status: 'NOT_STARTED',
+          overdue: false,
+          version: 1,
+          createdAt: '2026-10-12T08:00:00Z',
+          updatedAt: '2026-10-12T08:00:00Z',
+        },
+      ]);
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Private old task')).toBeNull();
+    expect(screen.queryByText('Private old stage')).toBeNull();
+    const oldSignal = vi.mocked(taskApi.list).mock.calls.find(call => call[0] === 7)?.[3];
+    expect(oldSignal?.aborted).toBe(true);
+  });
+  it('uses real task and milestone records in the project overview', async () => {
+    const task: TaskDTO = {
+      id: 81,
+      projectId: 7,
+      title: 'Map the library',
+      description: 'Field work',
+      assignee: { id: 12, firstName: 'C', lastName: 'D' },
+      status: 'IN_PROGRESS',
+      priority: 'MEDIUM',
+      deadline: '2026-10-19',
+      createdByUserId: 11,
+      overdue: false,
+      version: 1,
+      createdAt: '2026-10-12T08:00:00Z',
+      updatedAt: '2026-10-12T08:00:00Z',
+    };
+    vi.spyOn(taskApi, 'list').mockImplementation((_projectId, _page, filters) =>
+      Promise.resolve({
+        content: filters.status && filters.status !== task.status ? [] : [task],
+        page: 0,
+        size: 3,
+        totalElements: filters.status && filters.status !== task.status ? 0 : 1,
+        totalPages: 1,
+      }),
+    );
+    vi.spyOn(milestoneApi, 'list').mockResolvedValue([
+      {
+        id: 31,
+        projectId: 7,
+        title: 'Prototype',
+        description: 'Build',
+        deadline: '2026-10-18',
+        status: 'IN_PROGRESS',
+        overdue: false,
+        version: 1,
+        createdAt: '2026-10-12T08:00:00Z',
+        updatedAt: '2026-10-12T08:00:00Z',
+      },
+    ]);
+    vi.spyOn(projectApi, 'members').mockResolvedValue([projectMember]);
+    setup('/projects/7/overview');
+
+    expect(await screen.findByText('Prototype')).toBeTruthy();
+    expect(screen.getByText('Map the library')).toBeTruthy();
+    expect(screen.getAllByText('0 of 1')).toHaveLength(2);
+    expect(screen.getByLabelText('C D')).toBeTruthy();
+    expect(screen.queryByLabelText('E F')).toBeNull();
+    expect(screen.getByRole('link', { name: 'All tasks' }).getAttribute('href')).toBe('/projects/7/tasks');
+  });
+
+  it('shows a read error rather than zero counts when overview data fails', async () => {
+    vi.spyOn(taskApi, 'list').mockRejectedValue(new Error('network down'));
+    vi.spyOn(milestoneApi, 'list').mockRejectedValue(new Error('network down'));
+    setup('/projects/7/overview');
+
+    expect((await screen.findAllByText('Tasks could not be loaded.')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Milestones could not be loaded.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('0 of 0')).toBeNull();
+    vi.mocked(taskApi.list).mockResolvedValue({ content: [], page: 0, size: 3, totalElements: 0, totalPages: 0 });
+    vi.mocked(milestoneApi.list).mockResolvedValue([]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]);
+    await waitFor(() => expect(screen.getAllByText('0 of 0')).toHaveLength(2));
+  });
   it('passes the milestone deep-link id through the project workspace to the selected timeline stage', async () => {
     const milestones: MilestoneDTO[] = [
       {

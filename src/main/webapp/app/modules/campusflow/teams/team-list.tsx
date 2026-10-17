@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type { Locale, MembershipRequestDTO, TeamDTO, TeamDraft } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { message } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { draftState } from '../shared/draft-state';
@@ -111,7 +112,10 @@ export const TeamList = () => {
   return (
     <section className="cf-page cf-teams">
       <header className="cf-teams-head">
-        <h1>{message(locale, 'myTeams')}</h1>
+        <h1>
+          <CfIcon name="users" size={28} />
+          {message(locale, 'myTeams')}
+        </h1>
         <Link to="/teams/find">{message(locale, 'findTeam')}</Link>
       </header>
       <RequestState state={visibleStatus} retry={load} />

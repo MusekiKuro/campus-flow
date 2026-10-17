@@ -12,15 +12,27 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 20px;
-  border-bottom: 1px solid #d8d8dd;
-  padding-bottom: 22px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  padding: clamp(20px, 3vw, 30px);
+  background: var(--cf-surface);
 }
 .cf-teams-head h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 0;
+  padding: 0;
   margin: 0;
-  font-size: clamp(2rem, 5vw, 4rem);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
   line-height: 1;
   letter-spacing: -0.055em;
   font-weight: 700;
+}
+.cf-teams-head h1 svg {
+  flex: 0 0 auto;
+  color: var(--cf-accent);
 }
 .cf-teams-head > a {
   display: inline-flex;
@@ -39,13 +51,15 @@
   white-space: nowrap;
 }
 .cf-team-section {
-  border-top: 1px solid #d8d8dd;
-  margin-top: 42px;
-  padding-top: 20px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  margin-top: 16px;
+  padding: clamp(18px, 2.5vw, 26px);
 }
 .cf-team-section h2 {
   margin: 0 0 20px;
-  color: #002fa7;
+  color: var(--cf-text);
   font-size: 1.3rem;
 }
 .cf-team-row {
@@ -53,16 +67,17 @@
   grid-template-columns: 50px minmax(0, 1fr) auto;
   align-items: center;
   gap: 20px;
-  border-bottom: 1px solid #d8d8dd;
-  padding: 18px 0;
+  border-bottom: 1px solid var(--cf-border);
+  padding: 12px 0;
+  min-height: 60px;
   color: inherit;
   text-decoration: none;
 }
 a.cf-team-row:hover {
-  color: #002fa7;
+  color: var(--cf-accent);
 }
 .cf-team-index {
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
@@ -75,10 +90,11 @@ a.cf-team-row:hover {
 .cf-teams textarea,
 .cf-teams select {
   width: 100%;
+  min-height: 44px;
   border: 1px solid #a7a9b0;
-  border-radius: 0;
+  border-radius: var(--cf-control-radius);
   background: #fff;
-  color: #17181c;
+  color: var(--cf-text);
   padding: 11px 12px;
 }
 .cf-teams textarea {
@@ -86,16 +102,17 @@ a.cf-team-row:hover {
   resize: vertical;
 }
 .cf-teams button {
-  border: 1px solid #002fa7;
-  border-radius: 0;
+  min-height: 44px;
+  border: 1px solid var(--cf-accent);
+  border-radius: var(--cf-control-radius);
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
   padding: 10px 16px;
   margin-right: 8px;
 }
 .cf-teams button:hover:not(:disabled),
 .cf-teams button.cf-primary {
-  background: #002fa7;
+  background: var(--cf-accent);
   color: #fff;
 }
 .cf-teams button:disabled {
@@ -103,15 +120,34 @@ a.cf-team-row:hover {
   cursor: not-allowed;
 }
 .cf-team-search {
-  margin: 32px 0;
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+}
+
+.cf-team-rows {
+  padding: 0 18px;
+  margin-top: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+}
+
+.cf-team-rows > p {
+  margin: 18px 0;
 }
 .cf-team-search > div {
   display: flex;
   gap: 8px;
 }
 .cf-team-card {
-  border-top: 1px solid #d8d8dd;
-  padding: 22px 0 28px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  padding: clamp(18px, 2.5vw, 26px);
+  margin-top: 12px;
+  background: var(--cf-surface);
 }
 .cf-team-card-head {
   display: grid;
@@ -121,7 +157,7 @@ a.cf-team-row:hover {
 }
 .cf-team-card h2 {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
 }
 .cf-team-card dl {
   display: grid;
@@ -130,7 +166,7 @@ a.cf-team-row:hover {
   margin: 20px 0;
 }
 .cf-team-card dt {
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.85rem;
 }
 .cf-team-card dd {
@@ -149,15 +185,20 @@ a.cf-team-row:hover {
 }
 .cf-team-members li {
   padding: 10px 0;
-  border-bottom: 1px solid #d8d8dd;
+  border-bottom: 1px solid var(--cf-border);
 }
 .cf-team-members span {
-  color: #575b65;
+  color: var(--cf-muted);
   margin-left: 10px;
 }
 .cf-team-description {
   white-space: pre-wrap;
-  margin: 28px 0;
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  overflow-wrap: anywhere;
 }
 .cf-team-membership-actions,
 .cf-membership-confirmation {
@@ -168,9 +209,9 @@ a.cf-team-row:hover {
   margin-top: 10px;
 }
 .cf-membership-confirmation {
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   padding: 10px 14px;
-  background: #f5f7fc;
+  background: var(--cf-accent-soft);
 }
 .cf-membership-confirmation p {
   flex: 1 1 100%;
@@ -181,7 +222,7 @@ a.cf-team-row:hover {
   grid-template-columns: minmax(12rem, 0.7fr) minmax(16rem, 1.3fr);
   align-items: center;
   gap: 12px 24px;
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   padding-left: 18px;
 }
 .cf-team-transfer h2,
@@ -199,7 +240,7 @@ a.cf-team-row:hover {
   margin-top: 4px;
 }
 .cf-membership-ended {
-  border-left: 4px solid #002fa7;
+  border-left: 4px solid var(--cf-accent);
   margin-top: 24px;
   padding: 4px 0 4px 16px;
 }
@@ -219,6 +260,6 @@ a.cf-team-row:hover {
     grid-template-columns: 1fr;
   }
   .cf-team-search > div {
-    display: block;
+    flex-wrap: wrap;
   }
 }

@@ -827,3 +827,103 @@
     justify-content: center;
   }
 }
+
+/* RD1 shared surface treatment for task list, board and detail. */
+.cf-task-board,
+.cf-task-detail,
+.cf-my-tasks {
+  color: var(--cf-text, #17181c);
+}
+
+.cf-task-board-head,
+.cf-my-tasks-heading,
+.cf-task-detail-head {
+  padding: 22px 24px;
+  border: 1px solid var(--cf-border, #e2e4e9);
+  border-radius: var(--cf-radius, 12px);
+  background: var(--cf-surface, #fff);
+}
+
+.cf-task-filters,
+.cf-my-task-filters,
+.cf-task-list,
+.cf-my-task-list,
+.cf-task-detail-body,
+.cf-task-editor,
+.cf-task-history {
+  padding: 18px 22px;
+  border: 1px solid var(--cf-border, #e2e4e9);
+  border-radius: var(--cf-radius, 12px);
+  background: var(--cf-surface, #fff);
+}
+
+.cf-task-filters,
+.cf-my-task-filters {
+  margin-bottom: 16px;
+}
+
+.cf-task-primary,
+.cf-task-secondary,
+.cf-task-danger,
+.cf-task-pager button,
+.cf-task-lane-pager button,
+.cf-task-back,
+.cf-task-clear,
+.cf-my-task-pager > button,
+.cf-task-view-switch,
+.cf-task-confirm {
+  border-radius: var(--cf-control-radius, 8px);
+}
+
+.cf-task-filters select,
+.cf-task-form-fields input,
+.cf-task-form-fields select,
+.cf-task-form-fields textarea,
+.cf-task-reason-form textarea,
+.cf-task-mobile-lane select,
+.cf-my-task-filters input,
+.cf-my-task-filters select,
+.cf-my-task-pager select {
+  border-color: var(--cf-border, #e2e4e9);
+  border-radius: var(--cf-control-radius, 8px);
+}
+
+.cf-task-lane {
+  padding: 14px;
+  border: 1px solid var(--cf-border, #e2e4e9);
+  border-radius: var(--cf-radius, 12px);
+  background: var(--cf-surface, #fff);
+}
+
+.cf-task-card {
+  border-color: var(--cf-border, #e2e4e9);
+  border-radius: var(--cf-control-radius, 8px);
+  background: var(--cf-canvas, #f7f7f8);
+}
+
+.cf-task-status,
+.cf-my-task-status {
+  border-radius: 8px;
+}
+.cf-task-row,
+.cf-my-task-row {
+  border-bottom-color: var(--cf-border, #e2e4e9);
+}
+.cf-task-confirm {
+  border: 1px solid var(--cf-border, #e2e4e9);
+}
+
+@media (max-width: 760px) {
+  .cf-task-board-head,
+  .cf-my-tasks-heading,
+  .cf-task-detail-head,
+  .cf-task-filters,
+  .cf-my-task-filters,
+  .cf-task-list,
+  .cf-my-task-list,
+  .cf-task-detail-body,
+  .cf-task-editor,
+  .cf-task-history {
+    padding: 16px;
+  }
+}

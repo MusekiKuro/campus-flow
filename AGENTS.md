@@ -12,7 +12,9 @@
 
 ## Границы работы
 
-- Актуально17.10: полное локальное MVP CF-01…17 завершено, независимый final review PASS. Source b0b3174/27 коммитов; backend379, UI517/59, fresh touch48cases/240targets/4CDPzoom и E2E5/5 приняты. Jar08829fb7, Compose image1b446fa4; данные сохранены. Разрешённая очередь исчерпана: CF18 blocked до внешнего выбора/доступов, PWA metadata proposed. Не повторять принятые этапы без новой причины; следующий шаг — PROJECT_STATE.md/TASKS.md.
+- Поручение17.10 RD1 завершено: первый выбранный дизайн + сворачивание меню, 547 UI tests, 278 browser cases, actual200%, final Docker E2E5/5 и независимое source review PASS. Локальный адрес `http://127.0.0.1:42583`, текущий app image `a3d5c8bc353f`; данные сохранены. Пользователь выбрал **gpt-6-sol/high для всех субагентов этого поручения**, включая review/fixes. Ветка `codex/campusflow-redesign-v1`; [отчёт](docs/implementation/REDESIGN_V1_REPORT.md), [спецификация](docs/planning/REDESIGN_V1.md), [план](docs/superpowers/plans/2026-10-17-campusflow-redesign-v1.md). Новых ready-задач нет; владельцы и точный следующий шаг — TASKS.md/PROJECT_STATE.md. Прежние Luna/xhigh и defer-review ниже относятся только к завершённому MVP.
+
+- Исторический baseline MVP до RD1: CF-01…17 завершены, независимый final review PASS. Source b0b3174/27 коммитов; backend379, UI517/59, fresh touch48cases/240targets/4CDPzoom и E2E5/5 приняты. Jar08829fb7, прежний Compose image1b446fa4; данные сохранены. CF18 blocked до внешнего выбора/доступов, PWA metadata proposed. Не повторять принятые этапы без новой причины.
 
 - Разработка CF-01…17 разрешена 08.10.2026; B1–B7/C1–C6/D1–D6 повторно не согласовывать. MVP — 18.10.2026, полный объём, бюджет 0 ₸, показ локальный. CF-18 только при реальных доступах/полномочиях и бесплатных ресурсах.
 - Пользователь возобновил работу13.10: ускорить MVP, разбить задачи на небольшие части, использовать максимум доступных субагентов. Пауза12.10 снята; актуальный запуск в PROJECT_STATE.md и детализация в TASKS.md.

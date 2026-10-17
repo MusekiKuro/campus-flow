@@ -1,17 +1,18 @@
 .cf-discussion-tab {
-  --cf-discussion-blue: #002fa7;
-  --cf-discussion-line: rgba(0, 47, 167, 0.2);
+  --cf-discussion-blue: var(--cf-accent);
+  --cf-discussion-line: var(--cf-border);
   display: grid;
-  gap: 1.75rem;
-  color: #17223b;
+  gap: 1rem;
+  color: var(--cf-text);
 }
 
 .cf-discussion-thread,
 .cf-discussion-panel {
   min-width: 0;
   padding: clamp(1rem, 3vw, 1.75rem);
-  border: 1px solid var(--cf-discussion-line, rgba(0, 47, 167, 0.2));
-  background: #fff;
+  border: 1px solid var(--cf-discussion-line);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 
 .cf-discussion-heading-row {
@@ -20,13 +21,13 @@
   align-items: start;
   gap: 0.85rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--cf-discussion-line, rgba(0, 47, 167, 0.2));
+  border-bottom: 1px solid var(--cf-discussion-line);
   margin-bottom: 1rem;
 }
 
 .cf-discussion-heading-row h3 {
   margin: 0;
-  color: var(--cf-discussion-blue, #002fa7);
+  color: var(--cf-text);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -34,7 +35,7 @@
 
 .cf-discussion-heading-row p {
   margin: 0.3rem 0 0;
-  color: #58647c;
+  color: var(--cf-muted);
   font-size: 0.9rem;
 }
 
@@ -50,10 +51,10 @@
   width: 2.5rem;
   height: 2.5rem;
   place-items: center;
-  border: 1px solid var(--cf-discussion-blue, #002fa7);
-  color: var(--cf-discussion-blue, #002fa7);
-  font-size: 0.85rem;
-  font-weight: 800;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  background: var(--cf-accent-soft);
+  color: var(--cf-accent);
 }
 
 .cf-discussion-list,
@@ -69,7 +70,7 @@
 .cf-feedback-list > li {
   min-width: 0;
   padding: 1rem 0;
-  border-bottom: 1px solid #e4e9f3;
+  border-bottom: 1px solid var(--cf-border);
 }
 
 .cf-discussion-item-meta {
@@ -77,12 +78,12 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem 0.8rem;
-  color: #58647c;
+  color: var(--cf-muted);
   font-size: 0.82rem;
 }
 
 .cf-discussion-item-meta strong {
-  color: #17223b;
+  color: var(--cf-text);
   font-size: 0.92rem;
 }
 
@@ -100,7 +101,7 @@
 .cf-discussion-empty,
 .cf-discussion-readonly,
 .cf-discussion-footnote {
-  color: #58647c;
+  color: var(--cf-muted);
   font-size: 0.92rem;
 }
 
@@ -130,9 +131,9 @@
   resize: vertical;
   padding: 0.75rem;
   border: 1px solid #9aa9c6;
-  border-radius: 0;
+  border-radius: var(--cf-control-radius);
   background: #fff;
-  color: #17223b;
+  color: var(--cf-text);
   line-height: 1.45;
 }
 
@@ -172,10 +173,10 @@
 .cf-problem-controls > button {
   min-height: 44px;
   padding: 0.55rem 0.8rem;
-  border: 1px solid var(--cf-discussion-blue, #002fa7);
-  border-radius: 0;
+  border: 1px solid var(--cf-discussion-blue, var(--cf-accent));
+  border-radius: var(--cf-control-radius);
   background: #fff;
-  color: var(--cf-discussion-blue, #002fa7);
+  color: var(--cf-discussion-blue, var(--cf-accent));
   font: inherit;
   font-size: 0.88rem;
   font-weight: 700;
@@ -184,17 +185,17 @@
 
 .cf-discussion-actions button:hover:not(:disabled),
 .cf-discussion-issue button:hover:not(:disabled) {
-  background: #edf2ff;
+  background: var(--cf-accent-soft);
 }
 
 .cf-discussion-recovered button:hover:not(:disabled) {
-  background: #edf2ff;
+  background: var(--cf-accent-soft);
 }
 
 .cf-discussion-form-footer .cf-discussion-primary,
 .cf-discussion-actions .cf-discussion-primary,
 .cf-problem-controls > .cf-discussion-primary {
-  background: var(--cf-discussion-blue, #002fa7);
+  background: var(--cf-discussion-blue, var(--cf-accent));
   color: #fff;
 }
 
@@ -221,8 +222,8 @@
 .cf-discussion-confirm,
 .cf-problem-fact {
   padding: 0.75rem;
-  border-left: 3px solid var(--cf-discussion-blue, #002fa7);
-  background: #f5f7fc;
+  border-left: 3px solid var(--cf-discussion-blue, var(--cf-accent));
+  background: var(--cf-accent-soft);
 }
 
 .cf-discussion-issue,
@@ -279,7 +280,7 @@
 }
 
 .cf-problem-panel .cf-discussion-heading-row {
-  border-bottom: 1px solid var(--cf-discussion-line, rgba(0, 47, 167, 0.2));
+  border-bottom: 1px solid var(--cf-discussion-line);
 }
 
 .cf-problem-fact {

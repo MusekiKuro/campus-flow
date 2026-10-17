@@ -3,6 +3,7 @@ import type { CategoryDTO, CategoryDraft, CategoryUpdateRequest, Locale } from '
 import { useAppSelector } from 'app/config/store';
 import { draftState } from '../shared/draft-state';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { message, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { adminApi } from './admin-api';
@@ -304,7 +305,10 @@ export const Categories = () => {
   return (
     <section className="cf-page cf-admin">
       <header className="cf-admin-head">
-        <h1>{message(locale, 'adminCategoriesTitle')}</h1>
+        <h1>
+          <CfIcon name="grid" size={28} />
+          {message(locale, 'adminCategoriesTitle')}
+        </h1>
         <button className="cf-primary" type="button" onClick={openCreate}>
           {message(locale, 'adminCreateCategory')}
         </button>

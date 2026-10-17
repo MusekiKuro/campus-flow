@@ -30,7 +30,6 @@ export const Overview = () => {
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   return (
     <section className="cf-page cf-overview">
-      <p className="cf-eyebrow">CampusFlow</p>
       <h1>{message(locale, authenticated ? 'overview' : 'welcome')}</h1>
       {!authenticated && <p>{message(locale, 'welcomeText')}</p>}
       {!authenticated && (

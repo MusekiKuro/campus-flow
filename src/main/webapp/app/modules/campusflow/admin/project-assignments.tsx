@@ -11,6 +11,7 @@ import type {
   ProjectSummaryDTO,
 } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { draftState } from '../shared/draft-state';
 import { useTeamSession } from '../teams/team-session';
 import { assignmentText, projectStatusText } from './project-assignment-copy';
@@ -309,8 +310,10 @@ export const AdminProjectAssignments = () => {
     <section className="cf-page cf-project-assignments">
       <header className="cf-assignment-head">
         <div>
-          <p className="cf-assignment-kicker">CampusFlow · Admin</p>
-          <h1>{assignmentText(locale, 'title')}</h1>
+          <h1>
+            <CfIcon name="user" size={28} />
+            {assignmentText(locale, 'title')}
+          </h1>
         </div>
         <div className="cf-assignment-queues" role="group" aria-label={assignmentText(locale, 'title')}>
           <button type="button" aria-pressed={queue === 'unassigned'} onClick={() => setQueueFilter('unassigned')}>

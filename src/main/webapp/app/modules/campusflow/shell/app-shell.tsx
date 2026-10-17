@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Storage } from 'react-jhipster';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { accountUpdated, getAuthSessionEpoch, isAuthSessionCurrent, logout } from 'app/shared/reducers/authentication';
@@ -8,10 +8,30 @@ import type { AccountDTO, GlobalRole, Locale, ProfileRequest } from 'app/shared/
 import { campusApi, requestState, type RequestState as State } from '../shared/api-client';
 import { localeNames, message, type MessageKey, supportedLocales } from '../shared/locale';
 import { RequestState } from './request-state';
+import { CfBrandMark, CfIcon, type CfIconName } from '../shared/cf-icon';
 
 type Item = { to: string; label: MessageKey };
 type LocaleSaveOwner = { accountId: number; sessionEpoch: number };
 const common: Item[] = [{ to: '/', label: 'overview' }];
+const sidebarStorageKey = 'campusflow.sidebar.collapsed';
+const isNavRoute = (path: string, to: string): boolean => path === to || (to !== '/' && path.startsWith(`${to}/`));
+const readSidebarPreference = (): boolean => {
+  try {
+    return window.localStorage.getItem(sidebarStorageKey) === 'true';
+  } catch {
+    return false;
+  }
+};
+const navIcon = (label: MessageKey): CfIconName => {
+  if (label === 'overview') return 'home';
+  if (label === 'myTasks') return 'tasks';
+  if (label === 'leaderTaskReviews' || label === 'mentorReviews') return 'review';
+  if (label === 'findTeam') return 'search';
+  if (label === 'teams' || label === 'mentorTeams' || label === 'adminTeams' || label === 'users') return 'users';
+  if (label === 'notifications') return 'bell';
+  if (label === 'categories') return 'grid';
+  return 'folder';
+};
 export const navigationFor = (role?: GlobalRole): Item[] => {
   if (role === 'STUDENT')
     return [
@@ -53,12 +73,30 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [localeNeedsReconciliation, setLocaleNeedsReconciliation] = useState(false);
   const [localeSaveOwner, setLocaleSaveOwner] = useState<LocaleSaveOwner>();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const sidebarFocusRef = useRef(false);
   const mobileNavRef = useRef<HTMLElement>(null);
+  const focusMainAfterResizeRef = useRef(false);
   const navItems = navigationFor(account.role);
+  const toggleSidebar = () => {
+    setSidebarCollapsed(value => {
+      const next = !value;
+      try {
+        window.localStorage.setItem(sidebarStorageKey, String(next));
+      } catch {
+        // The current session still responds to the toggle when storage is unavailable.
+      }
+      return next;
+    });
+  };
+  const activeItem = navItems
+    .filter(item => isNavRoute(location.pathname, item.to))
+    .sort((left, right) => right.to.length - left.to.length)[0];
+  const notificationsActive = isNavRoute(location.pathname, '/notifications');
   const active =
-    navItems.find(item => item.to === location.pathname)?.label ||
-    (location.pathname.includes('notifications') ? 'notifications' : location.pathname.includes('profile') ? 'profile' : 'overview');
+    activeItem?.label || (notificationsActive ? 'notifications' : location.pathname.includes('profile') ? 'profile' : 'overview');
 
   useEffect(() => {
     setLocaleSaveStatus('ready');
@@ -71,10 +109,28 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (mobileNavRef.current?.contains(document.activeElement)) menuButtonRef.current?.focus();
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
   useEffect(() => {
     if (menuOpen) mobileNavRef.current?.querySelector<HTMLElement>('a')?.focus();
+    else if (focusMainAfterResizeRef.current) {
+      focusMainAfterResizeRef.current = false;
+      document.getElementById('cf-main')?.focus();
+    }
   }, [menuOpen]);
+  useEffect(() => {
+    const desktop = window.matchMedia?.('(min-width: 901px)');
+    if (!desktop) return;
+    const onDesktop = (event: MediaQueryListEvent) => {
+      if (!event.matches) {
+        if (sidebarRef.current?.contains(document.activeElement) || sidebarFocusRef.current) menuButtonRef.current?.focus();
+        return;
+      }
+      focusMainAfterResizeRef.current = Boolean(mobileNavRef.current?.contains(document.activeElement));
+      setMenuOpen(false);
+    };
+    desktop.addEventListener('change', onDesktop);
+    return () => desktop.removeEventListener('change', onDesktop);
+  }, []);
   const closeMenu = () => {
     setMenuOpen(false);
     menuButtonRef.current?.focus();
@@ -223,33 +279,60 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const nav = (
     <>
       {navItems.map(item => (
-        <NavLink
+        <Link
           key={item.to}
           to={item.to}
-          end={item.to === '/'}
-          className={({ isActive }) => (isActive ? 'cf-nav-link active' : 'cf-nav-link')}
+          className={activeItem?.to === item.to ? 'cf-nav-link active' : 'cf-nav-link'}
+          aria-current={activeItem?.to === item.to ? 'page' : undefined}
+          aria-label={message(locale, item.label)}
+          data-tooltip={message(locale, item.label)}
         >
-          {message(locale, item.label)}
-        </NavLink>
+          <CfIcon name={navIcon(item.label)} />
+          <span className="cf-nav-label">{message(locale, item.label)}</span>
+        </Link>
       ))}
       {isAuthenticated && (
-        <NavLink to="/notifications" className={({ isActive }) => (isActive ? 'cf-nav-link active' : 'cf-nav-link')}>
-          {message(locale, 'notifications')}
-        </NavLink>
+        <Link
+          to="/notifications"
+          className={notificationsActive ? 'cf-nav-link active' : 'cf-nav-link'}
+          aria-current={notificationsActive ? 'page' : undefined}
+          aria-label={message(locale, 'notifications')}
+          data-tooltip={message(locale, 'notifications')}
+        >
+          <CfIcon name="bell" />
+          <span className="cf-nav-label">{message(locale, 'notifications')}</span>
+        </Link>
       )}
     </>
   );
   return (
-    <div className="cf-app">
+    <div className="cf-app" onFocusCapture={event => (sidebarFocusRef.current = Boolean(sidebarRef.current?.contains(event.target)))}>
       <a className="cf-skip" href={`${location.pathname}${location.search}#cf-main`} onClick={skipToMain}>
         {message(locale, 'skip')}
       </a>
       {isAuthenticated && (
-        <aside className="cf-sidebar" aria-label={message(locale, 'navigation')}>
-          <Link className="cf-brand" to="/">
-            CampusFlow
-          </Link>
-          <nav>{nav}</nav>
+        <aside
+          ref={sidebarRef}
+          className={sidebarCollapsed ? 'cf-sidebar collapsed' : 'cf-sidebar'}
+          aria-label={message(locale, 'navigation')}
+        >
+          <div className="cf-sidebar-head">
+            <Link className="cf-brand" to="/" aria-label="CampusFlow">
+              <CfBrandMark />
+              <span>CampusFlow</span>
+            </Link>
+            <button
+              className="cf-sidebar-toggle"
+              type="button"
+              aria-label={message(locale, sidebarCollapsed ? 'expandSidebar' : 'collapseSidebar')}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="cf-desktop-nav"
+              onClick={toggleSidebar}
+            >
+              <CfIcon name={sidebarCollapsed ? 'chevron-right' : 'chevron-left'} size={20} />
+            </button>
+          </div>
+          <nav id="cf-desktop-nav">{nav}</nav>
           <span className="cf-side-role">
             {message(locale, account.role === 'ADMIN' ? 'admin' : account.role === 'MENTOR' ? 'mentor' : 'student')}
           </span>
@@ -266,16 +349,18 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               aria-controls="cf-mobile-nav"
               onClick={() => setMenuOpen(value => !value)}
             >
-              {message(locale, menuOpen ? 'closeMenu' : 'menu')}
+              <CfIcon name={menuOpen ? 'close' : 'menu'} />
+              <span>{message(locale, menuOpen ? 'closeMenu' : 'menu')}</span>
             </button>
           )}
           {!isAuthenticated && (
             <Link className="cf-brand" to="/">
-              CampusFlow
+              <CfBrandMark />
+              <span>CampusFlow</span>
             </Link>
           )}
           <strong className="cf-section-name">{isAuthenticated ? message(locale, active) : ''}</strong>
-          <div className="cf-top-actions">
+          <div className="cf-top-actions" inert={menuOpen}>
             <label className="cf-language">
               <span>{message(locale, 'language')}</span>
               <select
@@ -315,12 +400,17 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             {isAuthenticated ? (
               <>
                 <Link to="/notifications" className="cf-top-link">
-                  {message(locale, 'notifications')}
+                  <CfIcon name="bell" size={21} />
+                  <span>{message(locale, 'notifications')}</span>
                 </Link>
                 <Link to="/account/profile" className="cf-top-link">
-                  {account.firstName || message(locale, 'profile')}
+                  <span className="cf-avatar" aria-hidden="true">
+                    {(account.firstName || account.email || '?').slice(0, 1).toLocaleUpperCase()}
+                  </span>
+                  <span>{account.firstName || message(locale, 'profile')}</span>
                 </Link>
                 <button type="button" className="cf-top-link cf-link-button" onClick={signOut}>
+                  <CfIcon name="logout" size={19} />
                   {message(locale, 'logout')}
                 </button>
               </>
@@ -332,21 +422,24 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </div>
         </header>
         {isAuthenticated && (
-          <nav
-            id="cf-mobile-nav"
-            ref={mobileNavRef}
-            className={menuOpen ? 'cf-mobile-nav open' : 'cf-mobile-nav'}
-            aria-label={message(locale, 'navigation')}
-            onKeyDown={onMenuKey}
-            inert={!menuOpen}
-          >
-            {nav}
-            <button type="button" className="cf-link-button" onClick={closeMenu}>
-              {message(locale, 'closeMenu')}
-            </button>
-          </nav>
+          <>
+            {menuOpen && <div className="cf-mobile-backdrop" onClick={closeMenu} aria-hidden="true" />}
+            <nav
+              id="cf-mobile-nav"
+              ref={mobileNavRef}
+              className={menuOpen ? 'cf-mobile-nav open' : 'cf-mobile-nav'}
+              aria-label={message(locale, 'navigation')}
+              onKeyDown={onMenuKey}
+              inert={!menuOpen}
+            >
+              {nav}
+              <button type="button" className="cf-link-button" onClick={closeMenu}>
+                {message(locale, 'closeMenu')}
+              </button>
+            </nav>
+          </>
         )}
-        <main id="cf-main" tabIndex={-1}>
+        <main id="cf-main" tabIndex={-1} inert={menuOpen}>
           {children}
         </main>
       </div>

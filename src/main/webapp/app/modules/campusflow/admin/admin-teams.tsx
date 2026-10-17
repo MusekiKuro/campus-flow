@@ -5,6 +5,7 @@ import type { Locale, PageProjectSummaryDTO, ProjectSummaryDTO, TeamDTO, TeamMem
 import { getAuthSessionIdentity } from 'app/shared/reducers/auth-session';
 import { projectApi } from '../projects/project-api';
 import { requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { formatDate, message, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { replaceName, useAdminSession } from './admin-state';
@@ -347,7 +348,10 @@ export const AdminTeams = () => {
   return (
     <section className="cf-page cf-admin cf-admin-teams">
       <header className="cf-admin-head">
-        <h1>{message(locale, 'adminTeams')}</h1>
+        <h1>
+          <CfIcon name="users" size={28} />
+          {message(locale, 'adminTeams')}
+        </h1>
       </header>
 
       {notice && (

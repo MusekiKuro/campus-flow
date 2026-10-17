@@ -4,6 +4,7 @@ import type { Locale, NotificationDTO, PageNotificationDTO } from 'app/shared/ap
 import { useAppSelector } from 'app/config/store';
 import { getAuthSessionIdentity, isAuthSessionIdentityCurrent } from 'app/shared/reducers/auth-session';
 import { campusApi, requestState, type RequestState as State } from '../shared/api-client';
+import { CfIcon } from '../shared/cf-icon';
 import { formatDate, formatNumber, message } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import './notifications.scss';
@@ -251,7 +252,10 @@ export const Notifications = () => {
 
   return (
     <section className="cf-page cf-notification-page">
-      <h1>{message(locale, 'notifications')}</h1>
+      <h1>
+        <CfIcon name="bell" size={28} />
+        {message(locale, 'notifications')}
+      </h1>
       <div className="cf-notification-filter">
         <label htmlFor="cf-notification-filter">{message(locale, 'notificationFilter')}</label>
         <select id="cf-notification-filter" value={unreadOnly ? 'unread' : 'all'} onChange={event => changeFilter(event.target.value)}>

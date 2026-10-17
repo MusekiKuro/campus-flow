@@ -1,7 +1,7 @@
 .cf-project-assignments {
   max-width: 1160px;
   min-width: 0;
-  color: #15171b;
+  color: var(--cf-text);
   overflow-wrap: anywhere;
 }
 
@@ -16,24 +16,28 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 24px;
-  border-bottom: 1px solid #d7d9de;
-  padding-bottom: 24px;
-}
-
-.cf-assignment-kicker {
-  margin: 0 0 12px;
-  color: #002fa7;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(20px, 3vw, 30px);
 }
 
 .cf-assignment-head h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 0;
+  padding: 0;
   margin: 0;
-  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
   line-height: 1;
   letter-spacing: -0.055em;
+}
+
+.cf-assignment-head h1 svg {
+  flex: 0 0 auto;
+  color: var(--cf-accent);
 }
 
 .cf-assignment-queues {
@@ -43,11 +47,11 @@
 }
 
 .cf-project-assignments button {
-  min-height: 42px;
-  border: 1px solid #002fa7;
-  border-radius: 0;
+  min-height: 44px;
+  border: 1px solid var(--cf-accent);
+  border-radius: var(--cf-control-radius);
   padding: 8px 14px;
-  background: #002fa7;
+  background: var(--cf-accent);
   color: #fff;
   font: inherit;
   font-weight: 650;
@@ -70,7 +74,7 @@
 
 .cf-assignment-queues button[aria-pressed='true'] {
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
 }
 
 .cf-assignment-filters {
@@ -78,7 +82,11 @@
   align-items: flex-end;
   gap: 20px;
   flex-wrap: wrap;
-  margin: 28px 0 12px;
+  margin: 16px 0 12px;
+  padding: 18px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 
 .cf-assignment-search {
@@ -102,10 +110,11 @@
 .cf-project-assignments input,
 .cf-project-assignments select {
   min-width: 0;
+  min-height: 44px;
   border: 1px solid #9da2ad;
-  border-radius: 0;
+  border-radius: var(--cf-control-radius);
   background: #fff;
-  color: #15171b;
+  color: var(--cf-text);
   padding: 10px 12px;
   font: inherit;
 }
@@ -121,29 +130,31 @@
 
 .cf-assignment-count {
   min-height: 24px;
-  color: #5b606a;
+  color: var(--cf-muted);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
 
 .cf-assignment-list {
   margin: 8px 0 0;
-  padding: 0;
+  padding: 0 18px;
   list-style: none;
-  border-top: 1px solid #d7d9de;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
 }
 
 .cf-assignment-row {
   display: grid;
-  grid-template-columns: 56px minmax(220px, 1fr) minmax(250px, 0.85fr);
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 0.85fr);
   align-items: start;
   gap: 20px;
-  border-bottom: 1px solid #d7d9de;
-  padding: 22px 4px;
+  border-bottom: 1px solid var(--cf-border);
+  padding: 18px 4px;
 }
 
 .cf-assignment-index {
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: 1.45rem;
   font-variant-numeric: tabular-nums;
 }
@@ -155,15 +166,15 @@
 
 .cf-assignment-project p {
   margin: 4px 0;
-  color: #5b606a;
+  color: var(--cf-muted);
 }
 
 .cf-assignment-status {
   display: inline-block;
   margin: 8px 0;
-  border-left: 2px solid #002fa7;
+  border-left: 2px solid var(--cf-accent);
   padding-left: 8px;
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: 0.8rem;
 }
 
@@ -173,7 +184,7 @@
 }
 
 .cf-assignment-current span {
-  color: #5b606a;
+  color: var(--cf-muted);
 }
 
 .cf-assignment-controls {
@@ -191,7 +202,7 @@
 }
 
 .cf-assignment-candidate-total {
-  color: #5b606a;
+  color: var(--cf-muted);
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
 }
@@ -210,10 +221,10 @@
 
 .cf-assignment-mentor-pager button,
 .cf-project-assignments .cf-assignment-secondary {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 9px;
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
   font-size: 0.82rem;
 }
 
@@ -222,7 +233,7 @@
 }
 
 .cf-assignment-mentor-pager span {
-  color: #5b606a;
+  color: var(--cf-muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
@@ -231,16 +242,16 @@
 .cf-assignment-feedback,
 .cf-assignment-state,
 .cf-assignment-empty {
-  border-left: 3px solid #002fa7;
+  border-left: 3px solid var(--cf-accent);
   margin: 8px 0;
   padding: 10px 14px;
-  background: #f4f6fb;
+  background: var(--cf-accent-soft);
   color: #30343c;
 }
 
 .cf-assignment-small-state {
   margin: 0;
-  color: #5b606a;
+  color: var(--cf-muted);
 }
 
 .cf-assignment-project-pager {
@@ -252,7 +263,7 @@
 }
 
 .cf-assignment-project-pager span {
-  color: #5b606a;
+  color: var(--cf-muted);
   font-variant-numeric: tabular-nums;
 }
 
