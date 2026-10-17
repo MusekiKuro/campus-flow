@@ -1,5 +1,11 @@
 # CampusFlow Implementation Plan
 
+Текущий checkpoint17.10: CF01…17 завершены, итоговое независимое review PASS. Source b0b3174/27 коммитов, backend379/UI517, actualQ/Orca и свежий E2E5 приняты. Touch P2 закрыт после3SCSS/48cases/240targets/4CDPzoom; итоговая документация сохранена. [Состояние](../../../PROJECT_STATE.md) и [очередь](../../../TASKS.md) имеют приоритет над историческими незаполненными чекбоксами ниже. CF18 остаётся отдельным blocked этапом до выбора и доступов.
+
+> **Актуальное поручение13.10:** работа возобновлена; все субагенты Luna/xhigh, мелкие независимые задачи/3worker slots. Независимое review после готовности MVP, functional checks сохраняются. Детализация и ownership в [TASKS.md](../../../TASKS.md), состояние в [PROJECT_STATE.md](../../../PROJECT_STATE.md); прежние pause/model/review-gate записи ниже исторические.
+
+> **Пауза12.10:** пользователь остановил запуск. CF01…07 приняты, CF08/09 и workspace CF15 незавершены. Новые проверки/правки только после явного возобновления; точная передача в [PROJECT_STATE.md](../../../PROJECT_STATE.md).
+
 > **Разрешение обновлено 08.10.2026:** пользователь утвердил план и разрешил начать разработку CF-01…17. Прежние ограничения «без кода» ниже относятся к этапу согласования и сняты этим отдельным разрешением. CF-18 условен при бюджете 0 ₸ и необходимых доступах. Актуальный статус — [PROJECT_STATE.md](../../../PROJECT_STATE.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -12,12 +18,37 @@
 
 **Spec:** [MAIN](../../planning/CAMPUSFLOW_DESIGN.md), [DOMAIN](../../planning/DOMAIN_AND_ACCESS.md), [UI](../../planning/UI_UX_DESIGN.md). Утверждённые B1–B7/C1–C6/D1–D6 имеют приоритет над исторической [концепцией](../../PROJECT_DOCUMENTATION.md) и [обзором инструментов](../../DEVELOPMENT_TOOLING_RESEARCH_2026-10-08.md).
 
-Дата: 08.10.2026, Asia/Almaty. Это документ будущего исполнения: **код, каркас, установки, Git и deployment сейчас не выполняются**. Отметки ниже не закрыты; приложение и перечисленные тесты ещё не существуют. Начать CF-01 можно только после прямого разрешения пользователя на реализацию.
+План составлен08.10.2026; статус исполнения обновлён13.10.2026, Asia/Almaty. Разработка разрешена08.10; CF-01…07 завершены. Исторические ограничения этапа планирования не действуют. Подробные шаги ниже задают критерии и плановые команды; незаполненный чекбокс сам по себе не отменяет принятую задачу, а старый PASS не подтверждает поздние правки. Актуальная приёмка ведётся в [TASKS.md](../../../TASKS.md) и [PROJECT_STATE.md](../../../PROJECT_STATE.md).
+
+## Реализация MVP — 14.10
+
+CF-01…07 остаются принятыми. M1 backend/UI реализованы; общий backend gate 56 unit + 264 IT и UI gate 386 tests/typecheck прошли. F1 исправил два optional DTO-поля с отдельным RED/GREEN и новой сборкой; source/артефакт заморожены. Accepted collection, main HTTP и current-access notifications проверены на изолированном стенде. Сейчас завершается T2 browser journey; затем D1 и full independent review. Это не приёмка всех родительских CF и не сокращение M2. [Актуальные владельцы и доказательства](../../../TASKS.md) являются источником текущего статуса; нижележащие записи12/11Oct исторические.
+
+## Возобновление12.10
+
+Пользователь снял паузу и назначил для субагентов GPT-6 Sol/high, для мелких задач GPT-6 Luna/xhigh. Приняты CF-05 и CF-06/07: [приёмка CF-06/07](../../implementation/CF-06-CF-07-acceptance.md), независимые review, default verify56+208, реальный live74/105assertions/Ajv и cleanup PASS. ADMIN users/categories scoped принято, полный CF-16 ещё в работе. Следующая готовая по приоритету — CF-09 P1; CF-08 P2 остаётся в очереди. Владельцы и доказательства — в общей очереди/состоянии; принятые этапы не повторять без причины.
+
+## Продолжение11.10
+
+Координатор чата `01a12ad1-7959-73a0-b10c-f6e3ca0ede68` принял передачу по поручению пользователя. Ветка и manifests CF-04/15 сверены, drift0. Найдено и сохранено [первичное заключение reviewer T-R2/profile](../../implementation/CF-15-TR2-profile-review-evidence.md); повторять принятый аудит не требуется. Конечная CF-04↔CF-15 live-интеграция завершилась exit0 без mocks, source drift0 и очистка проверены. CF-04 принята (4/17 обязательных задач done); CF-05 назначена coder. Актуальные владельцы и критерии — в общей очереди и состоянии.
+
+## Исторический прогресс исполнения на передачу
+
+| Задачи             | Состояние11.10      | Остаток                                                                     |
+| ------------------ | ------------------- | --------------------------------------------------------------------------- |
+| CF-01…03           | done                | Приняты, доказательства в состоянии/отчётах                                 |
+| CF-04              | review              | R1–R4 закрыты; конечная live-интеграция и приёмка                           |
+| CF-14              | review              | Auth-интеграция принята; CF-12 notifications и оставшаяся UI QA             |
+| CF-15              | in_progress         | Команды реализованы; финальный reviewer-документ/live и остальной workspace |
+| CF-05…13, CF-16…17 | ready, не выполнены | Соблюдать зависимости и владение                                            |
+| CF-18              | blocked, условный   | CF-17, бесплатные ресурсы/доступы/полномочия                                |
+
+Полностью приняты3/17 обязательных задач; это не процент готовности продукта. Порядок продолжения и frozen manifests — в разделе передачи PROJECT_STATE.md. Последняя сессия обновляет документацию для новой сессии, а не запускает следующие feature-задачи.
 
 ## Global Constraints
 
 - Название CampusFlow; полный функциональный объём, без сокращения до CRUD-демонстрации.
-- Java 21, Spring Boot 4, JUnit 6; JHipster full-stack, React/TypeScript и PostgreSQL. JHipster 9.4.0 — кандидат, совместимость конкретной генерации ещё не проверена.
+- Java 21, Spring Boot 4, JUnit 6; JHipster full-stack, React/TypeScript и PostgreSQL. JHipster 9.4.0 — фактическая основа; совместимость конкретной генерации подтверждена в CF-01, см. отчёт и фактическую карту ниже.
 - STUDENT/MENTOR/ADMIN — глобальные роли; LEADER/MEMBER — TeamMember. Открытой команде нужен ровно один действующий лидер; закрытой — исторический лидер без активного членства.
 - Доступ студента: действующий ProjectMember с действующим TeamMember либо текущий лидер открытой команды; несколько команд/проектов разрешены. Историческое участие не даёт доступа.
 - Задача: TODO → IN_PROGRESS → REVIEW → DONE; DONE подтверждает только лидер, свою задачу также двумя отдельными действиями. История сохраняет фактического автора.
@@ -151,6 +182,8 @@ Review/проверки выполняются ежедневно в задач�
 
 ### CF-01 — Проверить выбранную основу, затем закрепить запуск
 
+**Приёмка11.10: done.** Фактический результат и проверки — в [TASKS.md](../../../TASKS.md) и отчёте CF-01; детальные шаги ниже сохранены как план, а не отдельный дублирующий трекер.
+
 **Files:** будущие `.yo-rc.json`, `pom.xml`, `package.json`, `package-lock.json`, `src/main/resources/config/application-dev.yml`, `src/test/java/com/campusflow/BootstrapIT.java`; создать `docs/implementation/generation-baseline.md`, начальный `README.md`.
 **Interfaces:** создаёт единственный `/api` origin, Maven `test/verify`, npm `typecheck`, `test:ui`, `build:ui`, `test:e2e`, `api:generate`, `api:check`, `lint`; scripts оборачивают фактически выбранные инструменты без дублирования тестового стека.
 
@@ -161,6 +194,8 @@ Review/проверки выполняются ежедневно в задач�
 - [x] Цикл R; commit `build: establish verified JHipster baseline`. Откат: возвращать только созданный scaffold в своей рабочей копии, сохранить исходные planning-документы; недоступный Docker/несовместимость записать блокером соответствующей проверки.
 
 ### CF-02 — Схема данных, безопасный API и единый доступ
+
+**Приёмка11.10: done.** Фактический результат и проверки — в [TASKS.md](../../../TASKS.md) и отчёте CF-02; детальные шаги ниже сохранены как план, а не отдельный дублирующий трекер.
 
 **Files:** `docs/api/campusflow.openapi.yaml`, `docs/architecture/data-model.md`, `src/main/resources/config/liquibase/changelog/20261008000100_campusflow.xml`; классы в `domain/` и соответствующие `repository/`; перечисленные выше `access/`, `shared/`, `notification/BusinessEvent.java`, `notification/DomainEvents.java`; `src/test/java/com/campusflow/access/AccessBoundaryIT.java`, `src/test/java/com/campusflow/domain/SchemaIT.java`.
 **Interfaces:** создаёт все общие контракты выше; сущности User, Team, TeamMember, ProjectMember, TeamMembershipRequest, Category, Project, Task, TaskHistory, ProjectHistory, Milestone, Comment, FileAttachment, MentorFeedback, Evaluation, SubmissionMemberSnapshot, SessionRecord, OutboxEvent, Notification, NotificationDelivery. OutboxEvent — сохраняемое представление контракта BusinessEvent.
@@ -175,6 +210,8 @@ Review/проверки выполняются ежедневно в задач�
 Подтверждено 09.10.2026: final default verify exit 0, 56 unit + 141 PostgreSQL IT; contract tools 9/9, typecheck/build/lint PASS. Независимое Java/DB и contract review PASS после исправлений: [отчёт](../../implementation/CF-02-report.md), [ревью](../../implementation/CF-02-review.md). Будущие endpoints/UI этим не принимаются.
 
 ### CF-03 — Сессии, профиль, административные пользователи и категории
+
+**Приёмка11.10: done.** Фактический результат и проверки — в [TASKS.md](../../../TASKS.md) и отчёте CF-03; детальные шаги ниже сохранены как план, а не отдельный дублирующий трекер.
 
 **Files:** `src/main/java/com/campusflow/account/SessionService.java`, `src/main/java/com/campusflow/account/SessionGuard.java`, `src/main/java/com/campusflow/account/AccountResource.java`, `src/main/java/com/campusflow/account/UserAdministrationService.java`, `src/main/java/com/campusflow/account/CategoryResource.java`, DTO в том же пакете; `src/test/java/com/campusflow/account/SessionIT.java`, `src/test/java/com/campusflow/account/AccountAdministrationIT.java`.
 **Interfaces:** `SessionService.login(String email, String password): LoginResult(token, expiresAt)`; `logout(Actor): void`; `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/account`; `/api/admin/users`, `/api/categories` CRUD. Register/ProfileRequest принимают только имя/фамилию/email/locale и у регистрации пароль.

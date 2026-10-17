@@ -1,0 +1,13 @@
+# CF-05 — приёмка координатора
+
+12.10.2026, Asia/Almaty; `/root`, рабочая копия `/home/museki/Документы/CampusFlow`, ветка `campusflow/implementation`.
+
+**CF-05 принята.** Проекты, явный ProjectMember, первичное рассмотрение и связанная read-часть выполнены в согласованных границах. Основание: [отчёт автора](CF-05-report.md), [независимое итоговое review PASS](CF-05-review-v2.md), сохранённые проверки конечного кода и новый реальный прогон API после collection-only исправления.
+
+Координатор12.10 независимо сверил18/18 файлов [manifest v3](../../target/cf05/v3/source-manifest.json), SHA `1223413631548650706065ca7ea5cac16bf7c419be60ef91207d4b27fe2d1718`. Все17 Java/test файлов совпадают с v2; полный jar SHA `7ddc48899ba8557a80271dba4b99f4e24581910862697ac2e1184640cf377535` неизменен. Единственная v3 source-дельта — тип expectedVersion в сохранённом запросе29. Общий default verify v2:56 unit+167 PostgreSQL IT, errors/failures/skips0; это сохранённый успешный запуск данного неизменного кода, не новая сборка12.10. Typecheck/api:check/tools также сохранённые, см. отчёт автора. Новый независимый reviewer подтвердил закрытие R1/R2 и четыре группы настоящих PostgreSQL races, блокирующих замечаний не нашёл.
+
+Свежий [live12.10](../../target/cf05/logs/saved-collection-v3-live.log) на новом временном PostgreSQL/backend без mocks:31/31 сохранённых запросов,35 встроенных assertions,20 реальных project JSON instances сверены с canonical схемами через Ajv, exit0. [Summary](../../target/cf16-admin-live/run-20261012/collection-summary.json) прочитан координатором:20×200,6×201,2×404,2×409,1×204. Включены исправленный ordinary PUT, DELETE и последующий GET404. Использован сохранённый custom runner, не Newman/Postman CLI. После API владелец повторно сверил Java17/17, UI13/13 и jar/collection — drift0.
+
+Временный стенд остаётся у `/root/live_integration` для отдельной ADMIN UI проверки; очистка требуется при завершении этой работы и ещё не объявляется выполненной. Постоянная demo-БД не использована. ADMIN UI не входит в приёмку CF-05. CF-06–13, финальная сдача/оценка и delivery остаются отдельными задачами. Новые изменения следующих задач не покрываются данным PASS автоматически.
+
+Дополнение12.10: ADMIN targeted retest на новом field400 jar8945… прошёл, временный стенд очищен. Root независимо подтвердил отсутствие процессов/портов/container/volume/env: [cleanup verification](../../target/cf16-admin-live/run-20261012/coordinator-cleanup-verification.json). Первичная CF-05 API приёмка относится к прежнему jar7ddc…; новый shared advice проверен отдельно [field400 review](CF-16-field400-review.md) и общим verify56+169.
