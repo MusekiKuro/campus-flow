@@ -4,7 +4,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { Storage } from 'react-jhipster';
 import authentication, { initialState, login, logout } from 'app/shared/reducers/authentication';
 import locale from 'app/shared/reducers/locale';
@@ -48,6 +48,11 @@ const deferred = <T,>() => {
   return { promise, resolve, reject };
 };
 
+const RouterLocation = () => {
+  const location = useLocation();
+  return <output data-testid="router-location">{`${location.pathname}${location.search}${location.hash}`}</output>;
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
   Storage.session.remove(AUTHENTICATION_TOKEN_KEY);
@@ -64,6 +69,39 @@ describe('CampusFlow shell', () => {
     expect(navigationFor('ADMIN').map(item => item.to)).toContain('/admin/projects');
     expect(navigationFor('ADMIN').map(item => item.to)).toContain('/admin/teams');
     expect(navigationFor('STUDENT').map(item => item.to)).not.toContain('/admin/users');
+  });
+
+  it.each([
+    ['/login?return=%2Fprojects&locale=ru', '/login?return=%2Fprojects&locale=ru#cf-main'],
+    ['/account/register?invite=CF-42&locale=kk', '/account/register?invite=CF-42&locale=kk#cf-main'],
+  ])('keeps the %s route and query when the skip link focuses main', (initialEntry, expectedTarget) => {
+    const base = document.createElement('base');
+    base.href = '/';
+    document.head.append(base);
+
+    try {
+      render(
+        <Provider store={store()}>
+          <MemoryRouter initialEntries={[initialEntry]}>
+            <RouterLocation />
+            <AppShell>
+              <h1>Content</h1>
+            </AppShell>
+          </MemoryRouter>
+        </Provider>,
+      );
+
+      const skipLink = screen.getByRole('link', { name: 'Негізгі мазмұнға өту' });
+      expect(skipLink.getAttribute('href')).toBe(expectedTarget);
+      expect(skipLink.href).toBe(new URL(expectedTarget, document.baseURI).href);
+
+      fireEvent.click(skipLink);
+
+      expect(screen.getByRole('main')).toBe(document.activeElement);
+      expect(screen.getByTestId('router-location').textContent).toBe(expectedTarget);
+    } finally {
+      base.remove();
+    }
   });
 
   it('opens mobile navigation, focuses it, and returns focus on Escape', () => {

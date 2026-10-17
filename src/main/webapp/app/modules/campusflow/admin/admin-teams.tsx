@@ -9,6 +9,7 @@ import { formatDate, message, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { replaceName, useAdminSession } from './admin-state';
 import { adminApi } from './admin-api';
+import { useModalFocus } from '../shared/use-modal-focus';
 import './admin.scss';
 
 type TeamDetail = {
@@ -73,8 +74,9 @@ const projectStatusLabel = (locale: Locale, project: ProjectSummaryDTO): string 
 
 // eslint-disable-next-line complexity
 export const AdminTeams = () => {
-  const accountId = useAppSelector(state => state.authentication.account.id);
-  const role = useAppSelector(state => state.authentication.account.role);
+  const account = useAppSelector(state => state.authentication.account);
+  const accountId = account.id;
+  const role = account.role;
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   const session = useAdminSession(accountId);
   const identity = getAuthSessionIdentity();
@@ -92,6 +94,7 @@ export const AdminTeams = () => {
   const [writeBusy, setWriteBusy] = useState(false);
   const [readbackRequired, setReadbackRequired] = useState(false);
   const [notice, setNotice] = useState<MessageKey>();
+  const closeDialogFocus = useModalFocus(confirming, () => setConfirming(false), writeBusy);
   const listGenerationRef = useRef(0);
   const detailGenerationRef = useRef(0);
   const writeGenerationRef = useRef(0);
@@ -297,7 +300,6 @@ export const AdminTeams = () => {
     if (!canClose || !visibleSelectedTeam || busyRef.current) return;
     busyRef.current = true;
     setWriteBusy(true);
-    setConfirming(false);
     setNotice(undefined);
     const generation = ++writeGenerationRef.current;
     const owner = session.owner();
@@ -401,7 +403,7 @@ export const AdminTeams = () => {
               )}
             </div>
             {!closed && canClose && (
-              <button className="cf-primary" type="button" onClick={beginClose}>
+              <button ref={closeDialogFocus.triggerRef} className="cf-primary" type="button" onClick={beginClose}>
                 {message(locale, 'adminTeamClose')}
               </button>
             )}
@@ -479,13 +481,21 @@ export const AdminTeams = () => {
             </div>
           )}
 
-          {confirming && canClose && (
+          {confirming && visibleSelectedTeam && !closed && (
             <div className="cf-admin-confirm-backdrop">
-              <section className="cf-admin-confirm" role="dialog" aria-modal="true" aria-labelledby="admin-team-confirm-heading">
+              <section
+                ref={closeDialogFocus.dialogRef}
+                className="cf-admin-confirm"
+                role="dialog"
+                aria-modal="true"
+                aria-busy={writeBusy}
+                aria-labelledby="admin-team-confirm-heading"
+                tabIndex={-1}
+              >
                 <h3 id="admin-team-confirm-heading">{message(locale, 'adminTeamConfirmTitle')}</h3>
                 <p>{message(locale, 'adminTeamConfirmText')}</p>
                 <div className="cf-admin-buttons">
-                  <button type="button" onClick={() => setConfirming(false)}>
+                  <button type="button" onClick={() => setConfirming(false)} disabled={writeBusy} data-modal-initial-focus>
                     {message(locale, 'cancel')}
                   </button>
                   <button className="cf-primary" type="button" onClick={() => void confirmClose()} disabled={writeBusy}>

@@ -12,6 +12,7 @@ import { formatDate, formatLocalDate } from '../shared/locale';
 import { taskFieldErrors, taskFormFrom, validateTaskForm, TaskFormFields, type TaskFormErrors, type TaskFormValues } from './task-form';
 import { AttachmentPanel } from '../attachments';
 import { TaskDiscussion } from '../discussion';
+import { useModalFocus } from '../shared/use-modal-focus';
 
 type UncertainWrite = {
   kind: 'update' | 'action' | 'delete';
@@ -89,6 +90,7 @@ export const TaskDetail = ({
   const visibleTask = loadedKey === detailKey && readState === 'ready' ? task : undefined;
   const currentValues = storedOwner === accountId ? values : taskFormFrom(initialTask);
   const currentReason = storedOwner === accountId ? reason : '';
+  const deleteDialogFocus = useModalFocus(Boolean(deleteConfirm && visibleTask), () => setDeleteConfirm(false), writeState === 'loading');
 
   const rememberUncertain = (operation?: UncertainWrite) => {
     setUncertain(operation);
@@ -141,6 +143,7 @@ export const TaskDetail = ({
   }, [detailKey, initialTask.id, project.id]);
 
   useEffect(() => {
+    setDeleteConfirm(false);
     void load();
     return () => abortRef.current?.abort();
   }, [load]);
@@ -446,13 +449,13 @@ export const TaskDetail = ({
   const deleteTask = async () => {
     if (!visibleTask || !canDeleteTask(project, visibleTask, canWrite, isLeader, accountId) || busyRef.current || uncertain) return;
     busyRef.current = true;
-    setDeleteConfirm(false);
     setWriteState('loading');
     setWriteNotice(undefined);
     const current = sessionRef.current.current();
     try {
       await taskApi.remove(visibleTask.id, visibleTask.version);
       if (!current()) return;
+      setDeleteConfirm(false);
       setWriteState('ready');
       setWriteNotice('taskDeleted');
       onChanged();
@@ -460,6 +463,7 @@ export const TaskDetail = ({
     } catch (error) {
       if (!current()) return;
       const next = requestState(error, true);
+      setDeleteConfirm(false);
       applyWriteFailure(next);
       if (next === 'conflict') {
         const latest = await load();
@@ -600,6 +604,7 @@ export const TaskDetail = ({
                   ))}
                 {canDeleteTask(project, visibleTask, canWrite, isLeader, accountId) && (
                   <button
+                    ref={deleteDialogFocus.triggerRef}
                     type="button"
                     className="cf-task-danger"
                     disabled={Boolean(uncertain) || writeState === 'loading'}
@@ -739,11 +744,14 @@ export const TaskDetail = ({
       {deleteConfirm && visibleTask && (
         <div className="cf-task-confirm-backdrop">
           <section
+            ref={deleteDialogFocus.dialogRef}
             className="cf-task-confirm"
             role="alertdialog"
             aria-modal="true"
+            aria-busy={writeState === 'loading'}
             aria-labelledby="cf-task-delete-heading"
             aria-describedby="cf-task-delete-description"
+            tabIndex={-1}
           >
             <h3 id="cf-task-delete-heading">{taskText(locale, 'confirmDelete')}</h3>
             <p id="cf-task-delete-description">{taskText(locale, 'confirmDeleteDescription', { title: visibleTask.title })}</p>
@@ -755,6 +763,7 @@ export const TaskDetail = ({
                 type="button"
                 className="cf-task-secondary"
                 disabled={writeState === 'loading'}
+                data-modal-initial-focus
                 onClick={() => setDeleteConfirm(false)}
               >
                 {taskText(locale, 'cancel')}

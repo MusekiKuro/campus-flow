@@ -215,6 +215,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
     const revoked = await dispatch(logout());
     navigate('/login', { replace: true, state: { logout: revoked ? 'loggedOut' : 'logoutUnknown' } });
   };
+  const skipToMain = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    navigate({ pathname: location.pathname, search: location.search, hash: '#cf-main' }, { replace: true });
+    document.getElementById('cf-main')?.focus();
+  };
   const nav = (
     <>
       {navItems.map(item => (
@@ -236,7 +241,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   );
   return (
     <div className="cf-app">
-      <a className="cf-skip" href="#cf-main">
+      <a className="cf-skip" href={`${location.pathname}${location.search}#cf-main`} onClick={skipToMain}>
         {message(locale, 'skip')}
       </a>
       {isAuthenticated && (
