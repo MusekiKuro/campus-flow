@@ -36,6 +36,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
         "com.campusflow.attachment",
         "com.campusflow.notification",
         "com.campusflow.dashboard",
+        "com.campusflow.assistant",
     }
 )
 @Order(Ordered.HIGHEST_PRECEDENCE)

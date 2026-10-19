@@ -2,6 +2,17 @@
 
 **17.10: локальное MVP CF-01…17 и редизайн RD1 завершены. Итог RD1: 547 UI tests/59 files, 278 browser cases, actual200%, E2E5/5 на новом Docker-образе и независимое review PASS. Локальный показ http://127.0.0.1:42583; данные сохранены. Разрешённая очередь исчерпана; CF18 blocked, PWA metadata proposed.**
 
+## AI1 — чат-помощник, 19.10.2026
+
+Пользователь выбрал чат по проекту и Inception AI; все агенты gpt-6-luna/high. [Spec](docs/planning/AI_ASSISTANT_V1.md), [plan](docs/superpowers/plans/2026-10-18-campusflow-ai-assistant.md). Root — общий координатор. Предыдущая очередь MVP/RD1 завершена; новый scope ниже.
+
+| ID | Приоритет | Цель / готовность | Зависимости | Статус | Владелец / результат |
+| --- | --- | --- | --- | --- | --- |
+| AI1-C | P1 | Canonical schemas/status/chat, generated TS и проверки | AI1 spec | done | /root; api:generate/check/tools PASS, independent contract review PASS; live snapshot в AI1-Q |
+| AI1-B | P1 | Scoped read-only Java chat, Inception adapter, bounds/access/tests | AI1 spec/contract | done | /root/ai1_backend + ai1_backend_resume; 19unit/MVC+1IT, 429 regression focused20/gateway6, Checkstyle и independent review PASS; [отчёт](docs/implementation/AI_ASSISTANT_V1_REPORT.md) |
+| AI1-U | P1 | Восьмая вкладка чата, V1/kk-ru-en/session/keyboard, tests | AI1 spec/contract | done | /root/ai1_ui + ai1_browser_resume; final57/typecheck/lint PASS, session и duplicate-placeholder regression; [report](target/ai-assistant/2026-10-18/AI1-U/report.md); browser/live в AI1-Q |
+| AI1-Q | P1 | Independent review, final gates, real API/browser, safe local delivery | AI1-C/B/U | blocked | /root; [отчёт](docs/implementation/AI_ASSISTANT_V1_REPORT.md): candidate03 image ddac931c321b, E2E5/5, final cached layout PASS, source review PASS; live RU/EN429 «free tier at capacity», EN не подтверждён; main RD1, QA сохранён |
+
 ## RD1 — редизайн V1, 17.10.2026
 
 Завершённое поручение: [спецификация](docs/planning/REDESIGN_V1.md), [план](docs/superpowers/plans/2026-10-17-campusflow-redesign-v1.md). Все исполнители и reviewer **gpt-6-sol/high**, fork_turns=none. Root владеет общими документами/Git/runtime. Прежняя отсрочка review до MVP к RD1 не применяется.

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useAppSelector } from 'app/config/store';
+import { getAuthSessionIdentity } from 'app/shared/reducers/auth-session';
 import type { Locale, ProjectDTO, ProjectMemberDTO, ProjectStatus, ProjectSummaryDTO, TeamMemberDTO } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { formatLocalDate, message, type MessageKey } from '../shared/locale';
@@ -13,13 +14,14 @@ import { EvaluationTab } from '../evaluation/evaluation-tab';
 import { InitialReviewActions } from '../mentor';
 import { AttachmentPanel } from '../attachments';
 import { DiscussionTab } from '../discussion';
+import { AssistantTab } from '../assistant/assistant-tab';
 import { projectApi } from './project-api';
 import { ProjectLifecycle } from './project-lifecycle';
 import { effectiveProjectMembers, ProjectMembers } from './project-members';
 import { ProjectOverview } from './project-overview';
 import './projects.scss';
 
-const tabs = ['overview', 'tasks', 'milestones', 'members', 'files', 'discussion', 'evaluation'] as const;
+const tabs = ['overview', 'tasks', 'milestones', 'members', 'files', 'discussion', 'evaluation', 'assistant'] as const;
 type ProjectTab = (typeof tabs)[number];
 const editableStatuses: ProjectStatus[] = ['DRAFT', 'APPROVED', 'IN_PROGRESS'];
 const tabLabel = (tab: ProjectTab, locale: Locale) => message(locale, `project${tab[0].toUpperCase()}${tab.slice(1)}Tab` as MessageKey);
@@ -54,8 +56,10 @@ export const ProjectWorkspace = () => {
   const { id: rawId, tab: rawTab } = useParams();
   const id = Number(rawId);
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
-  const accountId = useAppSelector(state => state.authentication.account.id);
-  const role = useAppSelector(state => state.authentication.account.role);
+  const authentication = useAppSelector(state => state.authentication);
+  const accountId = authentication.account.id;
+  const role = authentication.account.role;
+  const authSessionIdentity = getAuthSessionIdentity();
   const session = useTeamSession(accountId, id);
   const location = useLocation();
   const navigate = useNavigate();
@@ -288,6 +292,12 @@ export const ProjectWorkspace = () => {
       {visibleState === 'ready' && project && currentTab === 'discussion' && (
         <DiscussionTab project={project} onChanged={() => void load()} />
       )}
+      {visibleState === 'ready' && project && currentTab === 'assistant' && (
+        <AssistantTab
+          key={`${accountId}:${project.id}:${authSessionIdentity.epoch}:${authSessionIdentity.token || ''}`}
+          project={project}
+        />
+      )}
       {visibleState === 'ready' &&
         project &&
         currentTab !== 'overview' &&
@@ -296,7 +306,8 @@ export const ProjectWorkspace = () => {
         currentTab !== 'milestones' &&
         currentTab !== 'files' &&
         currentTab !== 'discussion' &&
-        currentTab !== 'evaluation' && (
+        currentTab !== 'evaluation' &&
+        currentTab !== 'assistant' && (
           <section className="cf-project-unavailable">
             <h2>{tabLabel(currentTab, locale)}</h2>
             <p>{tabUnavailableMessage(currentTab, locale)}</p>

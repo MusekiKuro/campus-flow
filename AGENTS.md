@@ -1,6 +1,6 @@
 # CampusFlow — вход для новой сессии
 
-Рабочая папка: `/home/museki/Документы/CampusFlow`. Состояние обновлено: 17.10.2026, Asia/Almaty.
+Рабочая папка: `/home/museki/Документы/CampusFlow`. Состояние обновлено: 19.10.2026, Asia/Almaty.
 
 ## Сначала прочитать
 
@@ -11,6 +11,8 @@
 5. Отчёты и review текущей задачи по ссылкам из состояния. Историческая концепция и старые review не заменяют актуальные принятые решения.
 
 ## Границы работы
+
+- AI1, 19.10: исходники чат-помощника Inception Mercury2.5 реализованы; финальная live-приёмка заблокирована HTTP429 «free tier is at capacity». Все субагенты этого поручения **gpt-6-luna/high**. Ветка `codex/campusflow-ai-assistant`, baseline86e29d4; [отчёт](docs/implementation/AI_ASSISTANT_V1_REPORT.md), spec `docs/planning/AI_ASSISTANT_V1.md`, plan `docs/superpowers/plans/2026-10-18-campusflow-ai-assistant.md`. Root owns common docs/Git/API contract/runtime. Ключ только server-side, не выводить и не включать в Git/image/UI. Основной runtime остаётся RD1; изолированный AI1 QA сохранён. Oracle Frankfurt пока аккаунт без VM/SSH. Точный следующий шаг и результаты candidate03 — PROJECT_STATE/TASKS; final E2E5/5 и свежие PNG проверены, но cached replay не подтверждает доступность Inception.
 
 - Поручение17.10 RD1 завершено: первый выбранный дизайн + сворачивание меню, 547 UI tests, 278 browser cases, actual200%, final Docker E2E5/5 и независимое source review PASS. Локальный адрес `http://127.0.0.1:42583`, текущий app image `a3d5c8bc353f`; данные сохранены. Пользователь выбрал **gpt-6-sol/high для всех субагентов этого поручения**, включая review/fixes. Ветка `codex/campusflow-redesign-v1`; [отчёт](docs/implementation/REDESIGN_V1_REPORT.md), [спецификация](docs/planning/REDESIGN_V1.md), [план](docs/superpowers/plans/2026-10-17-campusflow-redesign-v1.md). Новых ready-задач нет; владельцы и точный следующий шаг — TASKS.md/PROJECT_STATE.md. Прежние Luna/xhigh и defer-review ниже относятся только к завершённому MVP.
 

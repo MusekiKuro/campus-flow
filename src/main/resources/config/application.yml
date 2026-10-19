@@ -238,3 +238,9 @@ campusflow:
       # Email delivery remains queued until the local fake fixture is explicitly enabled.
       enabled: false
       gateway-uri: http://127.0.0.1:8787
+  assistant:
+    enabled: false
+    api-key: ${INCEPTION_API_KEY:}
+    model: mercury-2.5
+    endpoint: https://api.inceptionlabs.ai/v1/chat/completions
+    allow-loopback-http: false

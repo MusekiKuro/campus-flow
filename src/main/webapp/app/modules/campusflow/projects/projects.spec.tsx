@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { Storage } from 'react-jhipster';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import type {
   AccountDTO,
@@ -18,7 +19,9 @@ import type {
   TeamDTO,
   TeamMemberDTO,
 } from 'app/shared/api/campusflow';
-import authentication, { initialState } from 'app/shared/reducers/authentication';
+import authentication, { accountUpdated, getAuthSessionEpoch, initialState } from 'app/shared/reducers/authentication';
+import { advanceAuthSessionEpoch } from 'app/shared/reducers/auth-session';
+import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
 import locale from 'app/shared/reducers/locale';
 import { updateLocale } from 'app/shared/reducers/locale';
 import { draftState } from '../shared/draft-state';
@@ -31,6 +34,7 @@ import { ProjectWorkspace } from './project-workspace';
 import { attachmentApi } from '../attachments/attachment-api';
 import { discussionApi } from '../discussion/discussion-api';
 import { milestoneApi } from '../milestones/milestone-api';
+import { assistantApi } from '../assistant/assistant-api';
 
 const account: AccountDTO = {
   id: 11,
@@ -156,6 +160,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   draftState.clear();
+  Storage.session.remove(AUTHENTICATION_TOKEN_KEY);
+  advanceAuthSessionEpoch();
 });
 
 describe('student project pages', () => {
@@ -704,13 +710,74 @@ describe('student project pages', () => {
     expect(screen.getByRole('link', { name: 'Review projects' })).toBeTruthy();
   });
 
-  it('opens seven direct workspace tabs and identifies unavailable sections honestly', async () => {
+  it('opens all eight direct workspace tabs and identifies unavailable sections honestly', async () => {
     setup('/projects/7/files');
     expect(await screen.findByRole('heading', { name: 'Real project' })).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Project sections' })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /Overview|Tasks|Milestones|Members|Files|Discussion|Evaluation/ })).toHaveLength(7);
+    expect(
+      screen.getAllByRole('link', { name: /Overview|Tasks|Milestones|Members|Files|Discussion|Evaluation|AI assistant/ }),
+    ).toHaveLength(8);
     expect(await screen.findByRole('heading', { name: 'Attachments' })).toBeTruthy();
     expect(await screen.findByText('No project files are attached.')).toBeTruthy();
+  });
+
+  it('renders one assistant heading without the unavailable-section placeholder', async () => {
+    vi.spyOn(assistantApi, 'status').mockResolvedValue({ enabled: true, provider: 'inception', model: 'mercury-2.5' });
+    setup('/projects/7/assistant');
+
+    expect(await screen.findAllByRole('heading', { name: 'AI assistant', exact: true })).toHaveLength(1);
+    expect(document.querySelector('.cf-project-unavailable')).toBeNull();
+  });
+
+  it('clears assistant history and draft and reloads status when the same account gets a new session', async () => {
+    Storage.session.set(AUTHENTICATION_TOKEN_KEY, 'session-a');
+    const status = vi.spyOn(assistantApi, 'status').mockResolvedValue({ enabled: true, provider: 'inception', model: 'mercury-2.5' });
+    let finishFollowup: ((value: Awaited<ReturnType<typeof assistantApi.chat>>) => void) | undefined;
+    const chat = vi
+      .spyOn(assistantApi, 'chat')
+      .mockResolvedValueOnce({
+        answer: 'Earlier session answer',
+        sources: [],
+        contextLimited: false,
+        asOf: '2026-10-18T10:00:00Z',
+        model: 'mercury-2.5',
+      })
+      .mockReturnValueOnce(
+        new Promise(resolve => {
+          finishFollowup = resolve;
+        }),
+      );
+    const { store } = setup('/projects/7/assistant');
+    const input = await screen.findByLabelText('Your question');
+    fireEvent.change(input, { target: { value: 'First question' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Earlier session answer')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Pending follow-up' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(chat).toHaveBeenCalledTimes(2);
+
+    advanceAuthSessionEpoch();
+    Storage.session.set(AUTHENTICATION_TOKEN_KEY, 'session-b');
+    act(() => store.dispatch(accountUpdated({ account: { ...account }, sessionEpoch: getAuthSessionEpoch() })));
+
+    await waitFor(() => expect(status).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Earlier session answer')).toBeNull();
+    expect(screen.queryByText('Pending follow-up')).toBeNull();
+    expect((screen.getByLabelText('Your question') as HTMLTextAreaElement).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await act(async () => {
+      finishFollowup?.({
+        answer: 'Late old session answer',
+        sources: [],
+        contextLimited: false,
+        asOf: '2026-10-18T10:01:00Z',
+        model: 'mercury-2.5',
+      });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.queryByText('Late old session answer')).toBeNull());
   });
 
   it('renders workspace LocalDate values as numeric kk dates in the supported browser fallback', async () => {

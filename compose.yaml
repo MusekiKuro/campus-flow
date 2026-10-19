@@ -5,7 +5,7 @@ services:
       target: app
     environment:
       SPRING_PROFILES_ACTIVE: prod,api-docs,secret-samples
-      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_DOCKER_COMPOSE_ENABLED: 'false'
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-campusflow}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-campusflow}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the environment}
@@ -13,11 +13,14 @@ services:
       SPRING_LIQUIBASE_USER: ${POSTGRES_USER:-campusflow}
       SPRING_LIQUIBASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the environment}
       CAMPUSFLOW_ATTACHMENTS_DIR: /var/lib/campusflow/attachments
-      CAMPUSFLOW_NOTIFICATIONS_EMAIL_ENABLED: "true"
+      CAMPUSFLOW_NOTIFICATIONS_EMAIL_ENABLED: 'true'
       CAMPUSFLOW_NOTIFICATIONS_EMAIL_GATEWAY_URI: http://127.0.0.1:8787
+      CAMPUSFLOW_ASSISTANT_ENABLED: ${CAMPUSFLOW_ASSISTANT_ENABLED:-false}
+      CAMPUSFLOW_ASSISTANT_MODEL: ${CAMPUSFLOW_ASSISTANT_MODEL:-mercury-2.5}
+      INCEPTION_API_KEY: ${INCEPTION_API_KEY:-}
       _JAVA_OPTIONS: -Xms256m -Xmx512m
     ports:
-      - "127.0.0.1:${CAMPUSFLOW_HTTP_PORT:-8080}:8080"
+      - '127.0.0.1:${CAMPUSFLOW_HTTP_PORT:-8080}:8080'
     volumes:
       - attachments:/var/lib/campusflow/attachments
     depends_on:
@@ -57,7 +60,7 @@ services:
       context: .
       target: gateway
     environment:
-      MAIL_FIXTURE_PORT: "8787"
+      MAIL_FIXTURE_PORT: '8787'
     network_mode: service:app
     depends_on:
       app:
@@ -85,7 +88,7 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
     ports:
-      - "127.0.0.1:${CAMPUSFLOW_MAILPIT_PORT:-8025}:8025"
+      - '127.0.0.1:${CAMPUSFLOW_MAILPIT_PORT:-8025}:8025'
     volumes:
       - mailpit-data:/data
     healthcheck:
@@ -105,12 +108,12 @@ services:
       MAILPIT_SEND_URL: http://mailpit:8025/api/v1/send
       MAIL_PREVIEW_FROM: ${MAIL_PREVIEW_FROM:-campusflow@example.invalid}
       MAIL_PREVIEW_LEDGER_PATH: /var/lib/mailpit-preview/sent.json
-      MAIL_PREVIEW_HEALTH_PORT: "8788"
-      MAIL_PREVIEW_POLL_INTERVAL_MS: "2000"
-      MAIL_PREVIEW_REQUEST_TIMEOUT_MS: "2000"
-      MAIL_PREVIEW_RETRY_ATTEMPTS: "3"
-      MAIL_PREVIEW_RETRY_BASE_DELAY_MS: "250"
-      MAIL_PREVIEW_RETRY_MAX_DELAY_MS: "1000"
+      MAIL_PREVIEW_HEALTH_PORT: '8788'
+      MAIL_PREVIEW_POLL_INTERVAL_MS: '2000'
+      MAIL_PREVIEW_REQUEST_TIMEOUT_MS: '2000'
+      MAIL_PREVIEW_RETRY_ATTEMPTS: '3'
+      MAIL_PREVIEW_RETRY_BASE_DELAY_MS: '250'
+      MAIL_PREVIEW_RETRY_MAX_DELAY_MS: '1000'
     network_mode: service:app
     depends_on:
       app:

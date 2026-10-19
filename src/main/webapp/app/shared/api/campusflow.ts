@@ -734,6 +734,47 @@ export type PageNotificationDTO = {
   totalPages: number;
 };
 
+export type AssistantStatusDTO = {
+  enabled: boolean;
+  provider: string;
+  model: string;
+};
+
+export type AssistantMessageDTO = {
+  role: 'user' | 'assistant';
+  content: string;
+};
+
+export type AssistantChatRequest = {
+  /**
+   * Nonblank after trimming.
+   */
+  question: string;
+  locale: Locale;
+  /**
+   * Completed messages only; total content length must not exceed 12000 characters.
+   */
+  history?: AssistantMessageDTO[];
+};
+
+export type AssistantSourceDTO = {
+  id: string;
+  type: 'PROJECT' | 'TASK' | 'MILESTONE';
+  title: string;
+  /**
+   * Server-built relative link to a resource in the current project.
+   */
+  url: string;
+};
+
+export type AssistantChatResponse = {
+  answer: string;
+  sources: AssistantSourceDTO[];
+  contextLimited: boolean;
+  asOf: Instant;
+  model: string;
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -1845,6 +1886,80 @@ export type GetProjectSummaryResponses = {
 };
 
 export type GetProjectSummaryResponse = GetProjectSummaryResponses[keyof GetProjectSummaryResponses];
+
+export type GetAssistantStatusData = {
+  body?: never;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/assistant/status';
+};
+
+export type GetAssistantStatusErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetAssistantStatusError = GetAssistantStatusErrors[keyof GetAssistantStatusErrors];
+
+export type GetAssistantStatusResponses = {
+  /**
+   * Assistant configuration availability for the current project
+   */
+  200: AssistantStatusDTO;
+};
+
+export type GetAssistantStatusResponse = GetAssistantStatusResponses[keyof GetAssistantStatusResponses];
+
+export type ChatWithProjectAssistantData = {
+  body: AssistantChatRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/assistant/chat';
+};
+
+export type ChatWithProjectAssistantErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  400: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  429: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  502: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  503: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  504: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ChatWithProjectAssistantError = ChatWithProjectAssistantErrors[keyof ChatWithProjectAssistantErrors];
+
+export type ChatWithProjectAssistantResponses = {
+  /**
+   * Plain-text answer with validated project-scoped source links
+   */
+  200: AssistantChatResponse;
+};
+
+export type ChatWithProjectAssistantResponse = ChatWithProjectAssistantResponses[keyof ChatWithProjectAssistantResponses];
 
 export type SubmitProjectIdeaData = {
   body: ProjectActionRequest;

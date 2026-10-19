@@ -34,6 +34,7 @@ tags:
   - name: Attachments
   - name: Notifications
   - name: Dashboard
+  - name: Assistant
 
 components:
   securitySchemes:
@@ -1642,6 +1643,83 @@ components:
           type: integer
           minimum: 0
 
+    AssistantStatusDTO:
+      type: object
+      additionalProperties: false
+      required: [enabled, provider, model]
+      properties:
+        enabled:
+          type: boolean
+        provider:
+          type: string
+        model:
+          type: string
+    AssistantMessageDTO:
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 6000
+    AssistantChatRequest:
+      type: object
+      additionalProperties: false
+      required: [question, locale]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Nonblank after trimming.
+        locale:
+          $ref: '#/components/schemas/Locale'
+        history:
+          type: array
+          maxItems: 6
+          description: Completed messages only; total content length must not exceed 12000 characters.
+          items:
+            $ref: '#/components/schemas/AssistantMessageDTO'
+    AssistantSourceDTO:
+      type: object
+      additionalProperties: false
+      required: [id, type, title, url]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [PROJECT, TASK, MILESTONE]
+        title:
+          type: string
+        url:
+          type: string
+          description: Server-built relative link to a resource in the current project.
+    AssistantChatResponse:
+      type: object
+      additionalProperties: false
+      required: [answer, sources, contextLimited, asOf, model]
+      properties:
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 6000
+        sources:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/AssistantSourceDTO'
+        contextLimited:
+          type: boolean
+        asOf:
+          $ref: '#/components/schemas/Instant'
+        model:
+          type: string
+
 paths:
   /api/auth/register:
     post:
@@ -2249,7 +2327,55 @@ paths:
         Hidden or deleted projects return 404. Progress uses only non-deleted tasks; zero tasks yields 0 percent.
       responses:
         '200':
-          { description: Scoped project summary, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectSummaryDTO' } } } }
+          {
+            description: Scoped project summary,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectSummaryDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/assistant/status:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    get:
+      tags: [Assistant]
+      operationId: getAssistantStatus
+      description: Requires the current session and project read access; returns no credentials.
+      responses:
+        '200':
+          description: Assistant configuration availability for the current project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatusDTO'
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/assistant/chat:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Assistant]
+      operationId: chatWithProjectAssistant
+      description: >
+        Read-only assistant using a fresh bounded snapshot of this project. Requires current session and
+        project read access, rechecked after the provider response. History is not persisted.
+        Raw JSON is limited to 128 KiB; known oversized bodies return request.invalid (400) before authentication.
+        Both local throttling and provider HTTP 429 return assistant.rateLimited (429), without automatic retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: Plain-text answer with validated project-scoped source links
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatResponse'
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
         default: { $ref: '#/components/responses/Problem' }
   /api/projects/{projectId}/actions/submit:
     parameters:
