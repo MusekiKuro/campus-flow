@@ -243,4 +243,7 @@ campusflow:
     api-key: ${INCEPTION_API_KEY:}
     model: mercury-2.5
     endpoint: https://api.inceptionlabs.ai/v1/chat/completions
+    openrouter-api-key: ${OPENROUTER_API_KEY:}
+    openrouter-model: ${OPENROUTER_MODEL:openrouter/free}
+    openrouter-endpoint: https://openrouter.ai/api/v1/chat/completions
     allow-loopback-http: false

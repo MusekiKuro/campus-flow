@@ -33,7 +33,8 @@ const copy: Record<Locale, Copy> = {
   en: {
     title: 'AI assistant',
     intro: 'Ask about this project’s status, tasks, milestones, or deadlines.',
-    disclosure: 'Your question and project information are sent to Inception AI. Its answer may be inaccurate.',
+    disclosure:
+      'Your question and project information may be sent to Inception AI or OpenRouter and its model providers. The answer may contain errors.',
     question: 'Your question',
     send: 'Send',
     cancel: 'Cancel',
@@ -56,7 +57,8 @@ const copy: Record<Locale, Copy> = {
   ru: {
     title: 'ИИ-помощник',
     intro: 'Спросите о статусе проекта, задачах, этапах или сроках.',
-    disclosure: 'Ваш вопрос и сведения проекта будут отправлены в Inception AI. Ответ может содержать ошибки.',
+    disclosure:
+      'Ваш вопрос и сведения проекта могут передаваться Inception AI или OpenRouter и провайдерам моделей OpenRouter. Ответ может содержать ошибки.',
     question: 'Ваш вопрос',
     send: 'Отправить',
     cancel: 'Отменить',
@@ -79,7 +81,8 @@ const copy: Record<Locale, Copy> = {
   kk: {
     title: 'AI көмекші',
     intro: 'Жобаның күйі, тапсырмалары, кезеңдері немесе мерзімдері туралы сұраңыз.',
-    disclosure: 'Сұрағыңыз бен жоба мәліметтері Inception AI жүйесіне жіберіледі. Жауап қате болуы мүмкін.',
+    disclosure:
+      'Сұрағыңыз бен жоба мәліметтері Inception AI немесе OpenRouter және оның модель провайдерлеріне жіберілуі мүмкін. Жауапта қателер болуы мүмкін.',
     question: 'Сұрағыңыз',
     send: 'Жіберу',
     cancel: 'Болдырмау',

@@ -1645,6 +1645,7 @@ components:
 
     AssistantStatusDTO:
       type: object
+      description: Configuration availability, with the first configured provider/model; not a live provider health check.
       additionalProperties: false
       required: [enabled, provider, model]
       properties:
@@ -1719,6 +1720,7 @@ components:
           $ref: '#/components/schemas/Instant'
         model:
           type: string
+          description: Configured model of the provider whose validated answer was accepted; may name a router such as openrouter/free.
 
 paths:
   /api/auth/register:
@@ -2338,7 +2340,7 @@ paths:
     get:
       tags: [Assistant]
       operationId: getAssistantStatus
-      description: Requires the current session and project read access; returns no credentials.
+      description: Requires the current session and project read access; returns the first configured provider/model without credentials or a live health check.
       responses:
         '200':
           description: Assistant configuration availability for the current project
@@ -2355,9 +2357,12 @@ paths:
       operationId: chatWithProjectAssistant
       description: >
         Read-only assistant using a fresh bounded snapshot of this project. Requires current session and
-        project read access, rechecked after the provider response. History is not persisted.
+        project read access, rechecked before each provider attempt and after success. History is not persisted.
         Raw JSON is limited to 128 KiB; known oversized bodies return request.invalid (400) before authentication.
-        Both local throttling and provider HTTP 429 return assistant.rateLimited (429), without automatic retry.
+        Inception is tried first when configured; its rate limit, timeout, or invalid/error response permits one
+        configured OpenRouter fallback. No provider is retried. Local authorization, validation, and throttling failures
+        never trigger fallback. With only OpenRouter configured it is used directly. Browser retries are user-directed.
+        Final upstream HTTP 429 and local throttling return assistant.rateLimited (429).
       requestBody:
         required: true
         content:

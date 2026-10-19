@@ -73,6 +73,16 @@ describe('project assistant', () => {
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
   });
 
+  it.each([
+    ['en', /Inception AI.*OpenRouter.*model providers.*errors/i],
+    ['ru', /Inception AI.*OpenRouter.*провайдерам моделей.*ошибки/i],
+    ['kk', /Inception AI.*OpenRouter.*модель провайдерлеріне.*қателер/i],
+  ] as const)('discloses both routes and model providers before sending in %s', async (selectedLocale, disclosure) => {
+    setup(selectedLocale);
+    expect(await screen.findByText(disclosure)).toBeTruthy();
+    expect(assistantApi.chat).not.toHaveBeenCalled();
+  });
+
   it('sends a question with completed history, renders answer as text, and links only validated project sources', async () => {
     setup();
     fireEvent.change(await screen.findByLabelText('Your question'), { target: { value: 'What is the status?' } });

@@ -2,6 +2,16 @@
 
 **17.10: локальное MVP CF-01…17 и редизайн RD1 завершены. Итог RD1: 547 UI tests/59 files, 278 browser cases, actual200%, E2E5/5 на новом Docker-образе и независимое review PASS. Локальный показ http://127.0.0.1:42583; данные сохранены. Разрешённая очередь исчерпана; CF18 blocked, PWA metadata proposed.**
 
+## AI2 — резерв OpenRouter, 19.10.2026
+
+Пользователь разрешил реализацию и отдельно локальный запуск; все субагенты **gpt-6-sol/high**. [Spec](docs/planning/OPENROUTER_FALLBACK_V1.md), [plan](docs/superpowers/plans/2026-10-19-campusflow-openrouter-fallback.md), [report](docs/implementation/OPENROUTER_FALLBACK_V1_REPORT.md). Root — общий координатор.
+
+| ID    | Приоритет | Цель / готовность                                                           | Зависимости                | Статус  | Владелец / результат                                                                                                                                                                                                                                      |
+| ----- | --------- | --------------------------------------------------------------------------- | -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI2-I | P1        | Bounded fallback Inception→OpenRouter, settings/disclosure/tests            | AI2 spec                   | done    | /root/ai2_implementation;35unit/MVC+1IT/Checkstyle,78focusedUI PASS; independent source review PASS                                                                                                                                                       |
+| AI2-Q | P1        | Env/Compose/API/docs, final checks/review/build/synthetic QA и local launch | AI2-I                      | done    | /root; UI560/61, tools10, image b924444b10a5, E2E5/5,3locale fixture chats/6attempts, source/helper reviews PASS; main42583 healthy, PG/Mailpit/4volumes/rollback preserved; [proof](target/openrouter/2026-10-19/delivery/candidate-01/local-check.json) |
+| AI2-L | P1        | Подключить пользовательский OR key, bounded live3locale smoke               | AI2-Q + OPENROUTER_API_KEY | blocked | /root; .env0600 подготовлен, key пока пуст; actual main env нужно обновить/recreate после заполнения. Fixture не заменяет live; source build повторять только при дельте                                                                                  |
+
 ## AI1 — чат-помощник, 19.10.2026
 
 Пользователь выбрал чат по проекту и Inception AI; все агенты gpt-6-luna/high. [Spec](docs/planning/AI_ASSISTANT_V1.md), [plan](docs/superpowers/plans/2026-10-18-campusflow-ai-assistant.md). Root — общий координатор. Предыдущая очередь MVP/RD1 завершена; новый scope ниже.

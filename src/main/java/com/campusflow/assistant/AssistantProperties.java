@@ -9,6 +9,9 @@ public class AssistantProperties {
     private String apiKey = "";
     private String model = "mercury-2.5";
     private URI endpoint = URI.create("https://api.inceptionlabs.ai/v1/chat/completions");
+    private String openrouterApiKey = "";
+    private String openrouterModel = "openrouter/free";
+    private URI openrouterEndpoint = URI.create("https://openrouter.ai/api/v1/chat/completions");
     private boolean allowLoopbackHttp;
 
     public boolean isEnabled() { return enabled; }
@@ -19,7 +22,17 @@ public class AssistantProperties {
     public void setModel(String model) { this.model = model; }
     public URI getEndpoint() { return endpoint; }
     public void setEndpoint(URI endpoint) { this.endpoint = endpoint; }
+    public String getOpenrouterApiKey() { return openrouterApiKey; }
+    public void setOpenrouterApiKey(String openrouterApiKey) { this.openrouterApiKey = openrouterApiKey == null ? "" : openrouterApiKey; }
+    public String getOpenrouterModel() { return openrouterModel; }
+    public void setOpenrouterModel(String openrouterModel) { this.openrouterModel = openrouterModel; }
+    public URI getOpenrouterEndpoint() { return openrouterEndpoint; }
+    public void setOpenrouterEndpoint(URI openrouterEndpoint) { this.openrouterEndpoint = openrouterEndpoint; }
     public boolean isAllowLoopbackHttp() { return allowLoopbackHttp; }
     public void setAllowLoopbackHttp(boolean allowLoopbackHttp) { this.allowLoopbackHttp = allowLoopbackHttp; }
-    public boolean configured() { return enabled && !apiKey.isBlank(); }
+    public boolean hasInceptionKey() { return !apiKey.isBlank(); }
+    public boolean hasOpenrouterKey() { return !openrouterApiKey.isBlank(); }
+    public boolean inceptionConfigured() { return enabled && hasInceptionKey(); }
+    public boolean openrouterConfigured() { return enabled && hasOpenrouterKey(); }
+    public boolean configured() { return inceptionConfigured() || openrouterConfigured(); }
 }

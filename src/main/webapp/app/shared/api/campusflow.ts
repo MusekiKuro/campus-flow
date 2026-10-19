@@ -734,6 +734,9 @@ export type PageNotificationDTO = {
   totalPages: number;
 };
 
+/**
+ * Configuration availability, with the first configured provider/model; not a live provider health check.
+ */
 export type AssistantStatusDTO = {
   enabled: boolean;
   provider: string;
@@ -772,6 +775,9 @@ export type AssistantChatResponse = {
   sources: AssistantSourceDTO[];
   contextLimited: boolean;
   asOf: Instant;
+  /**
+   * Configured model of the provider whose validated answer was accepted; may name a router such as openrouter/free.
+   */
   model: string;
 };
 
