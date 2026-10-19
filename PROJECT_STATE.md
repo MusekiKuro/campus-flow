@@ -2,7 +2,13 @@
 
 Обновлено 19.10.2026, Asia/Almaty. Рабочая копия `/home/museki/Документы/CampusFlow`, ветка `codex/campusflow-oracle-deployment`, remote отсутствует. До RD1 проверенная версия исходников — `b0b31746ea6056e94806cc87282d5c7aadb74af7`: 27 новых непустых коммитов после `502847f`. Полное локальное MVP CF-01…17 завершено. Последний touch P2 закрыт независимым review; код и итоговая документация сохраняются в Git. Четыре посторонних файла `output/presentations/` сохранены и исключены из этой работы.
 
-## Активное поручение — CF18-VM, Oracle сервер
+## Завершённое поручение — DEMO-1, защита 20.10
+
+Пользователь попросил мок-данные к защите 20.10. Публичный CF18-VM уже работает. Через штатный API создан небольшой связный сценарий в прежде пустой прикладной БД: вымышленные студенты Алия/Данияр, наставник Айгуль, команда, проект1 `IN_PROGRESS` с тремя этапами, четырьмя задачами во всех статусах, комментариями и отзывом; проект2 `COMPLETED` с оценкой89/100. Страницы и маршрут — [отчёт DEMO-1](docs/implementation/DEFENSE_DEMO_2026-10-20.md). Повторный посев не создал дубликаты. Read-only API-проверка трёх логинов, прав, данных/оценки PASS; публичная главная просмотрена в браузере. Серверная БД до посева: users2, teams0/projects0/tasks0/milestones0; после — users5, team1/projects2/tasks5/milestones4/evaluation1. App/PG healthy, Caddy active, публичные site/readiness200 и TLS valid. Локальная demo-БД не изменялась.
+
+До посева снят `target/hosting/2026-10-19/oracle-v1/pre-demo.dump` mode0600. После посева — protected `target/hosting/2026-10-19/oracle-v1/defense-demo/post-demo.dump` mode0600, SHA-256 `18427943b4f9e3dbedd1b66ee920eced1f22f4d75bd05e3f3f967d7f58958d6c`. Последний успешно восстановлен в отдельную временную БД; её счётчики совпали, затем её удалили. Пароли/адреса демо-ролей находятся только в ignored `target/hosting/2026-10-19/oracle-v1/defense-demo/ACCESS.md` mode0600, admin email `admin@localhost` и пароль в защищённом `admin-credential.json`. Не включать их в Git/публичные материалы. **DEMO-1 done.** Точный следующий шаг для показа: открыть файл доступов и пройти маршрут из отчёта; AI-чат необязателен из-за непостоянной доступности бесплатных провайдеров. Полная CF-18 с реальным SMTP и регулярным off-host backup остаётся blocked.
+
+## Завершённое поручение — CF18-VM, Oracle сервер
 
 19.10 пользователь предоставил скриншот работающей Oracle ARM64 VM `92.5.84.114` и поручил подключить CampusFlow. Успешный SSH — `ubuntu`, отдельный pinned known_hosts, пользовательский ключ защищён mode0600; Ubuntu24.04, ARM64, 4OCPU/24GB, root FS45GB. Все субагенты этого нового поручения **gpt-6-luna/high** по явному выбору «Скорость». Root — единственный редактор Git, общих документов, secrets и VM runtime. [Spec](docs/planning/ORACLE_DEPLOYMENT_V1.md), [очередь](TASKS.md), [deployment config](deploy/oracle/README.md).
 
@@ -12,7 +18,7 @@ Initial PostgreSQL custom dump сохранён локально в защищё
 
 Изолированная QA-БД на той же ARM64 сборке: синтетический проект, Inception chat200 с источником; прямой OpenRouter chat после первого502 `assistant.providerError` при повторе200 с источником. Ключ/лимит и прямой structured upstream request отдельно ответили200, причина первого502 не установлена. QA containers/volumes/env удалены, production app/PG/Caddy здоровы. [Отчёт CF18-VM](docs/implementation/ORACLE_DEPLOYMENT_V1_REPORT.md), protected evidence `target/hosting/2026-10-19/oracle-v1/`; последнее не включать в Git. **CF18-VM завершена.** Полная CF-18 остаётся blocked: следующий шаг — определить реальный SMTP-провайдер и внешнее хранилище/регулярный off-host backup, затем дать доступы и отдельно проверить доставку и восстановление. Локальная demo-БД/Compose не изменялись.
 
-## Активное поручение — AI2, резерв OpenRouter
+## Завершённое поручение — AI2, резерв OpenRouter
 
 19.10 пользователь поручил резерв OpenRouter и отдельно «запусти локально». Все субагенты этого поручения **gpt-6-sol/high**, включая review/fixes. Root — единственный редактор общих документов/Git/API/env/Compose/runtime. Ветка `codex/campusflow-openrouter-fallback`, baseline `d029399`; чужих активных owners нет, output/.attach_pid189 сохранены. [Spec](docs/planning/OPENROUTER_FALLBACK_V1.md), [plan](docs/superpowers/plans/2026-10-19-campusflow-openrouter-fallback.md), [отчёт](docs/implementation/OPENROUTER_FALLBACK_V1_REPORT.md).
 
