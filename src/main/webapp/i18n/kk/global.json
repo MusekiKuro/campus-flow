@@ -1,0 +1,13 @@
+{
+  "global": {
+    "messages": {
+      "info": {
+        "authenticated": {
+          "prefix": "Аккаунтқа кіру үшін",
+          "link": "осы жерге өтіңіз",
+          "suffix": "."
+        }
+      }
+    }
+  }
+}

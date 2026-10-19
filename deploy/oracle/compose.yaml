@@ -1,0 +1,69 @@
+name: campusflow-oracle
+
+services:
+  app:
+    platform: linux/arm64
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: app
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-campusflow}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-campusflow}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a unique secret}
+      SPRING_LIQUIBASE_URL: jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-campusflow}
+      SPRING_LIQUIBASE_USER: ${POSTGRES_USER:-campusflow}
+      SPRING_LIQUIBASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a unique secret}
+      JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET: ${JWT_BASE64_SECRET:?Set JWT_BASE64_SECRET to a unique secret}
+      JHIPSTER_MAIL_BASE_URL: ${CAMPUSFLOW_PUBLIC_URL:?Set CAMPUSFLOW_PUBLIC_URL to the public HTTPS origin}
+      CAMPUSFLOW_ATTACHMENTS_DIR: /var/lib/campusflow/attachments
+      CAMPUSFLOW_NOTIFICATIONS_EMAIL_ENABLED: 'false'
+      CAMPUSFLOW_ASSISTANT_ENABLED: 'true'
+      CAMPUSFLOW_ASSISTANT_MODEL: ${CAMPUSFLOW_ASSISTANT_MODEL:-mercury-2.5}
+      INCEPTION_API_KEY: ${INCEPTION_API_KEY:?Set INCEPTION_API_KEY}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      _JAVA_OPTIONS: -Xms256m -Xmx512m
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - attachments:/var/lib/campusflow/attachments
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf "GET /management/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3;
+          grep -q \"status\":\"UP\" <&3'
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+    stop_grace_period: 45s
+
+  postgresql:
+    platform: linux/arm64
+    image: postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusflow}
+      POSTGRES_USER: ${POSTGRES_USER:-campusflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a unique secret}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  attachments:
+  postgres-data:

@@ -118,7 +118,8 @@ Desktop.ini
 # Directories
 ######################
 /bin/
-/deploy/
+/deploy/*
+!/deploy/oracle/
 /var/campusflow-attachments/
 
 ######################
