@@ -13,6 +13,7 @@ import type {
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { CfIcon } from '../shared/cf-icon';
 import { draftState } from '../shared/draft-state';
+import { message } from '../shared/locale';
 import { useTeamSession } from '../teams/team-session';
 import { assignmentText, projectStatusText } from './project-assignment-copy';
 import { projectAssignmentApi } from './project-assignment-api';
@@ -53,6 +54,8 @@ export const AdminProjectAssignments = () => {
   const [feedback, setFeedback] = useState<Record<number, RowFeedback>>({});
   const [versions, setVersions] = useState<Record<number, number>>({});
   const [busyProjectId, setBusyProjectId] = useState<number>();
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const busyRef = useRef(false);
   const projectAbortRef = useRef<AbortController | undefined>(undefined);
   const mentorAbortRef = useRef<AbortController | undefined>(undefined);
@@ -288,6 +291,19 @@ export const AdminProjectAssignments = () => {
     );
   };
 
+  const handleExportCsv = async () => {
+    if (exportBusy) return;
+    setExportBusy(true);
+    setExportError(false);
+    try {
+      await projectAssignmentApi.exportGradesCsv(locale, { status: statusFilter });
+    } catch {
+      setExportError(true);
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
   if (role !== 'ADMIN') {
     const denied = visibleProjectState === 'expired' ? assignmentText(locale, 'expired') : assignmentText(locale, 'denied');
     return (
@@ -322,8 +338,16 @@ export const AdminProjectAssignments = () => {
           <button type="button" aria-pressed={queue === 'assigned'} onClick={() => setQueueFilter('assigned')}>
             {assignmentText(locale, 'assigned')}
           </button>
+          <button type="button" className="cf-assignment-export-btn" disabled={exportBusy} onClick={() => void handleExportCsv()}>
+            {exportBusy ? message(locale, 'exportGradesLoading') : message(locale, 'exportGradesCsv')}
+          </button>
         </div>
       </header>
+      {exportError && (
+        <p className="cf-assignment-state" role="alert">
+          {message(locale, 'exportGradesError')}
+        </p>
+      )}
 
       <div className="cf-assignment-filters">
         <form className="cf-assignment-search" onSubmit={applySearch}>

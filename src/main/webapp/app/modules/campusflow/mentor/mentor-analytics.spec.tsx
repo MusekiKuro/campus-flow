@@ -193,4 +193,57 @@ describe('MentorAnalyticsPage and MentorTeamsPage', () => {
     renderWithRole(<MentorTeamsPage />, 'MENTOR', 'kk');
     expect(await screen.findByText('Жетекшілік ететін командалар әлі жоқ.')).toBeTruthy();
   });
+
+  it('renders FEAT-04 rubric evaluation analytics, highlights lowest criterion, filters by category, and exports CSV', async () => {
+    vi.spyOn(mentorApi, 'analyticsOverview').mockResolvedValue(overviewSample);
+    vi.spyOn(mentorApi, 'analyticsVelocity').mockResolvedValue(velocitySample);
+    vi.spyOn(mentorApi, 'categories').mockResolvedValue([{ id: 5, nameKk: 'IT', nameRu: 'ИТ', nameEn: 'Information Tech', active: true }]);
+    const evalSpy = vi
+      .spyOn(mentorApi, 'analyticsEvaluations')
+      .mockResolvedValueOnce({
+        evaluatedCount: 4,
+        averageTotalScore: 84.5,
+        medianTotalScore: 86,
+        lowestCriterion: 'TECHNICAL',
+        criteria: [
+          { criterion: 'IDEA', maxPoints: 15, avgScore: 13.5, avgPercent: 90, minScore: 12, maxScore: 15 },
+          { criterion: 'IMPLEMENTATION', maxPoints: 30, avgScore: 26.1, avgPercent: 87, minScore: 22, maxScore: 29 },
+          { criterion: 'TASK', maxPoints: 20, avgScore: 17.6, avgPercent: 88, minScore: 15, maxScore: 20 },
+          { criterion: 'TECHNICAL', maxPoints: 20, avgScore: 14.0, avgPercent: 70, minScore: 11, maxScore: 18 },
+          { criterion: 'PRESENTATION', maxPoints: 15, avgScore: 13.3, avgPercent: 88.7, minScore: 11, maxScore: 15 },
+        ],
+        scoreBuckets: [
+          { label: '0-49', minScore: 0, maxScore: 49, count: 0 },
+          { label: '50-69', minScore: 50, maxScore: 69, count: 1 },
+          { label: '70-84', minScore: 70, maxScore: 84, count: 1 },
+          { label: '85-100', minScore: 85, maxScore: 100, count: 2 },
+        ],
+        categoryBreakdown: [
+          { categoryId: 5, nameKk: 'IT', nameRu: 'ИТ', nameEn: 'Information Tech', evaluatedCount: 4, averageTotalScore: 84.5 },
+        ],
+      })
+      .mockResolvedValueOnce({
+        evaluatedCount: 0,
+        averageTotalScore: 0,
+        medianTotalScore: 0,
+        criteria: [],
+        scoreBuckets: [],
+        categoryBreakdown: [],
+      });
+    const exportSpy = vi.spyOn(mentorApi, 'exportGradesCsv').mockResolvedValue();
+
+    renderWithRole(<MentorAnalyticsPage />, 'MENTOR', 'en');
+
+    expect(await screen.findByRole('heading', { name: 'Evaluation analytics' })).toBeTruthy();
+    expect(screen.getByText('Lowest %')).toBeTruthy();
+    expect(screen.getByText('70%')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Technical quality' }).getAttribute('aria-valuenow')).toBe('70');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export grades (CSV)' }));
+    await waitFor(() => expect(exportSpy).toHaveBeenCalledWith('en'));
+
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: '5' } });
+    await waitFor(() => expect(evalSpy).toHaveBeenLastCalledWith(5, expect.any(AbortSignal)));
+    expect(await screen.findByText('No evaluated projects yet for this selection.')).toBeTruthy();
+  });
 });

@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type {
+  CategoryDTO,
   Locale,
   MentorAnalyticsOverviewDTO,
   MentorPipelineAnalyticsDTO,
   MentorProjectHealthDTO,
   MentorRiskReason,
+  MentorRubricAnalyticsDTO,
 } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { CfIcon } from '../shared/cf-icon';
@@ -15,6 +17,7 @@ import { RequestState } from '../shell/request-state';
 import { useTeamSession } from '../teams/team-session';
 import { mentorApi } from './mentor-api';
 import { PipelineFunnelChart, WeeklyVelocityChart } from './pipeline-charts';
+import { RubricAnalyticsSection } from './rubric-analytics-section';
 import './mentor.scss';
 
 type RiskFilter = 'ALL' | 'AT_RISK' | MentorRiskReason;
@@ -122,8 +125,11 @@ export const MentorAnalyticsPage = () => {
   const role = useAppSelector(state => state.authentication.account.role);
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   const session = useTeamSession(accountId, -310);
+  const rubricSession = useTeamSession(accountId, -311);
   const sessionRef = useRef(session);
+  const rubricSessionRef = useRef(rubricSession);
   sessionRef.current = session;
+  rubricSessionRef.current = rubricSession;
 
   const [weeks, setWeeks] = useState<8 | 12>(8);
   const [riskFilter, setRiskFilter] = useState<RiskFilter>('ALL');
@@ -132,7 +138,15 @@ export const MentorAnalyticsPage = () => {
   const [state, setState] = useState<State>('loading');
   const [loadedKey, setLoadedKey] = useState('');
   const [retry, setRetry] = useState(0);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number>();
+  const [categories, setCategories] = useState<CategoryDTO[]>([]);
+  const [rubricAnalytics, setRubricAnalytics] = useState<MentorRubricAnalyticsDTO>();
+  const [rubricLoading, setRubricLoading] = useState(false);
+  const [rubricError, setRubricError] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
+  const rubricAbortRef = useRef<AbortController | undefined>(undefined);
   const requestKey = `${accountId}:${role}:${weeks}:${retry}`;
   const visibleState = loadedKey === requestKey ? state : 'loading';
   const t = analyticsCopy[locale];
@@ -174,6 +188,49 @@ export const MentorAnalyticsPage = () => {
     return () => abortRef.current?.abort();
   }, [load]);
 
+  useEffect(() => {
+    rubricAbortRef.current?.abort();
+    if (role !== 'MENTOR' || !accountId) {
+      setRubricAnalytics(undefined);
+      setCategories([]);
+      return;
+    }
+    const controller = new AbortController();
+    rubricAbortRef.current = controller;
+    const current = rubricSessionRef.current.capture();
+    setRubricLoading(true);
+    setRubricError(false);
+    void Promise.allSettled([
+      mentorApi.analyticsEvaluations(selectedCategoryId, controller.signal),
+      mentorApi.categories(controller.signal),
+    ]).then(([evalResult, catResult]) => {
+      if (!current() || controller.signal.aborted) return;
+      if (catResult.status === 'fulfilled') setCategories(catResult.value);
+      if (evalResult.status === 'fulfilled') {
+        setRubricAnalytics(evalResult.value);
+        setRubricError(false);
+      } else {
+        setRubricAnalytics(undefined);
+        setRubricError(true);
+      }
+      setRubricLoading(false);
+    });
+    return () => controller.abort();
+  }, [accountId, role, selectedCategoryId, retry]);
+
+  const handleExportCsv = async () => {
+    if (exportBusy) return;
+    setExportBusy(true);
+    setExportError(false);
+    try {
+      await mentorApi.exportGradesCsv(locale);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
   const filteredProjects = useMemo(() => {
     const items = overview?.projects ?? [];
     if (riskFilter === 'ALL') return items;
@@ -191,14 +248,27 @@ export const MentorAnalyticsPage = () => {
           </h1>
           <p className="cf-mentor-subtitle">{t.subtitle}</p>
         </div>
-        <div className="cf-analytics-weeks">
-          <label htmlFor="cf-analytics-weeks-select">{t.weeksLabel}</label>
-          <select id="cf-analytics-weeks-select" value={weeks} onChange={event => setWeeks(Number(event.target.value) === 12 ? 12 : 8)}>
-            <option value={8}>{t.weeks8}</option>
-            <option value={12}>{t.weeks12}</option>
-          </select>
+        <div className="cf-analytics-head-actions">
+          <div className="cf-analytics-weeks">
+            <label htmlFor="cf-analytics-weeks-select">{t.weeksLabel}</label>
+            <select id="cf-analytics-weeks-select" value={weeks} onChange={event => setWeeks(Number(event.target.value) === 12 ? 12 : 8)}>
+              <option value={8}>{t.weeks8}</option>
+              <option value={12}>{t.weeks12}</option>
+            </select>
+          </div>
+          {role === 'MENTOR' && (
+            <button type="button" className="cf-analytics-export-btn" disabled={exportBusy} onClick={() => void handleExportCsv()}>
+              {exportBusy ? message(locale, 'exportGradesLoading') : message(locale, 'exportGradesCsv')}
+            </button>
+          )}
         </div>
       </header>
+
+      {exportError && (
+        <p className="cf-analytics-export-error" role="alert">
+          {message(locale, 'exportGradesError')}
+        </p>
+      )}
 
       <RequestState state={visibleState} retry={() => setRetry(value => value + 1)} />
 
@@ -329,6 +399,16 @@ export const MentorAnalyticsPage = () => {
             <PipelineFunnelChart analytics={velocity} locale={locale} />
             <WeeklyVelocityChart points={velocity.weeklyVelocity} locale={locale} />
           </div>
+
+          <RubricAnalyticsSection
+            analytics={rubricAnalytics}
+            categories={categories}
+            selectedCategoryId={selectedCategoryId}
+            onCategoryChange={setSelectedCategoryId}
+            loading={rubricLoading}
+            error={rubricError}
+            locale={locale}
+          />
         </>
       )}
     </section>

@@ -26,6 +26,7 @@ import { AdminTeams } from 'app/modules/campusflow/admin/admin-teams';
 import { MentorAnalyticsPage, MentorProjects, MentorTeamsPage } from 'app/modules/campusflow/mentor';
 import { ProjectForm } from 'app/modules/campusflow/projects/project-form';
 import { ProjectList } from 'app/modules/campusflow/projects/project-list';
+import { DefenseSheetPage } from 'app/modules/campusflow/projects/defense-sheet';
 import { ProjectRedirect, ProjectWorkspace } from 'app/modules/campusflow/projects/project-workspace';
 import { MyTasks, LeaderTaskReviews } from 'app/modules/campusflow/tasks/my-tasks';
 
@@ -121,6 +122,14 @@ const AppRoutes = () => (
         element={
           <Access>
             <ProjectRedirect />
+          </Access>
+        }
+      />
+      <Route
+        path="projects/:id/defense-sheet"
+        element={
+          <Access>
+            <DefenseSheetPage />
           </Access>
         }
       />

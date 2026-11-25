@@ -182,6 +182,11 @@ export const ProjectWorkspace = () => {
           {visibleState === 'ready' && project && <p className="cf-project-head-description">{project.description}</p>}
         </div>
         {visibleState === 'ready' && project && <span className="cf-project-head-status">{status}</span>}
+        {visibleState === 'ready' && project && (
+          <Link className="cf-secondary" to={`/projects/${id}/defense-sheet`}>
+            {message(locale, 'defenseSheetOpen')}
+          </Link>
+        )}
         {visibleState === 'ready' && canEdit && (
           <Link className="cf-primary" to={`/projects/${id}/edit`} state={{ from: `${location.pathname}${location.search}` }}>
             {message(locale, 'projectEdit')}

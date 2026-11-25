@@ -859,6 +859,74 @@ export type MentorPipelineAnalyticsDTO = {
   weeklyVelocity: WeeklyVelocityPointDTO[];
 };
 
+export type RubricCriterionKey = 'IDEA' | 'IMPLEMENTATION' | 'TASK' | 'TECHNICAL' | 'PRESENTATION';
+
+export type RubricCriterionStatDTO = {
+  criterion: RubricCriterionKey;
+  maxPoints: number;
+  avgScore: number;
+  avgPercent: number;
+  minScore: number;
+  maxScore: number;
+};
+
+export type ScoreBucketDTO = {
+  label: '0-49' | '50-69' | '70-84' | '85-100';
+  minScore: number;
+  maxScore: number;
+  count: number;
+};
+
+export type CategoryEvaluationSummaryDTO = {
+  categoryId: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  evaluatedCount: number;
+  averageTotalScore: number;
+};
+
+export type MentorRubricAnalyticsDTO = {
+  evaluatedCount: number;
+  averageTotalScore: number;
+  medianTotalScore: number;
+  lowestCriterion?: RubricCriterionKey;
+  criteria: RubricCriterionStatDTO[];
+  scoreBuckets: ScoreBucketDTO[];
+  categoryBreakdown: CategoryEvaluationSummaryDTO[];
+};
+
+export type DefenseSheetMemberDTO = {
+  user: UserSummaryDTO;
+  teamRole: TeamRole;
+  joinedAt: Instant;
+  doneTaskCount: number;
+  totalTaskCount: number;
+  commentCount: number;
+  attachmentCount: number;
+};
+
+export type ProjectDefenseSheetDTO = {
+  projectId: Id;
+  title: string;
+  description: string;
+  status: ProjectStatus;
+  teamName: string;
+  category: CategoryDTO;
+  mentor?: UserSummaryDTO;
+  startDate: LocalDate;
+  deadline: LocalDate;
+  progressPercent: number;
+  totalTasks: number;
+  doneTasks: number;
+  completedAt?: Instant;
+  generatedAt: Instant;
+  members: DefenseSheetMemberDTO[];
+  completedMilestones: MilestoneDTO[];
+  attachments: AttachmentDTO[];
+  evaluation?: EvaluationDTO;
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -974,6 +1042,27 @@ export type PageTaskDTOWritable = {
   size: number;
   totalElements: number;
   totalPages: number;
+};
+
+export type ProjectDefenseSheetDTOWritable = {
+  projectId: Id;
+  title: string;
+  description: string;
+  status: ProjectStatus;
+  teamName: string;
+  category: CategoryDTO;
+  mentor?: UserSummaryDTO;
+  startDate: LocalDate;
+  deadline: LocalDate;
+  progressPercent: number;
+  totalTasks: number;
+  doneTasks: number;
+  completedAt?: Instant;
+  generatedAt: Instant;
+  members: DefenseSheetMemberDTO[];
+  completedMilestones: MilestoneDTOWritable[];
+  attachments: AttachmentDTO[];
+  evaluation?: EvaluationDTOWritable;
 };
 
 export type id = Id;
@@ -3673,3 +3762,114 @@ export type GetMentorAnalyticsVelocityResponses = {
 };
 
 export type GetMentorAnalyticsVelocityResponse = GetMentorAnalyticsVelocityResponses[keyof GetMentorAnalyticsVelocityResponses];
+
+export type GetMentorAnalyticsEvaluationsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    categoryId?: Id;
+  };
+  url: '/api/mentor/analytics/evaluations';
+};
+
+export type GetMentorAnalyticsEvaluationsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetMentorAnalyticsEvaluationsError = GetMentorAnalyticsEvaluationsErrors[keyof GetMentorAnalyticsEvaluationsErrors];
+
+export type GetMentorAnalyticsEvaluationsResponses = {
+  /**
+   * Mentor rubric evaluation analytics
+   */
+  200: MentorRubricAnalyticsDTO;
+};
+
+export type GetMentorAnalyticsEvaluationsResponse = GetMentorAnalyticsEvaluationsResponses[keyof GetMentorAnalyticsEvaluationsResponses];
+
+export type ExportMentorGradesCsvData = {
+  body?: never;
+  path?: never;
+  query?: {
+    lang?: Locale;
+  };
+  url: '/api/mentor/exports/grades.csv';
+};
+
+export type ExportMentorGradesCsvErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportMentorGradesCsvError = ExportMentorGradesCsvErrors[keyof ExportMentorGradesCsvErrors];
+
+export type ExportMentorGradesCsvResponses = {
+  /**
+   * Localized CSV gradebook with UTF-8 BOM and formula-injection neutralization
+   */
+  200: string;
+};
+
+export type ExportMentorGradesCsvResponse = ExportMentorGradesCsvResponses[keyof ExportMentorGradesCsvResponses];
+
+export type ExportAdminGradesCsvData = {
+  body?: never;
+  path?: never;
+  query?: {
+    status?: ProjectStatus;
+    categoryId?: Id;
+    mentorId?: Id;
+    lang?: Locale;
+  };
+  url: '/api/admin/exports/grades.csv';
+};
+
+export type ExportAdminGradesCsvErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportAdminGradesCsvError = ExportAdminGradesCsvErrors[keyof ExportAdminGradesCsvErrors];
+
+export type ExportAdminGradesCsvResponses = {
+  /**
+   * Localized CSV gradebook with UTF-8 BOM and formula-injection neutralization
+   */
+  200: string;
+};
+
+export type ExportAdminGradesCsvResponse = ExportAdminGradesCsvResponses[keyof ExportAdminGradesCsvResponses];
+
+export type GetProjectDefenseSheetData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/projects/{id}/defense-sheet';
+};
+
+export type GetProjectDefenseSheetErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetProjectDefenseSheetError = GetProjectDefenseSheetErrors[keyof GetProjectDefenseSheetErrors];
+
+export type GetProjectDefenseSheetResponses = {
+  /**
+   * Project defense sheet
+   */
+  200: ProjectDefenseSheetDTO;
+};
+
+export type GetProjectDefenseSheetResponse = GetProjectDefenseSheetResponses[keyof GetProjectDefenseSheetResponses];

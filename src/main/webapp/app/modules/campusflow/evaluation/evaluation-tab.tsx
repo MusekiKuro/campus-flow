@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useInRouterContext } from 'react-router';
 import axios from 'axios';
 import { useAppSelector } from 'app/config/store';
 import type {
@@ -148,6 +149,7 @@ export const EvaluationTab = ({ project, onChanged }: { project: ProjectDTO; onC
     visibleProject.mentorId === accountId &&
     !visibleEvaluation;
   const localeText = (key: MessageKey) => message(locale, key);
+  const inRouter = useInRouterContext();
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -454,7 +456,18 @@ export const EvaluationTab = ({ project, onChanged }: { project: ProjectDTO; onC
 
   return (
     <section className="cf-evaluation" aria-labelledby="cf-evaluation-title">
-      <h2 id="cf-evaluation-title">{localeText('evaluationTitle')}</h2>
+      <div className="cf-evaluation-head">
+        <h2 id="cf-evaluation-title">{localeText('evaluationTitle')}</h2>
+        {inRouter ? (
+          <Link className="cf-secondary" to={`/projects/${project.id}/defense-sheet`}>
+            {localeText('defenseSheetOpen')}
+          </Link>
+        ) : (
+          <a className="cf-secondary" href={`/projects/${project.id}/defense-sheet`}>
+            {localeText('defenseSheetOpen')}
+          </a>
+        )}
+      </div>
       {!isLoaded || readState === 'loading' ? (
         <RequestState state="loading" />
       ) : readState !== 'ready' ? (

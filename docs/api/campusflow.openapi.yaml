@@ -1959,6 +1959,197 @@ components:
           items:
             $ref: '#/components/schemas/WeeklyVelocityPointDTO'
 
+    RubricCriterionKey:
+      type: string
+      enum: [IDEA, IMPLEMENTATION, TASK, TECHNICAL, PRESENTATION]
+    RubricCriterionStatDTO:
+      type: object
+      additionalProperties: false
+      required: [criterion, maxPoints, avgScore, avgPercent, minScore, maxScore]
+      properties:
+        criterion:
+          $ref: '#/components/schemas/RubricCriterionKey'
+        maxPoints:
+          type: integer
+          minimum: 1
+        avgScore:
+          type: number
+          format: double
+          minimum: 0
+        avgPercent:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        minScore:
+          type: integer
+          minimum: 0
+        maxScore:
+          type: integer
+          minimum: 0
+    ScoreBucketDTO:
+      type: object
+      additionalProperties: false
+      required: [label, minScore, maxScore, count]
+      properties:
+        label:
+          type: string
+          enum: ['0-49', '50-69', '70-84', '85-100']
+        minScore:
+          type: integer
+          minimum: 0
+        maxScore:
+          type: integer
+          maximum: 100
+        count:
+          type: integer
+          minimum: 0
+    CategoryEvaluationSummaryDTO:
+      type: object
+      additionalProperties: false
+      required: [categoryId, nameKk, nameRu, nameEn, evaluatedCount, averageTotalScore]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        nameKk:
+          type: string
+        nameRu:
+          type: string
+        nameEn:
+          type: string
+        evaluatedCount:
+          type: integer
+          minimum: 0
+        averageTotalScore:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+    MentorRubricAnalyticsDTO:
+      type: object
+      additionalProperties: false
+      required: [evaluatedCount, averageTotalScore, medianTotalScore, criteria, scoreBuckets, categoryBreakdown]
+      properties:
+        evaluatedCount:
+          type: integer
+          minimum: 0
+        averageTotalScore:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        medianTotalScore:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        lowestCriterion:
+          $ref: '#/components/schemas/RubricCriterionKey'
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/RubricCriterionStatDTO'
+        scoreBuckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreBucketDTO'
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryEvaluationSummaryDTO'
+
+    DefenseSheetMemberDTO:
+      type: object
+      additionalProperties: false
+      required: [user, teamRole, joinedAt, doneTaskCount, totalTaskCount, commentCount, attachmentCount]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        teamRole:
+          $ref: '#/components/schemas/TeamRole'
+        joinedAt:
+          $ref: '#/components/schemas/Instant'
+        doneTaskCount:
+          type: integer
+          minimum: 0
+        totalTaskCount:
+          type: integer
+          minimum: 0
+        commentCount:
+          type: integer
+          minimum: 0
+        attachmentCount:
+          type: integer
+          minimum: 0
+    ProjectDefenseSheetDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          projectId,
+          title,
+          description,
+          status,
+          teamName,
+          category,
+          startDate,
+          deadline,
+          progressPercent,
+          totalTasks,
+          doneTasks,
+          generatedAt,
+          members,
+          completedMilestones,
+          attachments,
+        ]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        teamName:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryDTO'
+        mentor:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        startDate:
+          $ref: '#/components/schemas/LocalDate'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        totalTasks:
+          type: integer
+          minimum: 0
+        doneTasks:
+          type: integer
+          minimum: 0
+        completedAt:
+          $ref: '#/components/schemas/Instant'
+        generatedAt:
+          $ref: '#/components/schemas/Instant'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/DefenseSheetMemberDTO'
+        completedMilestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneDTO'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttachmentDTO'
+        evaluation:
+          $ref: '#/components/schemas/EvaluationDTO'
+
 paths:
   /api/auth/register:
     post:
@@ -3473,5 +3664,100 @@ paths:
           {
             description: Mentor pipeline and velocity analytics,
             content: { application/json: { schema: { $ref: '#/components/schemas/MentorPipelineAnalyticsDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/mentor/analytics/evaluations:
+    get:
+      tags: [Analytics]
+      operationId: getMentorAnalyticsEvaluations
+      summary: Rubric 15/30/20/20/15 evaluation analytics for projects mentored by the current mentor.
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          {
+            description: Mentor rubric evaluation analytics,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MentorRubricAnalyticsDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/mentor/exports/grades.csv:
+    get:
+      tags: [Analytics, Projects]
+      operationId: exportMentorGradesCsv
+      summary: Export localized UTF-8 BOM CSV gradebook for projects mentored by the current mentor.
+      parameters:
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: Localized CSV gradebook with UTF-8 BOM and formula-injection neutralization
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/exports/grades.csv:
+    get:
+      tags: [Administration, Projects]
+      operationId: exportAdminGradesCsv
+      summary: Export localized UTF-8 BOM CSV gradebook for all department projects with optional filters.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ProjectStatus'
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: mentorId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: Localized CSV gradebook with UTF-8 BOM and formula-injection neutralization
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{id}/defense-sheet:
+    get:
+      tags: [Projects]
+      operationId: getProjectDefenseSheet
+      summary: Printable project defense sheet aggregating passport, member contributions, completed milestones, attachments, and evaluation.
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          {
+            description: Project defense sheet,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDefenseSheetDTO' } } },
           }
         default: { $ref: '#/components/responses/Problem' }

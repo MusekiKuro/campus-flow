@@ -617,3 +617,149 @@
   font-weight: 650;
   background: #f9fafb;
 }
+
+.cf-analytics-head-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cf-analytics-export-btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.cf-analytics-export-error {
+  margin: 10px 0 0;
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.cf-rubric-filter {
+  display: grid;
+  gap: 6px;
+  min-width: 190px;
+}
+
+.cf-rubric-filter label {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.cf-rubric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.cf-rubric-panel h3,
+.cf-rubric-categories h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.cf-rubric-criteria-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-rubric-criterion {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  background: #fff;
+}
+
+.cf-rubric-criterion-lowest {
+  border-color: #991b1b;
+  background: #fef2f2;
+}
+
+.cf-rubric-criterion-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cf-rubric-criterion-name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.cf-rubric-lowest-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #991b1b;
+  border-radius: var(--cf-control-radius);
+  color: #991b1b;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cf-rubric-criterion-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rubric-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.cf-rubric-bar-fill {
+  height: 100%;
+  background: #002fa7;
+  border-radius: 999px;
+}
+
+.cf-rubric-criterion-lowest .cf-rubric-bar-fill {
+  background: #991b1b;
+}
+
+.cf-rubric-bucket-dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.cf-rubric-bucket-dl div {
+  padding: 8px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-control-radius);
+  text-align: center;
+}
+
+.cf-rubric-bucket-dl dt {
+  font-size: 0.78rem;
+  color: var(--cf-muted);
+}
+
+.cf-rubric-bucket-dl dd {
+  margin: 4px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rubric-categories {
+  margin-top: 18px;
+}

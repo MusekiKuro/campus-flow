@@ -1,13 +1,17 @@
 import axios from 'axios';
 import type {
+  CategoryDTO,
+  Locale,
   MentorAnalyticsOverviewDTO,
   MentorPipelineAnalyticsDTO,
+  MentorRubricAnalyticsDTO,
   PageProjectSummaryDTO,
   ProjectActionRequest,
   ProjectDTO,
   ProjectFilter,
   ReasonedProjectActionRequest,
 } from 'app/shared/api/campusflow';
+import { downloadCsvExport } from '../shared/csv-export';
 
 export const mentorApi = {
   listProjects: async (page: number, filters: ProjectFilter, signal?: AbortSignal): Promise<PageProjectSummaryDTO> =>
@@ -22,4 +26,15 @@ export const mentorApi = {
     (await axios.get<MentorAnalyticsOverviewDTO>('api/mentor/analytics/overview', { signal })).data,
   analyticsVelocity: async (weeks = 8, signal?: AbortSignal): Promise<MentorPipelineAnalyticsDTO> =>
     (await axios.get<MentorPipelineAnalyticsDTO>('api/mentor/analytics/velocity', { params: { weeks }, signal })).data,
+  analyticsEvaluations: async (categoryId?: number, signal?: AbortSignal): Promise<MentorRubricAnalyticsDTO> =>
+    (
+      await axios.get<MentorRubricAnalyticsDTO>('api/mentor/analytics/evaluations', {
+        params: categoryId !== undefined ? { categoryId } : undefined,
+        signal,
+      })
+    ).data,
+  categories: async (signal?: AbortSignal): Promise<CategoryDTO[]> =>
+    (await axios.get<CategoryDTO[]>('api/categories', { params: { active: true }, signal })).data,
+  exportGradesCsv: async (lang: Locale): Promise<void> =>
+    downloadCsvExport('api/mentor/exports/grades.csv', { lang }, `mentor-grades-${lang}.csv`),
 };

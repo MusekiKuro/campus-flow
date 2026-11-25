@@ -381,4 +381,28 @@ describe('CampusFlow route access component fixtures', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('You do not have access to this page.');
     expect(screen.queryByText('A B')).toBeNull();
   });
+
+  it('routes /projects/:id/defense-sheet to DefenseSheetPage', async () => {
+    vi.spyOn(projectApi, 'defenseSheet').mockResolvedValue({
+      projectId: 12,
+      title: 'Defense Route Test',
+      description: 'Summary',
+      status: 'COMPLETED',
+      teamName: 'Atlas',
+      category: { id: 1, nameKk: 'IT', nameRu: 'ИТ', nameEn: 'IT', active: true },
+      startDate: '2026-09-01',
+      deadline: '2026-10-15',
+      progressPercent: 100,
+      totalTasks: 2,
+      doneTasks: 2,
+      generatedAt: '2026-10-16T10:00:00Z',
+      members: [],
+      completedMilestones: [],
+      attachments: [],
+    });
+
+    openRoute('/projects/12/defense-sheet', 'MENTOR');
+
+    expect(await screen.findByRole('heading', { name: 'Defense Route Test' })).toBeTruthy();
+  });
 });

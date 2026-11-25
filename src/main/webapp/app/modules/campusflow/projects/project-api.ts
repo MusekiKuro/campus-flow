@@ -7,6 +7,7 @@ import type {
   ProjectActionRequest,
   ProjectContributionsDTO,
   ProjectDTO,
+  ProjectDefenseSheetDTO,
   ProjectDraft,
   ProjectFilter,
   ProjectHistoryDTO,
@@ -57,4 +58,6 @@ export const projectApi = {
     (await axios.post<EvaluationDTO>(`api/projects/${id}/final-review/accept`, request, { signal })).data,
   contributions: async (id: number, signal?: AbortSignal): Promise<ProjectContributionsDTO> =>
     (await axios.get<ProjectContributionsDTO>(`api/projects/${id}/analytics/contributions`, { signal })).data,
+  defenseSheet: async (id: number, signal?: AbortSignal): Promise<ProjectDefenseSheetDTO> =>
+    (await axios.get<ProjectDefenseSheetDTO>(`api/projects/${id}/defense-sheet`, { signal })).data,
 };

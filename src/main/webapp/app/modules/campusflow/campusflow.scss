@@ -641,3 +641,30 @@ a:hover,
     animation-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body,
+  .cf-app {
+    display: block !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .cf-sidebar,
+  .cf-mobile-bar,
+  .cf-mobile-nav,
+  .cf-mobile-backdrop,
+  .cf-skip,
+  .cf-topbar,
+  .cf-no-print {
+    display: none !important;
+  }
+  .cf-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
