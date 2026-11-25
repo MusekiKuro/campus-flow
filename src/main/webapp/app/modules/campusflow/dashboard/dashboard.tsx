@@ -6,6 +6,7 @@ import type {
   DashboardDTO,
   Locale,
   MentorDashboardDTO,
+  MentorProjectHealthDTO,
   ProjectSummaryDTO,
   StudentDashboardDTO,
   TaskDTO,
@@ -160,9 +161,9 @@ const MentorProjectList = ({
   to,
 }: {
   heading: MessageKey;
-  projects: ProjectSummaryDTO[];
+  projects: MentorProjectHealthDTO[];
   emptyMessage: MessageKey;
-  to: (project: ProjectSummaryDTO) => string;
+  to: (project: MentorProjectHealthDTO) => string;
 }) => {
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   const headingId = `cf-${heading}`;
@@ -172,7 +173,7 @@ const MentorProjectList = ({
       {projects.length ? (
         <ol className="cf-dashboard-projects">
           {projects.map(project => (
-            <li key={project.id}>
+            <li key={project.projectId}>
               <Link to={to(project)}>{project.title}</Link>
               <p>{project.teamName}</p>
               <span className={`cf-dashboard-status cf-dashboard-status-${project.status.toLowerCase()}`}>
@@ -202,44 +203,46 @@ const MentorDashboard = ({ data, overview }: { data: MentorDashboardDTO; overvie
         <Metric label="dashboardSubmittedProjects" value={data.submittedCount} to="/mentor/reviews" />
         <Metric label="dashboardFinalReviews" value={data.reviewCount} to="/mentor/reviews" />
         <Metric label="dashboardCompletedProjects" value={data.completedCount} to="/mentor/projects" />
-        <Metric label="dashboardProblemProjects" value={data.problemCount} to="/mentor/projects" />
-        <Metric label="dashboardOverdueProjects" value={data.overdueCount} to="/mentor/projects" />
+        <Metric label="dashboardProblemProjects" value={data.problemCount} to="/mentor/analytics" />
+        <Metric label="dashboardOverdueProjects" value={data.overdueCount} to="/mentor/analytics" />
       </div>
       <div className="cf-dashboard-mentor-queues">
         <MentorProjectList
           heading="dashboardSubmittedProjects"
           projects={overview.submittedProjects}
           emptyMessage="empty"
-          to={project => `/projects/${project.id}/overview`}
+          to={project => `/projects/${project.projectId}/overview`}
         />
         <MentorProjectList
           heading="dashboardFinalReviews"
           projects={overview.reviewProjects}
           emptyMessage="empty"
-          to={project => `/projects/${project.id}/evaluation`}
+          to={project => `/projects/${project.projectId}/evaluation`}
         />
       </div>
       <section className="cf-dashboard-section cf-dashboard-watch" aria-labelledby="cf-dashboard-watch-heading">
         <h2 id="cf-dashboard-watch-heading">{message(locale, 'dashboardProjectsToWatch')}</h2>
         {overview.projectsToWatch.length ? (
           <ol className="cf-dashboard-projects">
-            {overview.projectsToWatch.map(({ summary, problemFlag }) => (
-              <li key={summary.id}>
-                <Link to={`/projects/${summary.id}/overview`}>{summary.title}</Link>
-                <p>{summary.teamName}</p>
-                <span className={`cf-dashboard-status cf-dashboard-status-${summary.status.toLowerCase()}`}>
-                  {message(locale, `projectStatus${summary.status}` as MessageKey)}
+            {overview.projectsToWatch.map(project => (
+              <li key={project.projectId}>
+                <Link to={`/projects/${project.projectId}/overview`}>{project.title}</Link>
+                <p>{project.teamName}</p>
+                <span className={`cf-dashboard-status cf-dashboard-status-${project.status.toLowerCase()}`}>
+                  {message(locale, `projectStatus${project.status}` as MessageKey)}
                 </span>
-                <time dateTime={summary.deadline}>{formatLocalDate(summary.deadline, locale)}</time>
-                {problemFlag && <small>{message(locale, 'projectProblemFlagNote')}</small>}
+                <time dateTime={project.deadline}>{formatLocalDate(project.deadline, locale)}</time>
+                {project.riskReasons.length > 0 && (
+                  <small>{project.riskReasons.map(reason => message(locale, `mentorRisk${reason}` as MessageKey)).join(' · ')}</small>
+                )}
               </li>
             ))}
           </ol>
         ) : (
           <p className="cf-dashboard-empty">{message(locale, 'dashboardNoProjectsToWatch')}</p>
         )}
-        <Link className="cf-dashboard-all-link" to="/mentor/projects">
-          {message(locale, 'dashboardAssignedProjects')}
+        <Link className="cf-dashboard-all-link" to="/mentor/analytics">
+          {message(locale, 'dashboardOpenAnalytics')}
         </Link>
       </section>
     </>
@@ -346,7 +349,7 @@ export const DashboardPage = () => {
           result.role === 'STUDENT'
             ? loadStudentOverview(controller.signal).then(value => ({ role: 'STUDENT' as const, data: value }))
             : result.role === 'MENTOR'
-              ? loadMentorOverview(result, controller.signal).then(value => ({ role: 'MENTOR' as const, data: value }))
+              ? loadMentorOverview(controller.signal).then(value => ({ role: 'MENTOR' as const, data: value }))
               : Promise.resolve(undefined),
         ]);
         if (!current() || controller.signal.aborted) return;

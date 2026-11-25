@@ -483,6 +483,13 @@
     "taskPriorityLOW": "Low",
     "taskPriorityMEDIUM": "Medium",
     "taskPriorityHIGH": "High",
-    "taskPriorityCRITICAL": "Critical"
+    "taskPriorityCRITICAL": "Critical",
+    "mentorAnalytics": "Analytics",
+    "dashboardOpenAnalytics": "Open mentor analytics",
+    "mentorRiskPROBLEM_FLAG": "Problem flag",
+    "mentorRiskOVERDUE_PROJECT": "Overdue",
+    "mentorRiskDEADLINE_AT_RISK": "Deadline at risk",
+    "mentorRiskINACTIVE_TEAM": "Inactive team",
+    "mentorRiskBOTTLENECK_REVIEW": "Review bottleneck"
   }
 }

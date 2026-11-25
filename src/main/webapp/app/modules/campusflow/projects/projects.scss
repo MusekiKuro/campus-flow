@@ -1215,3 +1215,89 @@
   outline: 2px solid #002fa7;
   outline-offset: 2px;
 }
+
+.cf-contribution-panel {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #d8d8dd;
+  background: #fff;
+}
+
+.cf-contribution-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cf-contribution-head h3 {
+  margin: 0;
+  color: #002fa7;
+  font-size: 1.15rem;
+}
+
+.cf-contribution-subtitle {
+  margin: 4px 0 0;
+  color: #4b5563;
+  font-size: 0.88rem;
+}
+
+.cf-contribution-total {
+  font-weight: 650;
+  color: #002fa7;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-contribution-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cf-contribution-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.cf-contribution-table th,
+.cf-contribution-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cf-contribution-table thead th {
+  color: #4b5563;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.cf-contrib-inactive {
+  color: #6b7280;
+  font-size: 0.82rem;
+}
+
+.cf-contrib-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-contrib-flag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #002fa7;
+  color: #002fa7;
+  background: #eff6ff;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.cf-contrib-flag-zero_activity {
+  border-color: #991b1b;
+  color: #991b1b;
+  background: #fef2f2;
+}

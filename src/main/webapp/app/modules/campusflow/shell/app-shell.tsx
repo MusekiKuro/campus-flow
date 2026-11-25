@@ -30,6 +30,7 @@ const navIcon = (label: MessageKey): CfIconName => {
   if (label === 'teams' || label === 'mentorTeams' || label === 'adminTeams' || label === 'users') return 'users';
   if (label === 'notifications') return 'bell';
   if (label === 'categories') return 'grid';
+  if (label === 'mentorAnalytics') return 'chart';
   return 'folder';
 };
 export const navigationFor = (role?: GlobalRole): Item[] => {
@@ -48,6 +49,7 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
       { to: '/mentor/projects', label: 'assignedProjects' },
       { to: '/mentor/reviews', label: 'mentorReviews' },
       { to: '/mentor/teams', label: 'mentorTeams' },
+      { to: '/mentor/analytics', label: 'mentorAnalytics' },
     ];
   if (role === 'ADMIN')
     return [

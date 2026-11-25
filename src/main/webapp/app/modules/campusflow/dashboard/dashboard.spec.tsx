@@ -140,6 +140,30 @@ beforeEach(() => {
   vi.spyOn(projectApi, 'list').mockResolvedValue(projectPage([project]));
   vi.spyOn(projectApi, 'detail').mockResolvedValue(projectDetail(project.id, true));
   vi.spyOn(mentorApi, 'listProjects').mockResolvedValue(projectPage([project]));
+  vi.spyOn(mentorApi, 'analyticsOverview').mockResolvedValue({
+    totalProjects: 1,
+    activeProjects: 1,
+    atRiskProjects: 1,
+    overdueProjects: 0,
+    inactiveTeams: 0,
+    reviewBottlenecks: 0,
+    problemProjects: 1,
+    projects: [
+      {
+        projectId: project.id,
+        title: project.title,
+        teamId: project.teamId,
+        teamName: project.teamName,
+        status: project.status,
+        deadline: project.deadline,
+        progressPercent: project.progressPercent,
+        riskReasons: ['PROBLEM_FLAG'],
+        overdueTaskCount: 0,
+        uncheckedMilestoneCount: 0,
+        problemFlag: true,
+      },
+    ],
+  });
   vi.spyOn(taskApi, 'myTasks').mockResolvedValue(taskPage());
 });
 
@@ -245,9 +269,43 @@ describe('role dashboards', () => {
   });
 
   it('renders real mentor submitted/final review rows and opens scoped project workflows', async () => {
-    const submitted = { ...project, id: 41, title: 'Submitted proposal', status: 'SUBMITTED' as const };
-    const review = { ...project, id: 42, title: 'Final review project', status: 'REVIEW' as const };
-    vi.spyOn(mentorApi, 'listProjects').mockResolvedValue(projectPage([submitted, review], 0, 2, 1));
+    vi.spyOn(mentorApi, 'analyticsOverview').mockResolvedValue({
+      totalProjects: 2,
+      activeProjects: 0,
+      atRiskProjects: 0,
+      overdueProjects: 0,
+      inactiveTeams: 0,
+      reviewBottlenecks: 0,
+      problemProjects: 0,
+      projects: [
+        {
+          projectId: 41,
+          title: 'Submitted proposal',
+          teamId: 5,
+          teamName: 'Field team',
+          status: 'SUBMITTED',
+          deadline: '2026-11-01',
+          progressPercent: 10,
+          riskReasons: [],
+          overdueTaskCount: 0,
+          uncheckedMilestoneCount: 0,
+          problemFlag: false,
+        },
+        {
+          projectId: 42,
+          title: 'Final review project',
+          teamId: 5,
+          teamName: 'Field team',
+          status: 'REVIEW',
+          deadline: '2026-11-01',
+          progressPercent: 95,
+          riskReasons: [],
+          overdueTaskCount: 0,
+          uncheckedMilestoneCount: 0,
+          problemFlag: false,
+        },
+      ],
+    });
     vi.spyOn(dashboardApi, 'get').mockResolvedValue({
       role: 'MENTOR',
       assignedCount: 2,
@@ -266,12 +324,11 @@ describe('role dashboards', () => {
     expect(screen.getAllByRole('link', { name: 'Final review project' })[0].getAttribute('href')).toBe('/projects/42/evaluation');
     expect(screen.getAllByRole('link', { name: 'Open review queue' })).toHaveLength(2);
     expect(screen.getByRole('heading', { name: 'Projects with upcoming deadlines or a problem flag' })).toBeTruthy();
-    expect(mentorApi.listProjects).toHaveBeenCalledWith(0, {}, expect.any(AbortSignal));
+    expect(mentorApi.analyticsOverview).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
-  it('keeps mentor project attention unavailable after a detail read failure instead of showing an empty state', async () => {
-    vi.spyOn(mentorApi, 'listProjects').mockResolvedValue(projectPage([project], 0, 1, 1));
-    vi.spyOn(projectApi, 'detail').mockRejectedValue(new Error('project detail unavailable'));
+  it('keeps mentor project attention unavailable after an analytics read failure instead of showing an empty state', async () => {
+    vi.spyOn(mentorApi, 'analyticsOverview').mockRejectedValue(new Error('analytics unavailable'));
     vi.spyOn(dashboardApi, 'get').mockResolvedValue({
       role: 'MENTOR',
       assignedCount: 1,

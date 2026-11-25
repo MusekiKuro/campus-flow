@@ -1,4 +1,4 @@
-import type { MentorDashboardDTO, PageProjectSummaryDTO, ProjectSummaryDTO, ProjectDTO } from 'app/shared/api/campusflow';
+import type { MentorAnalyticsOverviewDTO, MentorProjectHealthDTO, ProjectSummaryDTO } from 'app/shared/api/campusflow';
 import { mentorApi } from '../mentor/mentor-api';
 import { projectApi } from '../projects/project-api';
 import { taskApi } from '../tasks/task-api';
@@ -9,15 +9,11 @@ export type StudentOverviewData = {
   overdueTaskCount: number;
 };
 
-export type MentorProjectRow = {
-  summary: ProjectSummaryDTO;
-  problemFlag: boolean;
-};
-
 export type MentorOverviewData = {
-  submittedProjects: ProjectSummaryDTO[];
-  reviewProjects: ProjectSummaryDTO[];
-  projectsToWatch: MentorProjectRow[];
+  analytics: MentorAnalyticsOverviewDTO;
+  submittedProjects: MentorProjectHealthDTO[];
+  reviewProjects: MentorProjectHealthDTO[];
+  projectsToWatch: MentorProjectHealthDTO[];
 };
 
 const unfinishedStatuses = ['TODO', 'IN_PROGRESS', 'REVIEW'] as const;
@@ -47,23 +43,6 @@ export const shiftLocalDate = (value: string, days: number): string => {
   return date.toISOString().slice(0, 10);
 };
 
-const mapInBatches = async <T, R>(items: T[], batchSize: number, load: (item: T) => Promise<R>): Promise<R[]> => {
-  const result: R[] = [];
-  for (let index = 0; index < items.length; index += batchSize) {
-    result.push(...(await Promise.all(items.slice(index, index + batchSize).map(load))));
-  }
-  return result;
-};
-
-const loadAllMentorProjects = async (signal: AbortSignal): Promise<ProjectSummaryDTO[]> => {
-  const first: PageProjectSummaryDTO = await mentorApi.listProjects(0, {}, signal);
-  const pages = Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) => index + 1);
-  const remaining = await mapInBatches(pages, 4, page => mentorApi.listProjects(page, {}, signal));
-  const projects = [first, ...remaining].flatMap(result => result.content);
-  if (projects.length !== first.totalElements) throw new Error('Mentor project pages changed while loading');
-  return projects;
-};
-
 export const loadStudentOverview = async (signal: AbortSignal): Promise<StudentOverviewData> => {
   const today = getAlmatyToday();
   const yesterday = shiftLocalDate(today, -1);
@@ -85,43 +64,20 @@ export const loadStudentOverview = async (signal: AbortSignal): Promise<StudentO
   };
 };
 
-const loadProjectDetails = async (projects: ProjectSummaryDTO[], signal: AbortSignal, details: Map<number, ProjectDTO>): Promise<void> => {
-  const missing = projects.filter(project => !details.has(project.id));
-  const loaded = await mapInBatches(missing, 4, project => projectApi.detail(project.id, signal));
-  loaded.forEach(detail => details.set(detail.id, detail));
-};
+const byDeadline = (left: MentorProjectHealthDTO, right: MentorProjectHealthDTO): number =>
+  left.deadline.localeCompare(right.deadline) || left.projectId - right.projectId;
 
-export const loadMentorOverview = async (data: MentorDashboardDTO, signal: AbortSignal): Promise<MentorOverviewData> => {
-  const summaries = await loadAllMentorProjects(signal);
-  const byDeadline = [...summaries]
-    .filter(project => project.status !== 'COMPLETED')
-    .sort((left, right) => left.deadline.localeCompare(right.deadline) || left.id - right.id);
-  const dueProjects = byDeadline.slice(0, 5);
-  const details = new Map<number, ProjectDTO>();
-  const flagged: ProjectSummaryDTO[] = [];
-  if (data.problemCount > 0) {
-    const targetFlags = Math.min(data.problemCount, 5);
-    for (let index = 0; index < summaries.length && flagged.length < targetFlags; index += 4) {
-      const batch = summaries.slice(index, index + 4);
-      await loadProjectDetails(batch, signal, details);
-      batch.forEach(project => {
-        if (
-          flagged.length < targetFlags &&
-          details.get(project.id)?.problemFlag &&
-          !flagged.some(flaggedProject => flaggedProject.id === project.id)
-        ) {
-          flagged.push(project);
-        }
-      });
-    }
-    if (flagged.length < targetFlags) throw new Error('Problem project count did not match the assigned project list');
-  }
-  const projectsToWatch = [...dueProjects, ...flagged.filter(flaggedProject => !dueProjects.some(due => due.id === flaggedProject.id))].map(
-    summary => ({ summary, problemFlag: details.get(summary.id)?.problemFlag ?? false }),
-  );
+export const loadMentorOverview = async (signal: AbortSignal): Promise<MentorOverviewData> => {
+  const analytics = await mentorApi.analyticsOverview(signal);
+  const sorted = [...analytics.projects].sort(byDeadline);
+  const projectsToWatch = [...analytics.projects]
+    .filter(project => project.riskReasons.length > 0 || project.status !== 'COMPLETED')
+    .sort((left, right) => right.riskReasons.length - left.riskReasons.length || byDeadline(left, right))
+    .slice(0, 8);
   return {
-    submittedProjects: byDeadline.filter(project => project.status === 'SUBMITTED').slice(0, 5),
-    reviewProjects: byDeadline.filter(project => project.status === 'REVIEW').slice(0, 5),
+    analytics,
+    submittedProjects: sorted.filter(project => project.status === 'SUBMITTED').slice(0, 5),
+    reviewProjects: sorted.filter(project => project.status === 'REVIEW').slice(0, 5),
     projectsToWatch,
   };
 };

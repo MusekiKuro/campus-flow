@@ -781,6 +781,84 @@ export type AssistantChatResponse = {
   model: string;
 };
 
+export type MentorRiskReason = 'PROBLEM_FLAG' | 'OVERDUE_PROJECT' | 'DEADLINE_AT_RISK' | 'INACTIVE_TEAM' | 'BOTTLENECK_REVIEW';
+
+export type MentorProjectHealthDTO = {
+  projectId: Id;
+  title: string;
+  teamId: Id;
+  teamName: string;
+  status: ProjectStatus;
+  deadline: LocalDate;
+  progressPercent: number;
+  lastActivityAt?: Instant;
+  daysSinceActivity?: number;
+  riskReasons: MentorRiskReason[];
+  overdueTaskCount: number;
+  uncheckedMilestoneCount: number;
+  problemFlag: boolean;
+};
+
+export type MentorAnalyticsOverviewDTO = {
+  totalProjects: number;
+  activeProjects: number;
+  atRiskProjects: number;
+  overdueProjects: number;
+  inactiveTeams: number;
+  reviewBottlenecks: number;
+  problemProjects: number;
+  projects: MentorProjectHealthDTO[];
+};
+
+export type ContributionFlag = 'ZERO_ACTIVITY' | 'WORKLOAD_SKEW';
+
+export type ParticipantContributionDTO = {
+  user: UserSummaryDTO;
+  teamRole: TeamRole;
+  activeMember: boolean;
+  todoCount: number;
+  inProgressCount: number;
+  reviewCount: number;
+  doneCount: number;
+  overdueTaskCount: number;
+  returnedFromReviewCount: number;
+  commentCount: number;
+  attachmentCount: number;
+  lastActivityAt?: Instant;
+  flags: ContributionFlag[];
+};
+
+export type ProjectContributionsDTO = {
+  projectId: Id;
+  totalDoneTasks: number;
+  participants: ParticipantContributionDTO[];
+};
+
+export type ProjectStageFunnelDTO = {
+  DRAFT: number;
+  SUBMITTED: number;
+  APPROVED: number;
+  REJECTED: number;
+  IN_PROGRESS: number;
+  REVIEW: number;
+  COMPLETED: number;
+};
+
+export type WeeklyVelocityPointDTO = {
+  weekStart: LocalDate;
+  tasksCreated: number;
+  tasksDone: number;
+  milestonesCompleted: number;
+};
+
+export type MentorPipelineAnalyticsDTO = {
+  stageFunnel: ProjectStageFunnelDTO;
+  initialRejectionRate: number;
+  reviewReturnRate: number;
+  medianReviewWaitHours?: number;
+  weeklyVelocity: WeeklyVelocityPointDTO[];
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -3516,3 +3594,82 @@ export type ListAdminTeamsResponses = {
 };
 
 export type ListAdminTeamsResponse = ListAdminTeamsResponses[keyof ListAdminTeamsResponses];
+
+export type GetMentorAnalyticsOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/mentor/analytics/overview';
+};
+
+export type GetMentorAnalyticsOverviewErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetMentorAnalyticsOverviewError = GetMentorAnalyticsOverviewErrors[keyof GetMentorAnalyticsOverviewErrors];
+
+export type GetMentorAnalyticsOverviewResponses = {
+  /**
+   * Mentor analytics overview
+   */
+  200: MentorAnalyticsOverviewDTO;
+};
+
+export type GetMentorAnalyticsOverviewResponse = GetMentorAnalyticsOverviewResponses[keyof GetMentorAnalyticsOverviewResponses];
+
+export type GetProjectContributionsData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/projects/{id}/analytics/contributions';
+};
+
+export type GetProjectContributionsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetProjectContributionsError = GetProjectContributionsErrors[keyof GetProjectContributionsErrors];
+
+export type GetProjectContributionsResponses = {
+  /**
+   * Project participant contributions
+   */
+  200: ProjectContributionsDTO;
+};
+
+export type GetProjectContributionsResponse = GetProjectContributionsResponses[keyof GetProjectContributionsResponses];
+
+export type GetMentorAnalyticsVelocityData = {
+  body?: never;
+  path?: never;
+  query?: {
+    weeks?: number;
+  };
+  url: '/api/mentor/analytics/velocity';
+};
+
+export type GetMentorAnalyticsVelocityErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetMentorAnalyticsVelocityError = GetMentorAnalyticsVelocityErrors[keyof GetMentorAnalyticsVelocityErrors];
+
+export type GetMentorAnalyticsVelocityResponses = {
+  /**
+   * Mentor pipeline and velocity analytics
+   */
+  200: MentorPipelineAnalyticsDTO;
+};
+
+export type GetMentorAnalyticsVelocityResponse = GetMentorAnalyticsVelocityResponses[keyof GetMentorAnalyticsVelocityResponses];

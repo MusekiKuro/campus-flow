@@ -14,6 +14,7 @@ import { message, type MessageKey } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 import { useTeamSession } from '../teams/team-session';
 import { projectApi } from '../projects/project-api';
+import { TeamContributionPanel } from '../projects/team-contribution-panel';
 
 type ScoreField = 'ideaScore' | 'implementationScore' | 'taskScore' | 'technicalScore' | 'presentationScore';
 type EvaluationField = ScoreField | 'feedback' | 'reason';
@@ -636,6 +637,7 @@ export const EvaluationTab = ({ project, onChanged }: { project: ProjectDTO; onC
             </section>
           )}
           {noticeKey && !canReview && <p role="status">{localeText(noticeKey)}</p>}
+          {(currentRole === 'MENTOR' || currentRole === 'ADMIN') && <TeamContributionPanel projectId={project.id} role={currentRole} />}
         </>
       ) : (
         <RequestState state="error" retry={() => setRetryGeneration(value => value + 1)} />

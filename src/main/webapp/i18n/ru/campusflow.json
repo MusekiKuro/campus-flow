@@ -483,6 +483,13 @@
     "taskPriorityLOW": "Низкий",
     "taskPriorityMEDIUM": "Средний",
     "taskPriorityHIGH": "Высокий",
-    "taskPriorityCRITICAL": "Критический"
+    "taskPriorityCRITICAL": "Критический",
+    "mentorAnalytics": "Аналитика",
+    "dashboardOpenAnalytics": "Открыть аналитику наставника",
+    "mentorRiskPROBLEM_FLAG": "Проблемный проект",
+    "mentorRiskOVERDUE_PROJECT": "Просрочен",
+    "mentorRiskDEADLINE_AT_RISK": "Риск срыва срока",
+    "mentorRiskINACTIVE_TEAM": "Нет активности",
+    "mentorRiskBOTTLENECK_REVIEW": "Задержка проверки"
   }
 }

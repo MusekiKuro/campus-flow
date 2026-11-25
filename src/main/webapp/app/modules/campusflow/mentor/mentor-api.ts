@@ -1,5 +1,7 @@
 import axios from 'axios';
 import type {
+  MentorAnalyticsOverviewDTO,
+  MentorPipelineAnalyticsDTO,
   PageProjectSummaryDTO,
   ProjectActionRequest,
   ProjectDTO,
@@ -16,4 +18,8 @@ export const mentorApi = {
     (await axios.post<ProjectDTO>(`api/projects/${id}/actions/approve`, request)).data,
   reject: async (id: number, request: ReasonedProjectActionRequest): Promise<ProjectDTO> =>
     (await axios.post<ProjectDTO>(`api/projects/${id}/actions/reject`, request)).data,
+  analyticsOverview: async (signal?: AbortSignal): Promise<MentorAnalyticsOverviewDTO> =>
+    (await axios.get<MentorAnalyticsOverviewDTO>('api/mentor/analytics/overview', { signal })).data,
+  analyticsVelocity: async (weeks = 8, signal?: AbortSignal): Promise<MentorPipelineAnalyticsDTO> =>
+    (await axios.get<MentorPipelineAnalyticsDTO>('api/mentor/analytics/velocity', { params: { weeks }, signal })).data,
 };

@@ -483,6 +483,13 @@
     "taskPriorityLOW": "Төмен",
     "taskPriorityMEDIUM": "Орташа",
     "taskPriorityHIGH": "Жоғары",
-    "taskPriorityCRITICAL": "Шұғыл"
+    "taskPriorityCRITICAL": "Шұғыл",
+    "mentorAnalytics": "Аналитика",
+    "dashboardOpenAnalytics": "Жетекші аналитикасын ашу",
+    "mentorRiskPROBLEM_FLAG": "Мәселелі жоба",
+    "mentorRiskOVERDUE_PROJECT": "Мерзімі өткен",
+    "mentorRiskDEADLINE_AT_RISK": "Мерзім қаупі",
+    "mentorRiskINACTIVE_TEAM": "Белсенділік жоқ",
+    "mentorRiskBOTTLENECK_REVIEW": "Тексеру кідірісі"
   }
 }

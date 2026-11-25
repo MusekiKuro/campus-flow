@@ -36,6 +36,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
         "com.campusflow.attachment",
         "com.campusflow.notification",
         "com.campusflow.dashboard",
+        "com.campusflow.analytics",
         "com.campusflow.assistant",
     }
 )
@@ -76,8 +77,11 @@ public class ApiProblemAdvice {
         List<ApiProblem.FieldError> fields = new ArrayList<>();
         error.getParameterValidationResults().forEach(result -> {
             if (result instanceof ParameterErrors parameterErrors && parameterErrors.hasFieldErrors()) {
-                parameterErrors.getFieldErrors().forEach(field -> fields.add(new ApiProblem.FieldError(
-                    field.getField(), field.getCode() == null ? "invalid" : field.getCode())));
+                parameterErrors
+                    .getFieldErrors()
+                    .forEach(field ->
+                        fields.add(new ApiProblem.FieldError(field.getField(), field.getCode() == null ? "invalid" : field.getCode()))
+                    );
                 return;
             }
             String name = result.getMethodParameter().getParameterName();

@@ -5,6 +5,7 @@ import type {
   EvaluationRequest,
   PageProjectSummaryDTO,
   ProjectActionRequest,
+  ProjectContributionsDTO,
   ProjectDTO,
   ProjectDraft,
   ProjectFilter,
@@ -54,4 +55,6 @@ export const projectApi = {
     (await axios.post<ProjectDTO>(`api/projects/${id}/final-review/return`, request, { signal })).data,
   acceptAndEvaluate: async (id: number, request: EvaluationRequest, signal?: AbortSignal): Promise<EvaluationDTO> =>
     (await axios.post<EvaluationDTO>(`api/projects/${id}/final-review/accept`, request, { signal })).data,
+  contributions: async (id: number, signal?: AbortSignal): Promise<ProjectContributionsDTO> =>
+    (await axios.get<ProjectContributionsDTO>(`api/projects/${id}/analytics/contributions`, { signal })).data,
 };

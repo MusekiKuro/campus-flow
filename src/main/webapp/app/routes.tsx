@@ -23,7 +23,7 @@ import { Users } from 'app/modules/campusflow/admin/users';
 import { Categories } from 'app/modules/campusflow/admin/categories';
 import { AdminProjectAssignments } from 'app/modules/campusflow/admin/project-assignments';
 import { AdminTeams } from 'app/modules/campusflow/admin/admin-teams';
-import { MentorProjects } from 'app/modules/campusflow/mentor';
+import { MentorAnalyticsPage, MentorProjects, MentorTeamsPage } from 'app/modules/campusflow/mentor';
 import { ProjectForm } from 'app/modules/campusflow/projects/project-form';
 import { ProjectList } from 'app/modules/campusflow/projects/project-list';
 import { ProjectRedirect, ProjectWorkspace } from 'app/modules/campusflow/projects/project-workspace';
@@ -161,6 +161,22 @@ const AppRoutes = () => (
         element={
           <Access roles={['MENTOR']}>
             <MentorProjects queue="submitted" />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/teams"
+        element={
+          <Access roles={['MENTOR']}>
+            <MentorTeamsPage />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/analytics"
+        element={
+          <Access roles={['MENTOR']}>
+            <MentorAnalyticsPage />
           </Access>
         }
       />

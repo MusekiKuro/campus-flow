@@ -1,11 +1,4 @@
-import type {
-  MentorDashboardDTO,
-  PageProjectSummaryDTO,
-  PageTaskDTO,
-  ProjectDTO,
-  ProjectSummaryDTO,
-  TaskDTO,
-} from 'app/shared/api/campusflow';
+import type { MentorAnalyticsOverviewDTO, PageProjectSummaryDTO, PageTaskDTO, ProjectSummaryDTO, TaskDTO } from 'app/shared/api/campusflow';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mentorApi } from '../mentor/mentor-api';
 import { projectApi } from '../projects/project-api';
@@ -39,35 +32,6 @@ const taskPage = (totalElements: number): PageTaskDTO => ({
   size: 1,
   totalElements,
   totalPages: totalElements ? totalElements : 0,
-});
-
-const mentorDashboard: MentorDashboardDTO = {
-  role: 'MENTOR',
-  assignedCount: 21,
-  activeCount: 18,
-  submittedCount: 1,
-  reviewCount: 1,
-  completedCount: 1,
-  problemCount: 1,
-  overdueCount: 2,
-};
-
-const detail = (id: number, problemFlag: boolean): ProjectDTO => ({
-  id,
-  teamId: 5,
-  categoryId: 2,
-  mentorId: 4,
-  title: `Project ${id}`,
-  description: 'Project details',
-  status: 'COMPLETED',
-  startDate: '2026-09-01',
-  deadline: '2026-10-10',
-  createdByUserId: 3,
-  problemFlag,
-  submissionNumber: 1,
-  version: 1,
-  createdAt: '2026-09-01T00:00:00Z',
-  updatedAt: '2026-10-10T00:00:00Z',
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -106,43 +70,70 @@ describe('dashboard overview data', () => {
     ]);
   });
 
-  it('scans every mentor project page with bounded detail reads so a late completed problem project is not hidden', async () => {
-    const firstPageProjects = Array.from({ length: 20 }, (_, index) => {
-      const id = index + 1;
-      const status = id === 1 ? 'SUBMITTED' : id === 2 ? 'REVIEW' : id === 3 ? 'COMPLETED' : 'IN_PROGRESS';
-      return summary(id, { status, deadline: `2026-10-${String(id).padStart(2, '0')}` });
-    });
-    const lateProblem = summary(21, { status: 'COMPLETED', deadline: '2026-10-01' });
-    vi.spyOn(mentorApi, 'listProjects')
-      .mockResolvedValueOnce(projectPage(firstPageProjects, 0, 21, 2))
-      .mockResolvedValueOnce(projectPage([lateProblem], 1, 21, 2));
-    let activeDetails = 0;
-    let maximumActiveDetails = 0;
-    const details = vi.spyOn(projectApi, 'detail').mockImplementation(async id => {
-      activeDetails += 1;
-      maximumActiveDetails = Math.max(maximumActiveDetails, activeDetails);
-      await Promise.resolve();
-      activeDetails -= 1;
-      return detail(id, id === 21);
-    });
+  it('loads mentor overview from single server analytics DTO without N+1 calls', async () => {
+    const analytics: MentorAnalyticsOverviewDTO = {
+      totalProjects: 3,
+      activeProjects: 2,
+      atRiskProjects: 1,
+      overdueProjects: 0,
+      inactiveTeams: 0,
+      reviewBottlenecks: 0,
+      problemProjects: 1,
+      projects: [
+        {
+          projectId: 1,
+          title: 'Submitted 1',
+          teamId: 5,
+          teamName: 'Team 1',
+          status: 'SUBMITTED',
+          deadline: '2026-10-18',
+          progressPercent: 10,
+          riskReasons: [],
+          overdueTaskCount: 0,
+          uncheckedMilestoneCount: 0,
+          problemFlag: false,
+        },
+        {
+          projectId: 2,
+          title: 'Review 2',
+          teamId: 5,
+          teamName: 'Team 2',
+          status: 'REVIEW',
+          deadline: '2026-10-19',
+          progressPercent: 90,
+          riskReasons: [],
+          overdueTaskCount: 0,
+          uncheckedMilestoneCount: 0,
+          problemFlag: false,
+        },
+        {
+          projectId: 21,
+          title: 'Flagged 21',
+          teamId: 6,
+          teamName: 'Team 21',
+          status: 'COMPLETED',
+          deadline: '2026-10-01',
+          progressPercent: 100,
+          riskReasons: ['PROBLEM_FLAG'],
+          overdueTaskCount: 0,
+          uncheckedMilestoneCount: 0,
+          problemFlag: true,
+        },
+      ],
+    };
+    const spy = vi.spyOn(mentorApi, 'analyticsOverview').mockResolvedValue(analytics);
 
-    const result = await loadMentorOverview(mentorDashboard, new AbortController().signal);
+    const result = await loadMentorOverview(new AbortController().signal);
 
-    expect(mentorApi.listProjects).toHaveBeenNthCalledWith(1, 0, {}, expect.any(AbortSignal));
-    expect(mentorApi.listProjects).toHaveBeenNthCalledWith(2, 1, {}, expect.any(AbortSignal));
-    expect(result.submittedProjects.map(project => project.id)).toEqual([1]);
-    expect(result.reviewProjects.map(project => project.id)).toEqual([2]);
-    expect(result.projectsToWatch.some(project => project.summary.id === 21 && project.problemFlag)).toBe(true);
-    expect(result.projectsToWatch.some(project => project.summary.status === 'COMPLETED' && !project.problemFlag)).toBe(false);
-    expect(details).toHaveBeenCalledWith(21, expect.any(AbortSignal));
-    expect(maximumActiveDetails).toBeLessThanOrEqual(4);
-    expect(maximumActiveDetails).toBeGreaterThan(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(result.submittedProjects.map(item => item.projectId)).toEqual([1]);
+    expect(result.reviewProjects.map(item => item.projectId)).toEqual([2]);
+    expect(result.projectsToWatch.map(item => item.projectId)).toEqual([21, 1, 2]);
   });
 
-  it('fails the overview instead of reporting an empty problem list when scoped detail reads fail', async () => {
-    vi.spyOn(mentorApi, 'listProjects').mockResolvedValue(projectPage([summary(1)], 0, 1, 1));
-    vi.spyOn(projectApi, 'detail').mockRejectedValue(new Error('detail unavailable'));
+  it('fails the overview when analyticsOverview fails', async () => {
+    vi.spyOn(mentorApi, 'analyticsOverview').mockRejectedValue(new Error('analytics unavailable'));
 
-    await expect(loadMentorOverview(mentorDashboard, new AbortController().signal)).rejects.toThrow('detail unavailable');
+    await expect(loadMentorOverview(new AbortController().signal)).rejects.toThrow('analytics unavailable');
   });
 });

@@ -35,6 +35,7 @@ tags:
   - name: Notifications
   - name: Dashboard
   - name: Assistant
+  - name: Analytics
 
 components:
   securitySchemes:
@@ -1722,6 +1723,242 @@ components:
           type: string
           description: Configured model of the provider whose validated answer was accepted; may name a router such as openrouter/free.
 
+    MentorRiskReason:
+      type: string
+      enum: [PROBLEM_FLAG, OVERDUE_PROJECT, DEADLINE_AT_RISK, INACTIVE_TEAM, BOTTLENECK_REVIEW]
+    MentorProjectHealthDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          projectId,
+          title,
+          teamId,
+          teamName,
+          status,
+          deadline,
+          progressPercent,
+          riskReasons,
+          overdueTaskCount,
+          uncheckedMilestoneCount,
+          problemFlag,
+        ]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        teamId:
+          $ref: '#/components/schemas/Id'
+        teamName:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        lastActivityAt:
+          $ref: '#/components/schemas/Instant'
+        daysSinceActivity:
+          type: integer
+          minimum: 0
+        riskReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/MentorRiskReason'
+        overdueTaskCount:
+          type: integer
+          minimum: 0
+        uncheckedMilestoneCount:
+          type: integer
+          minimum: 0
+        problemFlag:
+          type: boolean
+    MentorAnalyticsOverviewDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          totalProjects,
+          activeProjects,
+          atRiskProjects,
+          overdueProjects,
+          inactiveTeams,
+          reviewBottlenecks,
+          problemProjects,
+          projects,
+        ]
+      properties:
+        totalProjects:
+          type: integer
+          minimum: 0
+        activeProjects:
+          type: integer
+          minimum: 0
+        atRiskProjects:
+          type: integer
+          minimum: 0
+        overdueProjects:
+          type: integer
+          minimum: 0
+        inactiveTeams:
+          type: integer
+          minimum: 0
+        reviewBottlenecks:
+          type: integer
+          minimum: 0
+        problemProjects:
+          type: integer
+          minimum: 0
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/MentorProjectHealthDTO'
+
+    ContributionFlag:
+      type: string
+      enum: [ZERO_ACTIVITY, WORKLOAD_SKEW]
+    ParticipantContributionDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          user,
+          teamRole,
+          activeMember,
+          todoCount,
+          inProgressCount,
+          reviewCount,
+          doneCount,
+          overdueTaskCount,
+          returnedFromReviewCount,
+          commentCount,
+          attachmentCount,
+          flags,
+        ]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummaryDTO'
+        teamRole:
+          $ref: '#/components/schemas/TeamRole'
+        activeMember:
+          type: boolean
+        todoCount:
+          type: integer
+          minimum: 0
+        inProgressCount:
+          type: integer
+          minimum: 0
+        reviewCount:
+          type: integer
+          minimum: 0
+        doneCount:
+          type: integer
+          minimum: 0
+        overdueTaskCount:
+          type: integer
+          minimum: 0
+        returnedFromReviewCount:
+          type: integer
+          minimum: 0
+        commentCount:
+          type: integer
+          minimum: 0
+        attachmentCount:
+          type: integer
+          minimum: 0
+        lastActivityAt:
+          $ref: '#/components/schemas/Instant'
+        flags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContributionFlag'
+    ProjectContributionsDTO:
+      type: object
+      additionalProperties: false
+      required: [projectId, totalDoneTasks, participants]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        totalDoneTasks:
+          type: integer
+          minimum: 0
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipantContributionDTO'
+
+    ProjectStageFunnelDTO:
+      type: object
+      additionalProperties: false
+      required: [DRAFT, SUBMITTED, APPROVED, REJECTED, IN_PROGRESS, REVIEW, COMPLETED]
+      properties:
+        DRAFT:
+          type: integer
+          minimum: 0
+        SUBMITTED:
+          type: integer
+          minimum: 0
+        APPROVED:
+          type: integer
+          minimum: 0
+        REJECTED:
+          type: integer
+          minimum: 0
+        IN_PROGRESS:
+          type: integer
+          minimum: 0
+        REVIEW:
+          type: integer
+          minimum: 0
+        COMPLETED:
+          type: integer
+          minimum: 0
+    WeeklyVelocityPointDTO:
+      type: object
+      additionalProperties: false
+      required: [weekStart, tasksCreated, tasksDone, milestonesCompleted]
+      properties:
+        weekStart:
+          $ref: '#/components/schemas/LocalDate'
+        tasksCreated:
+          type: integer
+          minimum: 0
+        tasksDone:
+          type: integer
+          minimum: 0
+        milestonesCompleted:
+          type: integer
+          minimum: 0
+    MentorPipelineAnalyticsDTO:
+      type: object
+      additionalProperties: false
+      required: [stageFunnel, initialRejectionRate, reviewReturnRate, weeklyVelocity]
+      properties:
+        stageFunnel:
+          $ref: '#/components/schemas/ProjectStageFunnelDTO'
+        initialRejectionRate:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+        reviewReturnRate:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+        medianReviewWaitHours:
+          type: number
+          format: double
+          minimum: 0
+        weeklyVelocity:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyVelocityPointDTO'
+
 paths:
   /api/auth/register:
     post:
@@ -3190,5 +3427,51 @@ paths:
           {
             description: Administrative team list,
             content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TeamDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/mentor/analytics/overview:
+    get:
+      tags: [Analytics]
+      operationId: getMentorAnalyticsOverview
+      summary: Server-computed risk radar and health overview across all projects mentored by the current mentor.
+      responses:
+        '200':
+          {
+            description: Mentor analytics overview,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MentorAnalyticsOverviewDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{id}/analytics/contributions:
+    get:
+      tags: [Analytics, Projects]
+      operationId: getProjectContributions
+      summary: Per-participant contribution metrics for a project (accessible to assigned MENTOR, ADMIN, and project team LEADER).
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          {
+            description: Project participant contributions,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectContributionsDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/mentor/analytics/velocity:
+    get:
+      tags: [Analytics]
+      operationId: getMentorAnalyticsVelocity
+      summary: Project stage funnel, review conversion rates, and weekly velocity for the current mentor.
+      parameters:
+        - name: weeks
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 8
+      responses:
+        '200':
+          {
+            description: Mentor pipeline and velocity analytics,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MentorPipelineAnalyticsDTO' } } },
           }
         default: { $ref: '#/components/responses/Problem' }
