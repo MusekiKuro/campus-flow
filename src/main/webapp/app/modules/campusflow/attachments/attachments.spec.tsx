@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
-import type { AccountDTO, AttachmentDTO, ProjectDTO } from 'app/shared/api/campusflow';
+import type { AccountDTO, AttachmentDTO, Locale, ProjectDTO } from 'app/shared/api/campusflow';
 import authentication, { initialState } from 'app/shared/reducers/authentication';
 import locale from 'app/shared/reducers/locale';
 import { attachmentApi } from './attachment-api';
@@ -49,18 +49,18 @@ const attachment = (overrides: Partial<AttachmentDTO> = {}): AttachmentDTO => ({
   ...overrides,
 });
 
-const makeStore = (currentAccount: AccountDTO) =>
+const makeStore = (currentAccount: AccountDTO, currentLocale: Locale = 'en') =>
   configureStore({
     reducer: { authentication, locale },
     preloadedState: {
       authentication: { ...initialState, account: currentAccount, isAuthenticated: true, sessionHasBeenFetched: true },
-      locale: { currentLocale: 'en', loadedKeys: ['en'], lastChange: 0 },
+      locale: { currentLocale, loadedKeys: [currentLocale], lastChange: 0 },
     },
   });
 
-const setup = (options: { role?: AccountDTO['role']; project?: ProjectDTO; taskId?: number; canWrite?: boolean } = {}) => {
+const setup = (options: { role?: AccountDTO['role']; project?: ProjectDTO; taskId?: number; canWrite?: boolean; locale?: Locale } = {}) => {
   const currentAccount = { ...account, role: options.role ?? 'STUDENT' };
-  const store = makeStore(currentAccount);
+  const store = makeStore(currentAccount, options.locale);
   const view = render(
     <Provider store={store}>
       <AttachmentPanel project={options.project ?? project} taskId={options.taskId} canWrite={options.canWrite ?? true} />
@@ -146,6 +146,65 @@ describe('AttachmentPanel', () => {
     expect(screen.getByText('report.pdf')).toBeTruthy();
     expect(attachmentApi.upload).toHaveBeenCalledTimes(1);
   });
+
+  const storageLocales = [
+    {
+      locale: 'en' as const,
+      choose: 'Choose a file',
+      upload: 'Upload file',
+      reload: 'Reload files before resolving',
+      messages: [
+        'storage has reached its limit',
+        'insufficient free disk space',
+        'Another file is being saved',
+        'storage is temporarily unavailable',
+      ],
+    },
+    {
+      locale: 'ru' as const,
+      choose: 'Выбрать файл',
+      upload: 'Загрузить файл',
+      reload: 'Обновить список перед решением',
+      messages: ['хранилище вложений достигло лимита', 'недостаточно свободного места', 'сохраняется другой файл', 'временно недоступно'],
+    },
+    {
+      locale: 'kk' as const,
+      choose: 'Файл таңдау',
+      upload: 'Файлды жүктеу',
+      reload: 'Шешім алдында тізімді жаңарту',
+      messages: ['қоймасы шегіне жетті', 'бос орын жеткіліксіз', 'басқа файл сақталуда', 'уақытша қолжетімсіз'],
+    },
+  ];
+  const storageErrors = [
+    { status: 507, code: 'attachment.storageQuotaExceeded' },
+    { status: 507, code: 'attachment.storageSpaceLow' },
+    { status: 503, code: 'attachment.storageBusy' },
+    { status: 503, code: 'attachment.storageUnavailable' },
+  ];
+
+  for (const language of storageLocales) {
+    it.each(storageErrors.map((error, index) => ({ ...error, message: language.messages[index] })))(
+      'keeps the selected file and permits a manual retry for $code in ' + language.locale,
+      async ({ status, code, message }) => {
+        vi.mocked(attachmentApi.upload)
+          .mockRejectedValueOnce({ isAxiosError: true, response: { status, data: { code } } })
+          .mockResolvedValueOnce(attachment({ fileName: 'report.pdf' }));
+        setup({ locale: language.locale });
+        const file = new File(['report'], 'report.pdf', { type: 'application/pdf' });
+        fireEvent.change(await screen.findByLabelText(language.choose), { target: { files: [file] } });
+        fireEvent.click(screen.getByRole('button', { name: language.upload }));
+
+        expect((await screen.findByRole('alert')).textContent).toContain(message);
+        expect(screen.getByText('report.pdf')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: language.reload })).toBeNull();
+        expect(attachmentApi.upload).toHaveBeenCalledTimes(1);
+        const retry = screen.getByRole('button', { name: language.upload }) as HTMLButtonElement;
+        await waitFor(() => expect(retry.disabled).toBe(false));
+        fireEvent.click(retry);
+        await waitFor(() => expect(attachmentApi.upload).toHaveBeenCalledTimes(2));
+      },
+    );
+  }
 
   it('keeps write controls closed after the current API context denies an upload', async () => {
     vi.mocked(attachmentApi.upload).mockRejectedValue({ isAxiosError: true, response: { status: 403 } });

@@ -1742,6 +1742,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountDTO'
+        '429':
+          description: Too many registration attempts from this client.
+          headers:
+            Retry-After:
+              description: Seconds until another attempt can be made.
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiProblem'
         default:
           $ref: '#/components/responses/Problem'
   /api/auth/login:
@@ -1762,6 +1772,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResult'
+        '429':
+          description: Too many login attempts from this client.
+          headers:
+            Retry-After:
+              description: Seconds until another attempt can be made.
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiProblem'
         default:
           $ref: '#/components/responses/Problem'
   /api/auth/logout:
@@ -3047,6 +3067,12 @@ paths:
       tags: [Attachments]
       operationId: uploadAttachment
       summary: At most 20 MiB of verified PDF, DOCX, PPTX, PNG, JPG or ZIP content.
+      description: >-
+        Also subject to a global retained storage quota and minimum free disk space.
+        Quota accounting includes soft-deleted and unreferenced files on disk;
+        deleting an attachment does not release capacity. A rejected storage write
+        does not create attachment metadata. Concurrent writes use a shared filesystem
+        lock and may receive a retryable 503 response.
       requestBody:
         required: true
         content:
@@ -3065,6 +3091,23 @@ paths:
             description: Private attachment metadata,
             content: { application/json: { schema: { $ref: '#/components/schemas/AttachmentDTO' } } },
           }
+        '507':
+          description: >-
+            Storage write rejected. ApiProblem.code is attachment.storageQuotaExceeded
+            for the global storage quota, or attachment.storageSpaceLow for the free-space reserve.
+            Contact an administrator; the per-file 20 MiB limit is a separate constraint.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiProblem' }
+        '503':
+          description: >-
+            Storage write rejected before attachment metadata was inserted.
+            ApiProblem.code is attachment.storageBusy if another writer owns the lock
+            (retry later), or attachment.storageUnavailable for storage I/O,
+            accounting or filesystem capability failures (administrator intervention may be needed).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiProblem' }
         default: { $ref: '#/components/responses/Problem' }
   /api/attachments/{id}:
     parameters:

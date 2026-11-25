@@ -43,20 +43,24 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @Import(NotificationEmailGatewayIT.GatewayTestConfiguration.class)
-@TestPropertySource(properties = {
-    "campusflow.notifications.email.enabled=true",
-    "campusflow.notifications.poll-interval-ms=2147483647"
-})
+@TestPropertySource(properties = { "campusflow.notifications.email.enabled=true", "campusflow.notifications.poll-interval-ms=2147483647" })
 class NotificationEmailGatewayIT extends NotificationTestSupport {
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(3);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static GatewayHarness gatewayHarness;
 
-    @Autowired NotificationEventProcessor eventProcessor;
-    @Autowired JdbcTemplate jdbcTemplate;
-    @Autowired ObservedHttpEmailGateway observedGateway;
-    @Autowired AutowireCapableBeanFactory beanFactory;
+    @Autowired
+    NotificationEventProcessor eventProcessor;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    ObservedHttpEmailGateway observedGateway;
+
+    @Autowired
+    AutowireCapableBeanFactory beanFactory;
 
     private List<SuspendedDelivery> suspendedDeliveries = List.of();
 
@@ -74,14 +78,16 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
             suspendedDeliveries = jdbcTemplate.query(
                 "select id,next_attempt_at from cf_notification_delivery where channel='EMAIL' " +
                     "and status in ('PENDING','RETRYABLE','UNKNOWN') and next_attempt_at is not null order by id",
-                (rs, row) -> new SuspendedDelivery(rs.getLong("id"), rs.getTimestamp("next_attempt_at")));
+                (rs, row) -> new SuspendedDelivery(rs.getLong("id"), rs.getTimestamp("next_attempt_at"))
+            );
             for (SuspendedDelivery delivery : suspendedDeliveries) {
                 jdbcTemplate.update("update cf_notification_delivery set next_attempt_at=null where id=?", delivery.id());
             }
             Integer dueDeliveries = jdbcTemplate.queryForObject(
                 "select count(*) from cf_notification_delivery where channel='EMAIL' " +
                     "and status in ('PENDING','RETRYABLE','UNKNOWN') and next_attempt_at<=now()",
-                Integer.class);
+                Integer.class
+            );
             assertThat(dueDeliveries).as("preexisting email work is suspended before the fixture creates its row").isZero();
         });
     }
@@ -91,9 +97,11 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         try {
             tx.executeWithoutResult(status -> {
                 for (SuspendedDelivery delivery : suspendedDeliveries) {
-                    jdbcTemplate.update("update cf_notification_delivery set next_attempt_at=? " +
-                            "where id=? and next_attempt_at is null",
-                        delivery.nextAttemptAt(), delivery.id());
+                    jdbcTemplate.update(
+                        "update cf_notification_delivery set next_attempt_at=? " + "where id=? and next_attempt_at is null",
+                        delivery.nextAttemptAt(),
+                        delivery.id()
+                    );
                 }
             });
         } finally {
@@ -137,15 +145,18 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         assertThat(deliveryStatus(notificationId, "IN_APP")).isEqualTo("CONFIRMED");
         assertThat(harness().fixture.inbox()).hasSize(1);
         assertThat(harness().proxy.postsFor(key)).hasSize(1);
-        assertThat(observedGateway.callsFor(key)).singleElement()
+        assertThat(observedGateway.callsFor(key))
+            .singleElement()
             .satisfies(call -> assertThat(call.transactionActive()).isFalse());
 
         JsonNode originalEnvelope = json.readTree((String) first.get("email_message_json"));
         String changedAddress = "changed-" + UUID.randomUUID() + "@example.invalid";
-        tx.executeWithoutResult(status -> jdbcTemplate.update(
-            "update jhi_user set email=?,lang_key='en' where id=?", changedAddress, fixture.member().id()));
-        tx.executeWithoutResult(status -> jdbcTemplate.update(
-            "update cf_notification_delivery set next_attempt_at=now() where id=?", first.get("id")));
+        tx.executeWithoutResult(status ->
+            jdbcTemplate.update("update jhi_user set email=?,lang_key='en' where id=?", changedAddress, fixture.member().id())
+        );
+        tx.executeWithoutResult(status ->
+            jdbcTemplate.update("update cf_notification_delivery set next_attempt_at=now() where id=?", first.get("id"))
+        );
 
         NotificationEmailDeliveryWorker restartedWorkerInstance = newWorker();
         assertThat(restartedWorkerInstance).isNotSameAs(firstWorker);
@@ -158,22 +169,27 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         assertThat(confirmed.get("locale")).isEqualTo("kk");
         assertThat(confirmed.get("first_attempt_at")).isEqualTo(unknown.get("first_attempt_at"));
         assertThat(confirmed.get("idempotency_expires_at")).isEqualTo(unknown.get("idempotency_expires_at"));
-        assertThat(confirmed.get("email_message_json")).isEqualTo(first.get("email_message_json"));
+        JsonNode confirmedEnvelope = json.readTree((String) confirmed.get("email_message_json"));
+        assertThat(confirmedEnvelope.path("_deliveryGateway").asText()).isEqualTo("local-fake-v1");
+        var messageWithoutBinding = ((tools.jackson.databind.node.ObjectNode) confirmedEnvelope).deepCopy();
+        messageWithoutBinding.remove("_deliveryGateway");
+        assertThat(messageWithoutBinding).isEqualTo(originalEnvelope);
         assertThat(confirmed.get("next_attempt_at")).isNull();
         assertThat(harness().proxy.postsFor(key)).hasSize(2);
         assertThat(harness().proxy.postsFor(key).get(0).statusCode()).isNull();
         assertThat(harness().proxy.postsFor(key).get(1).statusCode()).isEqualTo(200);
         assertThat(JSON.readTree(harness().proxy.postsFor(key).get(0).requestBody())).isEqualTo(originalEnvelope);
         assertThat(JSON.readTree(harness().proxy.postsFor(key).get(1).requestBody())).isEqualTo(originalEnvelope);
-        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(1).responseBody()).path("deduplicated").asBoolean())
-            .isTrue();
+        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(1).responseBody()).path("deduplicated").asBoolean()).isTrue();
         JsonNode inboxEntry = harness().fixture.inbox().get(0);
         assertThat(inboxEntry.path("idempotencyKey").asText()).isEqualTo(key);
         assertThat(inboxEntry.path("email").path("to").asText()).isEqualTo(originalAddress);
         assertThat(inboxEntry.path("email").path("locale").asText()).isEqualTo("kk");
         assertThat(harness().fixture.inbox()).hasSize(1);
         List<ObservedSend> observedCalls = observedGateway.callsFor(key);
-        assertThat(observedCalls).hasSize(2).allSatisfy(call -> assertThat(call.transactionActive()).isFalse());
+        assertThat(observedCalls)
+            .hasSize(2)
+            .allSatisfy(call -> assertThat(call.transactionActive()).isFalse());
         assertThat(observedCalls.get(1).message()).isEqualTo(observedCalls.get(0).message());
         assertThat(deliveryStatus(notificationId, "IN_APP")).isEqualTo("CONFIRMED");
     }
@@ -190,11 +206,17 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         assertThat(dispatchFromCallerTransaction(newWorker())).isEqualTo(1);
         assertThat(emailDelivery(notificationId).get("status")).isEqualTo("UNKNOWN");
         tx.executeWithoutResult(status -> {
-            jdbcTemplate.update("update cf_project_member set left_at=now(),left_by_user_id=?,version=version+1 " +
+            jdbcTemplate.update(
+                "update cf_project_member set left_at=now(),left_by_user_id=?,version=version+1 " +
                     "where project_id=? and user_id=? and left_at is null",
-                fixture.leader().id(), fixture.projectId(), fixture.member().id());
-            jdbcTemplate.update("update cf_notification_delivery set next_attempt_at=now() where notification_id=? " +
-                "and channel='EMAIL'", notificationId);
+                fixture.leader().id(),
+                fixture.projectId(),
+                fixture.member().id()
+            );
+            jdbcTemplate.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? " + "and channel='EMAIL'",
+                notificationId
+            );
         });
 
         assertThat(dispatchFromCallerTransaction(newWorker())).isZero();
@@ -215,56 +237,80 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         String address = configureOnlyMember(fixture, "en");
         harness().fixture.setNextMode("retryable");
         long notificationId = processNewestEvent(fixture, "EVALUATION_RECEIVED");
-        long evaluationId = jdbcTemplate.queryForObject(
-            "select id from cf_evaluation where project_id=?", Long.class, fixture.projectId());
+        long evaluationId = jdbcTemplate.queryForObject("select id from cf_evaluation where project_id=?", Long.class, fixture.projectId());
         String key = (String) emailDelivery(notificationId).get("delivery_key");
 
         assertThat(dispatchFromCallerTransaction(newWorker())).isEqualTo(1);
 
-        assertThat(jdbcTemplate.queryForObject("select status from cf_project where id=?",
-            String.class, fixture.projectId())).isEqualTo("COMPLETED");
-        assertThat(jdbcTemplate.queryForObject("select total_score from cf_evaluation where id=?",
-            Integer.class, evaluationId)).isEqualTo(89);
-        assertThat(jdbcTemplate.queryForObject("select count(*) from cf_evaluation where project_id=?",
-            Integer.class, fixture.projectId())).isEqualTo(1);
-        assertThat(jdbcTemplate.queryForObject("select count(*) from cf_project_history where project_id=? " +
-                "and event_type='COMPLETED'", Integer.class, fixture.projectId())).isEqualTo(1);
-        assertThat(jdbcTemplate.queryForObject("select published_at is not null from cf_outbox_event " +
-                "where event_type='EVALUATION_RECEIVED' and project_id=?", Boolean.class, fixture.projectId())).isTrue();
+        assertThat(jdbcTemplate.queryForObject("select status from cf_project where id=?", String.class, fixture.projectId())).isEqualTo(
+            "COMPLETED"
+        );
+        assertThat(jdbcTemplate.queryForObject("select total_score from cf_evaluation where id=?", Integer.class, evaluationId)).isEqualTo(
+            89
+        );
+        assertThat(
+            jdbcTemplate.queryForObject("select count(*) from cf_evaluation where project_id=?", Integer.class, fixture.projectId())
+        ).isEqualTo(1);
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from cf_project_history where project_id=? " + "and event_type='COMPLETED'",
+                Integer.class,
+                fixture.projectId()
+            )
+        ).isEqualTo(1);
+        assertThat(
+            jdbcTemplate.queryForObject(
+                "select published_at is not null from cf_outbox_event " + "where event_type='EVALUATION_RECEIVED' and project_id=?",
+                Boolean.class,
+                fixture.projectId()
+            )
+        ).isTrue();
         assertThat(deliveryStatus(notificationId, "IN_APP")).isEqualTo("CONFIRMED");
         assertThat(emailDelivery(notificationId).get("status")).isEqualTo("RETRYABLE");
         assertThat(emailDelivery(notificationId).get("attempt_count")).isEqualTo(1);
         assertThat(harness().proxy.postsFor(key)).hasSize(1);
         assertThat(harness().proxy.postsFor(key).get(0).statusCode()).isEqualTo(503);
-        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(0).responseBody()).path("outcome").asText())
-            .isEqualTo("RETRYABLE");
-        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(0).requestBody()).path("to").asText())
-            .isEqualTo(address);
+        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(0).responseBody()).path("outcome").asText()).isEqualTo("RETRYABLE");
+        assertThat(JSON.readTree(harness().proxy.postsFor(key).get(0).requestBody()).path("to").asText()).isEqualTo(address);
         assertThat(harness().fixture.inbox()).isEmpty();
-        assertThat(observedGateway.callsFor(key)).singleElement()
+        assertThat(observedGateway.callsFor(key))
+            .singleElement()
             .satisfies(call -> assertThat(call.transactionActive()).isFalse());
     }
 
     private String configureOnlyMember(Fixture fixture, String locale) {
         String address = "member-" + UUID.randomUUID() + "@example.invalid";
         tx.executeWithoutResult(status -> {
-            jdbcTemplate.update("update jhi_user set activated=false where id in (?,?,?,?,?,?)",
-                fixture.leader().id(), fixture.unselected().id(), fixture.outsider().id(), fixture.mentor().id(),
-                fixture.replacement().id(), fixture.admin().id());
-            jdbcTemplate.update("update jhi_user set email=?,lang_key=? where id=?",
-                address, locale, fixture.member().id());
+            jdbcTemplate.update(
+                "update jhi_user set activated=false where id in (?,?,?,?,?,?)",
+                fixture.leader().id(),
+                fixture.unselected().id(),
+                fixture.outsider().id(),
+                fixture.mentor().id(),
+                fixture.replacement().id(),
+                fixture.admin().id()
+            );
+            jdbcTemplate.update("update jhi_user set email=?,lang_key=? where id=?", address, locale, fixture.member().id());
         });
         return address;
     }
 
     private long processNewestEvent(Fixture fixture, String eventType) {
-        Long outboxId = jdbcTemplate.queryForObject("select id from cf_outbox_event where project_id=? " +
-                "and event_type=? order by id desc limit 1", Long.class, fixture.projectId(), eventType);
+        Long outboxId = jdbcTemplate.queryForObject(
+            "select id from cf_outbox_event where project_id=? " + "and event_type=? order by id desc limit 1",
+            Long.class,
+            fixture.projectId(),
+            eventType
+        );
         assertThat(outboxId).isNotNull();
         assertThat(eventProcessor.processOne(outboxId)).isTrue();
-        return jdbcTemplate.queryForObject("select id from cf_notification where project_id=? and recipient_id=? " +
-                "and template_key=? order by id desc limit 1", Long.class,
-            fixture.projectId(), fixture.member().id(), eventType);
+        return jdbcTemplate.queryForObject(
+            "select id from cf_notification where project_id=? and recipient_id=? " + "and template_key=? order by id desc limit 1",
+            Long.class,
+            fixture.projectId(),
+            fixture.member().id(),
+            eventType
+        );
     }
 
     private NotificationEmailDeliveryWorker newWorker() {
@@ -276,15 +322,22 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
     }
 
     private Map<String, Object> emailDelivery(long notificationId) {
-        return jdbcTemplate.queryForMap("select id,status,locale,delivery_key,attempt_count,next_attempt_at,last_error," +
-            "first_attempt_at::text as first_attempt_at,idempotency_expires_at::text as idempotency_expires_at," +
-            "email_message_json::text as email_message_json from cf_notification_delivery " +
-            "where notification_id=? and channel='EMAIL'", notificationId);
+        return jdbcTemplate.queryForMap(
+            "select id,status,locale,delivery_key,attempt_count,next_attempt_at,last_error," +
+                "first_attempt_at::text as first_attempt_at,idempotency_expires_at::text as idempotency_expires_at," +
+                "email_message_json::text as email_message_json from cf_notification_delivery " +
+                "where notification_id=? and channel='EMAIL'",
+            notificationId
+        );
     }
 
     private String deliveryStatus(long notificationId, String channel) {
-        return jdbcTemplate.queryForObject("select status from cf_notification_delivery " +
-            "where notification_id=? and channel=?", String.class, notificationId, channel);
+        return jdbcTemplate.queryForObject(
+            "select status from cf_notification_delivery " + "where notification_id=? and channel=?",
+            String.class,
+            notificationId,
+            channel
+        );
     }
 
     private static synchronized GatewayHarness harness() {
@@ -319,8 +372,7 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
 
         @Override
         public EmailSendResult send(EmailMessage message, String idempotencyKey) {
-            sends.add(new ObservedSend(message, idempotencyKey,
-                TransactionSynchronizationManager.isActualTransactionActive()));
+            sends.add(new ObservedSend(message, idempotencyKey, TransactionSynchronizationManager.isActualTransactionActive()));
             return delegate.send(message, idempotencyKey);
         }
 
@@ -335,7 +387,10 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         }
 
         List<ObservedSend> callsFor(String key) {
-            return sends.stream().filter(call -> key.equals(call.idempotencyKey())).toList();
+            return sends
+                .stream()
+                .filter(call -> key.equals(call.idempotencyKey()))
+                .toList();
         }
 
         void reset() {
@@ -426,7 +481,8 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         private JsonNode json(String path) throws Exception {
             HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder(uri().resolve(path)).timeout(REQUEST_TIMEOUT).GET().build(),
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+            );
             assertThat(response.statusCode()).isEqualTo(200);
             return JSON.readTree(response.body());
         }
@@ -437,9 +493,11 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
                 if (!process.isAlive()) throw new IllegalStateException("Local fake-mail fixture exited during startup");
                 try {
                     JsonNode status = json("/__fixture/status");
-                    if ("ready".equals(status.path("status").asText()) &&
+                    if (
+                        "ready".equals(status.path("status").asText()) &&
                         !status.path("outboundDelivery").asBoolean(true) &&
-                        "memory-only".equals(status.path("persistence").asText())) return;
+                        "memory-only".equals(status.path("persistence").asText())
+                    ) return;
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     throw interrupted;
@@ -483,7 +541,10 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
         }
 
         List<CapturedPost> postsFor(String key) {
-            return posts.stream().filter(post -> key.equals(post.idempotencyKey())).toList();
+            return posts
+                .stream()
+                .filter(post -> key.equals(post.idempotencyKey()))
+                .toList();
         }
 
         void reset() {
@@ -495,8 +556,7 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
             try (exchange) {
                 byte[] requestBody = exchange.getRequestBody().readAllBytes();
                 String key = exchange.getRequestHeaders().getFirst("Idempotency-Key");
-                boolean emailPost = "POST".equals(exchange.getRequestMethod()) &&
-                    "/v1/emails".equals(exchange.getRequestURI().getPath());
+                boolean emailPost = "POST".equals(exchange.getRequestMethod()) && "/v1/emails".equals(exchange.getRequestURI().getPath());
                 if (emailPost) {
                     captured = new CapturedPost(key, new String(requestBody, StandardCharsets.UTF_8));
                     posts.add(captured);
@@ -512,8 +572,7 @@ class NotificationEmailGatewayIT extends NotificationTestSupport {
                     exchange.sendResponseHeaders(400, -1);
                     return;
                 }
-                HttpRequest.Builder request = HttpRequest.newBuilder(target)
-                    .timeout(REQUEST_TIMEOUT);
+                HttpRequest.Builder request = HttpRequest.newBuilder(target).timeout(REQUEST_TIMEOUT);
                 String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
                 if (contentType != null) request.header("Content-Type", contentType);
                 String accept = exchange.getRequestHeaders().getFirst("Accept");

@@ -12,12 +12,12 @@ import { AppShell } from '../shell/app-shell';
 import { Login } from './login';
 import { Register } from './register';
 
-const makeStore = (authenticationState = initialState) =>
+const makeStore = (authenticationState = initialState, language: 'en' | 'ru' | 'kk' = 'en') =>
   configureStore({
     reducer: { authentication, locale },
     preloadedState: {
       authentication: authenticationState,
-      locale: { currentLocale: 'en', loadedKeys: [], lastChange: 0 },
+      locale: { currentLocale: language, loadedKeys: [], lastChange: 0 },
     },
   });
 
@@ -31,6 +31,49 @@ const renderAccountForm = (form: React.ReactNode) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('CampusFlow account form component fixtures', () => {
+  it.each([
+    ['ru', 'Слишком много попыток. Подождите и попробуйте снова.'],
+    ['kk', 'Әрекет саны тым көп. Күтіп, қайтадан көріңіз.'],
+  ] as const)('shows the registration rate-limit explanation in %s', async (language, explanation) => {
+    vi.spyOn(campusApi, 'register').mockRejectedValue({ isAxiosError: true, response: { status: 429 } });
+    render(
+      <Provider store={makeStore(initialState, language)}>
+        <MemoryRouter>
+          <Register />
+        </MemoryRouter>
+      </Provider>,
+    );
+    const inputs = screen.getAllByRole('textbox');
+    fireEvent.change(inputs[0], { target: { value: 'Aliya' } });
+    fireEvent.change(inputs[1], { target: { value: 'Nur' } });
+    fireEvent.change(inputs[2], { target: { value: 'user@example.test' } });
+    const passwords = document.querySelectorAll<HTMLInputElement>('input[type="password"]');
+    fireEvent.change(passwords[0], { target: { value: 'abcd' } });
+    fireEvent.change(passwords[1], { target: { value: 'abcd' } });
+    fireEvent.submit(passwords[1].closest('form')!);
+    expect((await screen.findByRole('alert')).textContent).toBe(explanation);
+  });
+  it('explains the login rate limit without blaming credentials', async () => {
+    vi.spyOn(axios, 'post').mockRejectedValue({ isAxiosError: true, response: { status: 429 } });
+    renderAccountForm(<Login />);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.test' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait and try again.');
+  });
+
+  it('explains the registration rate limit and preserves the entered form', async () => {
+    vi.spyOn(campusApi, 'register').mockRejectedValue({ isAxiosError: true, response: { status: 429 } });
+    renderAccountForm(<Register />);
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Aliya' } });
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Nur' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.test' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'abcd' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'abcd' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many attempts. Please wait and try again.');
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Aliya');
+  });
   it('lets the user show and hide the login password', () => {
     renderAccountForm(<Login />);
     const password = screen.getByLabelText('Password') as HTMLInputElement;

@@ -161,3 +161,4 @@ coverage/
 /.env
 /.env.local
 /.env.*.local
+/scripts/oracle-backup/__pycache__/

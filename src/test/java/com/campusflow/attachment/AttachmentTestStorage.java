@@ -7,6 +7,7 @@ import java.util.Comparator;
 
 /** Isolated temporary storage for attachment integration tests. */
 public final class AttachmentTestStorage {
+
     private static final Path DIRECTORY = createDirectory();
 
     static {
@@ -21,13 +22,18 @@ public final class AttachmentTestStorage {
 
     public static int blobCount() throws IOException {
         try (var files = Files.list(DIRECTORY)) {
-            return (int) files.filter(Files::isRegularFile).count();
+            return (int) files
+                .filter(Files::isRegularFile)
+                .filter(file -> !file.getFileName().toString().equals(".quota.lock"))
+                .count();
         }
     }
 
     public static void clear() throws IOException {
         try (var files = Files.list(DIRECTORY)) {
-            for (Path file : files.toList()) Files.deleteIfExists(file);
+            for (Path file : files.toList()) {
+                if (!file.getFileName().toString().equals(".quota.lock")) Files.deleteIfExists(file);
+            }
         }
     }
 

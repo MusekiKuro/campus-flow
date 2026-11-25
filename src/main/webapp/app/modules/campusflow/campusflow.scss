@@ -1,23 +1,47 @@
 :root {
-  --cf-canvas: #f7f7f8;
+  --cf-canvas: #f8fafc;
   --cf-surface: #ffffff;
-  --cf-text: #17181c;
-  --cf-muted: #575b65;
-  --cf-accent: #002fa7;
-  --cf-accent-soft: #e9eefb;
-  --cf-border: #d8d8dd;
-  --cf-radius: 12px;
-  --cf-control-radius: 8px;
+  --cf-text: #0f172a;
+  --cf-muted: #64748b;
+  --cf-accent: #2563eb;
+  --cf-accent-hover: #1d4ed8;
+  --cf-accent-soft: #eff6ff;
+  --cf-border: #e2e8f0;
+  --cf-border-hover: #cbd5e1;
+  --cf-radius: 16px;
+  --cf-control-radius: 10px;
+  --cf-pill-radius: 9999px;
+  --cf-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --cf-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+  --cf-shadow-lg: 0 10px 25px -3px rgba(15, 23, 42, 0.08);
   --cf-motion: 200ms;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  color: #17181c;
+  font-family:
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  color: var(--cf-text);
   background: var(--cf-canvas);
 }
 body {
   margin: 0;
   background: var(--cf-canvas);
   color: var(--cf-text);
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family:
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 button,
 input,
@@ -29,15 +53,16 @@ select {
   cursor: pointer;
 }
 a {
-  color: #002fa7;
+  color: #2563eb;
 }
 a:hover,
 .cf-link-button:hover {
-  color: #00247d;
+  color: #1d4ed8;
 }
 :focus-visible {
-  outline: 3px solid #002fa7;
-  outline-offset: 3px;
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px #eff6ff;
 }
 .cf-app {
   min-height: 100vh;
@@ -50,8 +75,10 @@ a:hover,
   top: -100px;
   z-index: 100;
   padding: 12px 18px;
-  background: #002fa7;
+  background: #2563eb;
   color: #fff;
+  border-radius: 0 0 var(--cf-control-radius) var(--cf-control-radius);
+  box-shadow: var(--cf-shadow);
 }
 .cf-skip:focus {
   top: 12px;
@@ -309,7 +336,7 @@ a:hover,
   max-width: 60ch;
 }
 .cf-eyebrow {
-  color: #002fa7;
+  color: #2563eb;
   font-weight: 700;
   margin: 0 0 30px;
 }
@@ -336,18 +363,23 @@ a:hover,
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  background: #002fa7;
+  background: var(--cf-accent);
   color: #fff;
-  border: 1px solid #002fa7;
+  border: 1px solid var(--cf-accent);
   border-radius: var(--cf-control-radius);
   padding: 12px 22px;
   min-height: 48px;
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  transition: all 160ms ease;
 }
 .cf-primary:hover {
-  background: #00247d;
+  background: var(--cf-accent-hover);
+  border-color: var(--cf-accent-hover);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
   color: #fff;
+  transform: translateY(-1px);
 }
 .cf-primary:disabled {
   opacity: 0.65;
@@ -356,10 +388,11 @@ a:hover,
 .cf-link-button {
   border: 0;
   background: transparent;
-  color: #002fa7;
+  color: var(--cf-accent);
   padding: 8px;
   text-decoration: underline;
   border-radius: var(--cf-control-radius);
+  font-weight: 500;
 }
 .cf-account-panel {
   width: min(100%, 520px);
@@ -368,6 +401,7 @@ a:hover,
   border: 1px solid var(--cf-border);
   border-radius: var(--cf-radius);
   background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
   padding: clamp(20px, 4vw, 40px);
 }
 .cf-account-panel form,
@@ -378,7 +412,7 @@ a:hover,
 }
 .cf-account-panel label,
 .cf-profile label {
-  font-weight: 650;
+  font-weight: 600;
   margin-top: 14px;
 }
 .cf-account-panel input,
@@ -386,11 +420,21 @@ a:hover,
 .cf-profile select {
   width: 100%;
   min-height: 48px;
-  border: 1px solid #8a8d95;
+  border: 1px solid #cbd5e1;
   border-radius: var(--cf-control-radius);
   background: #fff;
-  color: #17181c;
-  padding: 10px 12px;
+  color: var(--cf-text);
+  padding: 10px 14px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.cf-account-panel input:focus,
+.cf-profile input:focus,
+.cf-profile select:focus {
+  border-color: var(--cf-accent);
+  box-shadow: 0 0 0 3px var(--cf-accent-soft);
+  outline: none;
 }
 .cf-password-control {
   display: grid;
@@ -404,18 +448,21 @@ a:hover,
 }
 .cf-password-toggle {
   min-height: 48px;
-  padding: 8px 12px;
-  border: 1px solid #8a8d95;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
   background: #fff;
-  color: #002fa7;
+  color: var(--cf-accent);
   border-radius: var(--cf-control-radius);
+  font-weight: 500;
+  transition: all 150ms ease;
 }
 .cf-password-toggle:hover {
-  background: #f7f7f8;
+  background: var(--cf-accent-soft);
+  border-color: var(--cf-accent);
 }
 .cf-field-help {
   margin: 0;
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -425,8 +472,8 @@ a:hover,
   justify-self: start;
 }
 .cf-request-state {
-  border-left: 3px solid #002fa7;
-  background: #f7f7f8;
+  border-left: 3px solid var(--cf-accent);
+  background: var(--cf-accent-soft);
   padding: 18px 22px;
   margin: 20px 0;
   border-radius: 0 var(--cf-control-radius) var(--cf-control-radius) 0;
@@ -435,8 +482,8 @@ a:hover,
   margin: 0;
 }
 .cf-current {
-  border-top: 1px solid #d8d8dd;
-  border-bottom: 1px solid #d8d8dd;
+  border-top: 1px solid var(--cf-border);
+  border-bottom: 1px solid var(--cf-border);
   margin: 24px 0;
   padding: 16px 0;
 }
@@ -446,27 +493,29 @@ a:hover,
   gap: 8px;
 }
 .cf-current dt {
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--cf-muted);
 }
 .cf-notifications {
   padding: 0;
   margin: 24px 0;
   list-style: none;
-  border-top: 1px solid #d8d8dd;
+  border-top: 1px solid var(--cf-border);
 }
 .cf-notifications li {
-  border-bottom: 1px solid #d8d8dd;
+  border-bottom: 1px solid var(--cf-border);
   display: flex;
   justify-content: space-between;
   gap: 24px;
   padding: 24px 0;
+  transition: background-color 150ms ease;
 }
 .cf-notifications h2 {
   font-size: 1.18rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .cf-notifications time {
-  color: #575b65;
+  color: var(--cf-muted);
   font-size: 0.85rem;
 }
 .cf-notifications li > div:last-child {
@@ -482,15 +531,24 @@ a:hover,
 }
 .cf-pagination button {
   background: #fff;
-  border: 1px solid #002fa7;
-  color: #002fa7;
+  border: 1px solid var(--cf-border);
+  color: var(--cf-text);
   padding: 9px 14px;
   min-height: 44px;
   border-radius: var(--cf-control-radius);
+  font-weight: 500;
+  box-shadow: var(--cf-shadow-sm);
+  transition: all 150ms ease;
+}
+.cf-pagination button:hover:not(:disabled) {
+  border-color: var(--cf-accent);
+  color: var(--cf-accent);
+  background: var(--cf-accent-soft);
 }
 .cf-pagination button:disabled {
-  border-color: #d8d8dd;
-  color: #575b65;
+  border-color: var(--cf-border);
+  color: var(--cf-muted);
+  box-shadow: none;
 }
 @media (max-width: 900px) {
   .cf-sidebar {

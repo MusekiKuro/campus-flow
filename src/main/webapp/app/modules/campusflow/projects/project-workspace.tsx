@@ -17,6 +17,7 @@ import { DiscussionTab } from '../discussion';
 import { AssistantTab } from '../assistant/assistant-tab';
 import { projectApi } from './project-api';
 import { ProjectLifecycle } from './project-lifecycle';
+import { ProjectDelete } from './project-delete';
 import { effectiveProjectMembers, ProjectMembers } from './project-members';
 import { ProjectOverview } from './project-overview';
 import './projects.scss';
@@ -238,6 +239,12 @@ export const ProjectWorkspace = () => {
             <span>{message(locale, 'projectProgressValue').replace('{value}', String(summary.progressPercent))}</span>
           </div>
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
+          <ProjectDelete
+            key={`${accountId}:${project.id}:${authSessionIdentity.epoch}`}
+            project={project}
+            isLeader={role === 'STUDENT' && isLeader}
+            onChanged={load}
+          />
           {role === 'MENTOR' && accountId === project.mentorId && project.status === 'SUBMITTED' && (
             <InitialReviewActions project={project} onChanged={load} />
           )}

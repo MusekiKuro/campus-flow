@@ -1,6 +1,12 @@
 {
   "campusflow": {
     "brand": "CampusFlow",
+    "projectDelete": "Delete project",
+    "projectDeleteConfirm": "Confirm project deletion",
+    "projectDeleteWarning": "Delete “{title}”? The project and its contents will no longer be available to participants.",
+    "projectDeleteReason": "Reason for deletion (required)",
+    "projectDeleteConflict": "The project has changed. Reload its data and confirm deletion again if it is still available.",
+    "projectDeleteUnknown": "The deletion result is unknown. Reload project data before trying again, or return to the project list.",
     "menu": "Menu",
     "closeMenu": "Close menu",
     "collapseSidebar": "Collapse sidebar",
@@ -90,6 +96,7 @@
     "invalidCredentials": "Email or password is incorrect.",
     "loginDenied": "Sign-in was denied. Contact your administrator if the problem continues.",
     "loginUnavailable": "The sign-in service is unavailable. Try again.",
+    "authRateLimited": "Too many attempts. Please wait and try again.",
     "invalidEmail": "Enter a valid email address.",
     "required": "This field is required.",
     "passwordLength": "Use 4–100 characters and at most 72 UTF-8 bytes.",

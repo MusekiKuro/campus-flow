@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import axios from 'axios';
 import { Link } from 'react-router';
 import type { Locale } from 'app/shared/api/campusflow';
 import { useAppSelector } from 'app/config/store';
@@ -14,6 +15,7 @@ export const Register = () => {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState<State>('ready');
+  const [rateLimited, setRateLimited] = useState(false);
   const [done, setDone] = useState(false);
   const [validation, setValidation] = useState<RegistrationValidation | null>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -52,13 +54,17 @@ export const Register = () => {
       return;
     }
     setValidation(null);
+    setRateLimited(false);
     setStatus('loading');
     try {
       await campusApi.register({ ...form, preferredLocale: locale });
       setDone(true);
       setStatus('ready');
     } catch (error) {
-      setStatus(requestState(error, true));
+      if (axios.isAxiosError(error) && error.response?.status === 429) {
+        setRateLimited(true);
+        setStatus('ready');
+      } else setStatus(requestState(error, true));
     }
   };
   const field = (key: keyof typeof form, type = 'text', autocomplete?: string) => (
@@ -97,6 +103,7 @@ export const Register = () => {
       ) : (
         <>
           <RequestState state={status} />
+          {rateLimited && <p role="alert">{message(locale, 'authRateLimited')}</p>}
           {validation && (
             <p id="cf-registration-error" role="alert">
               {message(locale, validation.key)}

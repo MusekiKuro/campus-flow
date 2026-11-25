@@ -1,0 +1,6 @@
+[Unit]
+Description=Notify about a failed CampusFlow backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send --urgency=critical "CampusFlow: резервная копия не создана" "Проверьте соединение с сервером. Автоматический повтор запланирован через 5 минут."

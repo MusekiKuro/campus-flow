@@ -96,7 +96,7 @@ describe('My Tasks', () => {
     setup();
 
     expect(await screen.findByRole('heading', { name: 'My tasks' })).toBeTruthy();
-    expect(screen.getByText('Tasks: 57')).toBeTruthy();
+    expect(await screen.findByText('Tasks: 57')).toBeTruthy();
     expect(screen.getByText('Water study · Field team')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Prepare field notes' }).getAttribute('href')).toBe('/projects/12/tasks?task=38');
     expect(list).toHaveBeenCalledWith(0, {}, 20, 'deadline,asc', expect.any(AbortSignal));

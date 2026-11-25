@@ -233,11 +233,21 @@ jhipster:
 
 # application:
 campusflow:
+  attachments:
+    # Global retained on-disk storage budget; soft deletion does not release it.
+    quota-bytes: ${CAMPUSFLOW_ATTACHMENTS_QUOTA_BYTES:1073741824}
+    minimum-free-bytes: ${CAMPUSFLOW_ATTACHMENTS_MIN_FREE_BYTES:268435456}
   notifications:
     email:
-      # Email delivery remains queued until the local fake fixture is explicitly enabled.
-      enabled: false
+      # Both providers are opt-in. Selecting resend alone never enables delivery.
+      enabled: ${CAMPUSFLOW_NOTIFICATIONS_EMAIL_ENABLED:false}
+      provider: ${CAMPUSFLOW_NOTIFICATIONS_EMAIL_PROVIDER:local-fake}
+      # Required for enabled Resend: capture once from PostgreSQL before activation; never move backwards.
+      send-not-before: ${CAMPUSFLOW_NOTIFICATIONS_EMAIL_SEND_NOT_BEFORE:}
       gateway-uri: http://127.0.0.1:8787
+      resend:
+        api-key: ${RESEND_API_KEY:}
+        from: ${CAMPUSFLOW_NOTIFICATIONS_EMAIL_RESEND_FROM:}
   assistant:
     enabled: false
     api-key: ${INCEPTION_API_KEY:}

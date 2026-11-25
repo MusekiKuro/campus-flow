@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily CampusFlow Oracle backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Almaty
+OnStartupSec=5min
+Persistent=true
+Unit=campusflow-backup.service
+
+[Install]
+WantedBy=timers.target

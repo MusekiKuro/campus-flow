@@ -26,6 +26,7 @@ export const Login = () => {
     invalidCredentials: 'invalidCredentials',
     loginDenied: 'loginDenied',
     loginUnavailable: 'loginUnavailable',
+    authRateLimited: 'authRateLimited',
     required: 'required',
     invalidEmail: 'invalidEmail',
   };

@@ -85,6 +85,71 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('admin project mentor assignment', () => {
+  it('sends the assigned queue and selected project status to the server', async () => {
+    setup();
+    await screen.findByText('Water quality');
+    fireEvent.click(screen.getByRole('button', { name: 'Assigned' }));
+    fireEvent.change(screen.getByLabelText('Project status'), { target: { value: 'IN_PROGRESS' } });
+    await waitFor(() =>
+      expect(projectAssignmentApi.listProjects).toHaveBeenLastCalledWith(
+        0,
+        { mentorAssigned: true, status: 'IN_PROGRESS' },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('confirms a successful assignment from server data after a lost response', async () => {
+    vi.mocked(projectAssignmentApi.assign).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(projectAssignmentApi.summary).mockResolvedValue({
+      ...summary,
+      mentor: { id: 22, firstName: 'Dana', lastName: 'Mentor' },
+      version: 5,
+    });
+    setup();
+    fireEvent.change(await screen.findByLabelText('Assign mentor for Water quality'), { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change mentor' }));
+    expect(await screen.findByText('Mentor assignment confirmed.')).toBeTruthy();
+    expect(projectAssignmentApi.assign).toHaveBeenCalledOnce();
+  });
+
+  it('shows a validation error without losing the mentor selection', async () => {
+    vi.mocked(projectAssignmentApi.assign).mockRejectedValue({ isAxiosError: true, response: { status: 400 } });
+    setup();
+    fireEvent.change(await screen.findByLabelText('Assign mentor for Water quality'), { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change mentor' }));
+    expect(await screen.findByText('Select a mentor.')).toBeTruthy();
+    expect((screen.getByLabelText('Assign mentor for Water quality') as HTMLSelectElement).value).toBe('22');
+  });
+
+  it('keeps the choice and lets the user check again if assignment readback fails', async () => {
+    vi.mocked(projectAssignmentApi.assign).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(projectAssignmentApi.summary).mockRejectedValueOnce(new Error('read failed')).mockResolvedValue(summary);
+    setup();
+    fireEvent.change(await screen.findByLabelText('Assign mentor for Water quality'), { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change mentor' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Check result' }));
+    expect(await screen.findByText('The assignment did not change. You can retry.')).toBeTruthy();
+    expect(projectAssignmentApi.assign).toHaveBeenCalledOnce();
+    expect((screen.getByLabelText('Assign mentor for Water quality') as HTMLSelectElement).value).toBe('22');
+  });
+
+  it('disables assignment while there are no mentors available', async () => {
+    vi.mocked(projectAssignmentApi.listMentors).mockResolvedValue(mentorPage([]));
+    setup();
+    expect(await screen.findByText('There are no available mentors.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Change mentor' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(projectAssignmentApi.assign).not.toHaveBeenCalled();
+  });
+
+  it('shows an expired session when an assignment is rejected after the session ends', async () => {
+    vi.mocked(projectAssignmentApi.assign).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    setup();
+    fireEvent.change(await screen.findByLabelText('Assign mentor for Water quality'), { target: { value: '22' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change mentor' }));
+    expect(await screen.findByText('Your session ended. Sign in again.')).toBeTruthy();
+    expect(projectAssignmentApi.assign).toHaveBeenCalledOnce();
+  });
   it('loads the unassigned queue with the server filter and supports server-side search', async () => {
     vi.spyOn(projectAssignmentApi, 'listProjects').mockResolvedValue(projectsPage([{ ...summary, mentor: undefined }], 0, 27));
     setup();

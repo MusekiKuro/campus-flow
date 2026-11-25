@@ -5,7 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { Storage } from 'react-jhipster';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useSearchParams } from 'react-router';
 import type {
   AccountDTO,
   CategoryDTO,
@@ -99,7 +99,18 @@ const submissionHistory: SubmissionMemberDTO[] = [
   { submissionNumber: 1, user: { id: 15, firstName: 'G', lastName: 'H' }, wasLeader: true },
 ];
 
-const setup = (path: string, role: AccountDTO['role'] = 'STUDENT', currentLocale: 'kk' | 'ru' | 'en' = 'en', withSwitch = false) => {
+const ProjectSearchProbe = () => {
+  const [params] = useSearchParams();
+  return <output data-testid="project-search-params">{params.toString()}</output>;
+};
+
+const setup = (
+  path: string,
+  role: AccountDTO['role'] = 'STUDENT',
+  currentLocale: 'kk' | 'ru' | 'en' = 'en',
+  withSwitch = false,
+  withSearchProbe = false,
+) => {
   const currentAccount = { ...account, role };
   draftState.activate(currentAccount.id);
   const store = configureStore({
@@ -113,6 +124,7 @@ const setup = (path: string, role: AccountDTO['role'] = 'STUDENT', currentLocale
     <Provider store={store}>
       <MemoryRouter initialEntries={[path]}>
         {withSwitch && <Link to="/projects/8/overview">Switch project</Link>}
+        {withSearchProbe && <ProjectSearchProbe />}
         <Routes>
           <Route path="/projects" element={<ProjectList />} />
           <Route path="/projects/new" element={<ProjectForm />} />
@@ -445,6 +457,20 @@ describe('student project pages', () => {
     expect(screen.queryByText('2026 M10 20')).toBeNull();
   });
 
+  it('allows the team leader to confirm deletion from the project workspace', async () => {
+    vi.spyOn(projectApi, 'remove').mockResolvedValue(undefined);
+    vi.mocked(projectApi.list).mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+    setup('/projects/7/overview');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+    expect(projectApi.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm project deletion' }));
+
+    expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeTruthy();
+    expect(projectApi.remove).toHaveBeenCalledOnce();
+    expect(projectApi.remove).toHaveBeenCalledWith(project.id, project.version, undefined);
+  });
+
   it('uses the scoped server page and resets paging when a search changes', async () => {
     setup('/projects');
     expect(await screen.findByText('Real project')).toBeTruthy();
@@ -453,6 +479,44 @@ describe('student project pages', () => {
     await waitFor(() =>
       expect(projectApi.list).toHaveBeenLastCalledWith(0, expect.objectContaining({ search: 'Study' }), expect.any(AbortSignal)),
     );
+  });
+
+  it('returns a stale project URL to the last available page and keeps the filters', async () => {
+    const list = vi.mocked(projectApi.list).mockImplementation(requestedPage =>
+      Promise.resolve({
+        content: requestedPage === 1 ? [{ ...summary, title: 'Remaining project' }] : [],
+        page: requestedPage,
+        size: 20,
+        totalElements: 21,
+        totalPages: 2,
+      }),
+    );
+    setup('/projects?page=3&search=Study&status=DRAFT', 'STUDENT', 'en', false, true);
+
+    expect(await screen.findByText('Remaining project')).toBeTruthy();
+    expect(list).toHaveBeenCalledWith(3, expect.objectContaining({ search: 'Study', status: 'DRAFT' }), expect.any(AbortSignal));
+    expect(list).toHaveBeenCalledWith(1, expect.objectContaining({ search: 'Study', status: 'DRAFT' }), expect.any(AbortSignal));
+    const params = new URLSearchParams(screen.getByTestId('project-search-params').textContent || '');
+    expect(params.get('page')).toBe('1');
+    expect(params.get('search')).toBe('Study');
+    expect(params.get('status')).toBe('DRAFT');
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+  });
+
+  it('removes a stale page parameter when no matching projects remain', async () => {
+    const list = vi
+      .mocked(projectApi.list)
+      .mockImplementation(requestedPage =>
+        Promise.resolve({ content: [], page: requestedPage, size: 20, totalElements: 0, totalPages: 0 }),
+      );
+    setup('/projects?page=2&search=Study', 'STUDENT', 'en', false, true);
+
+    expect(await screen.findByText('No projects match these search terms and filters.')).toBeTruthy();
+    expect(list).toHaveBeenCalledWith(2, expect.objectContaining({ search: 'Study' }), expect.any(AbortSignal));
+    expect(list).toHaveBeenCalledWith(0, expect.objectContaining({ search: 'Study' }), expect.any(AbortSignal));
+    const params = new URLSearchParams(screen.getByTestId('project-search-params').textContent || '');
+    expect(params.has('page')).toBe(false);
+    expect(params.get('search')).toBe('Study');
   });
 
   it('lets only the fresh leader of an open team create a project', async () => {

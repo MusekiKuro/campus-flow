@@ -931,6 +931,10 @@ export type RegisterStudentData = {
 
 export type RegisterStudentErrors = {
   /**
+   * Too many registration attempts from this client.
+   */
+  429: ApiProblem;
+  /**
    * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
    */
   default: ApiProblem;
@@ -955,6 +959,10 @@ export type LoginData = {
 };
 
 export type LoginErrors = {
+  /**
+   * Too many login attempts from this client.
+   */
+  429: ApiProblem;
   /**
    * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
    */
@@ -3317,6 +3325,14 @@ export type UploadAttachmentData = {
 };
 
 export type UploadAttachmentErrors = {
+  /**
+   * Storage write rejected before attachment metadata was inserted. ApiProblem.code is attachment.storageBusy if another writer owns the lock (retry later), or attachment.storageUnavailable for storage I/O, accounting or filesystem capability failures (administrator intervention may be needed).
+   */
+  503: ApiProblem;
+  /**
+   * Storage write rejected. ApiProblem.code is attachment.storageQuotaExceeded for the global storage quota, or attachment.storageSpaceLow for the free-space reserve. Contact an administrator; the per-file 20 MiB limit is a separate constraint.
+   */
+  507: ApiProblem;
   /**
    * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
    */

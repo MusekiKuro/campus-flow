@@ -24,6 +24,12 @@ export type AttachmentPanelProps = {
 const errorStatus = (error: unknown): number | undefined =>
   axios.isAxiosError(error) && typeof error.response?.status === 'number' ? error.response.status : undefined;
 
+const errorCode = (error: unknown): string | undefined => {
+  if (!axios.isAxiosError(error)) return undefined;
+  const code: unknown = error.response?.data?.code;
+  return typeof code === 'string' ? code : undefined;
+};
+
 const formatSize = (size: number, locale: Locale): string =>
   `${new Intl.NumberFormat(locale).format(size)} ${attachmentText(locale, 'bytes')}`;
 
@@ -177,7 +183,12 @@ export const AttachmentPanel = ({ project, taskId, canWrite = false, onChanged }
     } catch (error) {
       if (controller.signal.aborted || contextKeyRef.current !== key || !isAuthSessionIdentityCurrent(identity)) return;
       const status = errorStatus(error);
-      if (status === 409) setUploadResolution({ reason: 'conflict', reconciled: false });
+      const code = errorCode(error);
+      if (status === 507 && code === 'attachment.storageQuotaExceeded') setWriteNotice('storageQuotaExceeded');
+      else if (status === 507 && code === 'attachment.storageSpaceLow') setWriteNotice('storageSpaceLow');
+      else if (status === 503 && code === 'attachment.storageBusy') setWriteNotice('storageBusy');
+      else if (status === 503 && code === 'attachment.storageUnavailable') setWriteNotice('storageUnavailable');
+      else if (status === 409) setUploadResolution({ reason: 'conflict', reconciled: false });
       else if (status === undefined || status >= 500) setUploadResolution({ reason: 'unknown', reconciled: false });
       else if (status === 401 || status === 403 || status === 404) {
         setWriteDeniedContext(key);

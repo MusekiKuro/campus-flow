@@ -36,9 +36,11 @@ export const ProjectList = () => {
   const [query, setQuery] = useState(search);
   const [state, setState] = useState<State>('loading');
   const [loadedOwner, setLoadedOwner] = useState<number>();
+  const [loadedQuery, setLoadedQuery] = useState('');
   const [loadGeneration, setLoadGeneration] = useState(0);
   const abortRef = useRef<AbortController | undefined>(undefined);
-  const visibleState = loadedOwner === accountId ? state : 'loading';
+  const queryKey = JSON.stringify([page, search, filters.status, filters.categoryId, filters.teamId]);
+  const visibleState = loadedOwner === accountId && loadedQuery === queryKey ? state : 'loading';
   const hasFilters = Boolean(search || filters.status || filters.categoryId || filters.teamId);
 
   useEffect(() => setQuery(search), [search]);
@@ -55,18 +57,33 @@ export const ProjectList = () => {
         projectApi.categories(controller.signal),
       ]);
       if (!current() || controller.signal.aborted) return;
+      const lastPage = Math.max(0, result.totalPages - 1);
+      if (page > lastPage) {
+        setSearchParams(
+          previous => {
+            const next = new URLSearchParams(previous);
+            if (lastPage > 0) next.set('page', String(lastPage));
+            else next.delete('page');
+            return next;
+          },
+          { replace: true },
+        );
+        return;
+      }
       setPageData(result);
       setTeams(ownTeams);
       setCategories(activeCategories);
       setLoadedOwner(accountId);
+      setLoadedQuery(queryKey);
       setState('ready');
     } catch (error) {
       if (!current() || controller.signal.aborted) return;
       setPageData(blankPage);
       setLoadedOwner(accountId);
+      setLoadedQuery(queryKey);
       setState(requestState(error));
     }
-  }, [accountId, page, search, filters.status, filters.categoryId, filters.teamId, loadGeneration]);
+  }, [accountId, page, search, filters.status, filters.categoryId, filters.teamId, queryKey, setSearchParams, loadGeneration]);
   useEffect(() => {
     void load();
     return () => abortRef.current?.abort();
@@ -173,7 +190,7 @@ export const ProjectList = () => {
               {pageData.content.map((item, index) => (
                 <Link className="cf-project-row" key={item.id} to={`/projects/${item.id}/overview`}>
                   <span className="cf-project-number" aria-hidden="true">
-                    {String(page * pageData.size + index + 1).padStart(2, '0')}
+                    {String(pageData.page * pageData.size + index + 1).padStart(2, '0')}
                   </span>
                   <span className="cf-project-main">
                     <strong>{item.title}</strong>
@@ -185,13 +202,13 @@ export const ProjectList = () => {
               ))}
             </div>
             <nav className="cf-project-pager" aria-label={message(locale, 'pages')}>
-              <button type="button" disabled={page <= 0} onClick={() => setPage(page - 1)}>
+              <button type="button" disabled={pageData.page <= 0} onClick={() => setPage(pageData.page - 1)}>
                 {message(locale, 'previous')}
               </button>
               <span>
                 {message(locale, 'page')} {pageData.page + 1} {message(locale, 'of')} {Math.max(1, pageData.totalPages)}
               </span>
-              <button type="button" disabled={page + 1 >= pageData.totalPages} onClick={() => setPage(page + 1)}>
+              <button type="button" disabled={pageData.page + 1 >= pageData.totalPages} onClick={() => setPage(pageData.page + 1)}>
                 {message(locale, 'next')}
               </button>
             </nav>

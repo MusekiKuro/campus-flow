@@ -85,6 +85,16 @@ describe('project API reads', () => {
     expect(remove).toHaveBeenCalledWith('api/projects/7/members/12', { params: { expectedVersion: 5 } });
   });
 
+  it('sends the confirmed version and optional admin reason when deleting a project', async () => {
+    const remove = vi.spyOn(axios, 'delete').mockResolvedValue({ status: 204 } as never);
+
+    await projectApi.remove(7, 4);
+    await projectApi.remove(8, 5, 'Duplicate project');
+
+    expect(remove).toHaveBeenNthCalledWith(1, 'api/projects/7', { params: { expectedVersion: 4 } });
+    expect(remove).toHaveBeenNthCalledWith(2, 'api/projects/8', { params: { expectedVersion: 5, reason: 'Duplicate project' } });
+  });
+
   it('uses the canonical evaluation, return-for-changes and atomic accept routes', async () => {
     const controller = new AbortController();
     const evaluation = { projectId: 7, totalScore: 89 };

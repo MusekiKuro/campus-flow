@@ -75,6 +75,101 @@ beforeEach(() => vi.spyOn(teamApi, 'myTeams').mockResolvedValue([]));
 afterEach(() => vi.restoreAllMocks());
 
 describe('team workspace', () => {
+  it('saves a team edit with the current version', async () => {
+    vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    const update = vi.spyOn(teamApi, 'update').mockResolvedValue({ ...team, name: 'Updated team', version: 3 });
+    renderRoute('/teams/3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'Updated team' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith(3, { name: 'Updated team', description: 'Research', expectedVersion: 2 }));
+    expect(await screen.findByText('Updated team')).toBeTruthy();
+  });
+
+  it('rejects a pending join request with its current version', async () => {
+    vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValueOnce([request]).mockResolvedValueOnce([]);
+    const decide = vi.spyOn(teamApi, 'decide').mockResolvedValue({ ...request, status: 'REJECTED', version: 2 });
+    renderRoute('/teams/3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith(8, { decision: 'REJECT', expectedVersion: 1 }));
+  });
+
+  it('sends an invitation after checking request history and refreshes the team', async () => {
+    vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requestHistory').mockResolvedValue([]);
+    const invite = vi.spyOn(teamApi, 'invite').mockResolvedValue({ ...request, kind: 'INVITATION' });
+    renderRoute('/teams/3');
+    fireEvent.change(await screen.findByLabelText('Student user ID'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+    await waitFor(() => expect(invite).toHaveBeenCalledWith(3, { userId: 12 }));
+    await waitFor(() => expect((screen.getByLabelText('Student user ID') as HTMLInputElement).value).toBe(''));
+  });
+
+  it('does not send an invitation if request history cannot be checked', async () => {
+    vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requestHistory').mockRejectedValue(new Error('offline'));
+    const invite = vi.spyOn(teamApi, 'invite');
+    renderRoute('/teams/3');
+    fireEvent.change(await screen.findByLabelText('Student user ID'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+    expect(await screen.findByText('Could not load data. Try again.')).toBeTruthy();
+    expect(invite).not.toHaveBeenCalled();
+  });
+
+  it('confirms a team update after a lost response only when the saved values match', async () => {
+    vi.spyOn(teamApi, 'detail')
+      .mockResolvedValueOnce(team)
+      .mockResolvedValue({ ...team, name: 'Updated team', version: 3 });
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requestHistory').mockResolvedValue([]);
+    const update = vi.spyOn(teamApi, 'update').mockRejectedValue(new Error('offline'));
+    renderRoute('/teams/3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'Updated team' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Updated team')).toBeTruthy();
+    expect(screen.queryByLabelText('Team name')).toBeNull();
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an invitation unresolved if the history refresh fails', async () => {
+    vi.spyOn(teamApi, 'detail').mockResolvedValue(team);
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requestHistory').mockResolvedValueOnce([]).mockRejectedValue(new Error('offline'));
+    const invite = vi.spyOn(teamApi, 'invite').mockRejectedValue(new Error('connection lost'));
+    renderRoute('/teams/3');
+    fireEvent.change(await screen.findByLabelText('Student user ID'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+    expect(await screen.findByText('The result is unknown. Load current data before trying again.')).toBeTruthy();
+    expect(invite).toHaveBeenCalledOnce();
+  });
+
+  it('reloads team details after an update conflict without repeating the write', async () => {
+    vi.spyOn(teamApi, 'detail')
+      .mockResolvedValueOnce(team)
+      .mockResolvedValue({ ...team, name: 'Server team', version: 3 });
+    vi.spyOn(teamApi, 'members').mockResolvedValue([]);
+    vi.spyOn(teamApi, 'requests').mockResolvedValue([]);
+    const update = vi.spyOn(teamApi, 'update').mockRejectedValue({ isAxiosError: true, response: { status: 409 } });
+    renderRoute('/teams/3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Team name'), { target: { value: 'Local name' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Server team')).toBeTruthy();
+    expect(update).toHaveBeenCalledOnce();
+  });
   it('keeps an uncertain create blocked after refreshed teams include a matching entry', async () => {
     const list = vi
       .spyOn(teamApi, 'myTeams')

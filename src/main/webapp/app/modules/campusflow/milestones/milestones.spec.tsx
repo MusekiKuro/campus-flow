@@ -109,10 +109,302 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   draftState.clear();
 });
 
 describe('milestone timeline', () => {
+  it('requires confirmation before deleting a milestone and sends its current version', async () => {
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete milestone' }));
+    expect(milestoneApi.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
+    await waitFor(() => expect(milestoneApi.remove).toHaveBeenCalledWith(31, 1));
+    expect(await screen.findByText('Milestone deleted.')).toBeTruthy();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a milestone visible and blocks retries when the delete result is unknown', async () => {
+    vi.mocked(milestoneApi.remove).mockRejectedValue({ isAxiosError: true, response: { status: 500 } });
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete milestone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
+    expect(await screen.findByText('The delete result is unknown. Refresh the full list before choosing what to do next.')).toBeTruthy();
+    expect(screen.getAllByText('Stage 31').length).toBeGreaterThan(0);
+    expect(onChanged).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh the milestone list' }));
+    expect(await screen.findByText(/server still has the version you edited/i)).toBeTruthy();
+    expect(milestoneApi.remove).toHaveBeenCalledOnce();
+  });
+
+  it('asks for acknowledgement if an uncertain deletion is no longer visible in the refreshed list', async () => {
+    vi.mocked(milestoneApi.list)
+      .mockResolvedValueOnce([makeMilestone(31)])
+      .mockResolvedValueOnce([]);
+    vi.mocked(milestoneApi.remove).mockRejectedValue(new Error('connection lost'));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete milestone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
+    await screen.findByText(/delete result is unknown/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh the milestone list' }));
+    expect(await screen.findByRole('button', { name: 'I reviewed the current server state' })).toBeTruthy();
+    expect(milestoneApi.remove).toHaveBeenCalledOnce();
+  });
+
+  it('shows an error and lets the user retry loading milestones', async () => {
+    vi.mocked(milestoneApi.list).mockRejectedValueOnce({ isAxiosError: true, response: { status: 500 } });
+    setup();
+    expect(await screen.findByText('Milestones could not be loaded.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect((await screen.findAllByText('Stage 31')).length).toBeGreaterThan(0);
+  });
+
+  it('rejects milestone data belonging to a different project', async () => {
+    vi.mocked(milestoneApi.list).mockResolvedValue([makeMilestone(31, { projectId: 999 })]);
+    setup();
+    expect(await screen.findByText('Milestones could not be loaded.')).toBeTruthy();
+    expect(screen.queryByText('Stage 31')).toBeNull();
+  });
+
+  it('shows server validation errors and preserves the milestone draft', async () => {
+    vi.mocked(milestoneApi.update).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { fieldErrors: [{ field: 'title', code: 'required' }] } },
+    });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Keep this title' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Fix the milestone.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save milestone' }));
+    expect(await screen.findByText('This field is required.')).toBeTruthy();
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Keep this title');
+    expect(milestoneApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('requires a reason before completing an in-progress milestone', async () => {
+    vi.mocked(milestoneApi.list).mockResolvedValue([makeMilestone(31, { status: 'IN_PROGRESS' })]);
+    vi.mocked(milestoneApi.action).mockResolvedValue(makeMilestone(31, { status: 'COMPLETED', version: 2 }));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark completed' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mark completed' }).at(-1)!);
+    expect(await screen.findByText('Enter a reason to continue.')).toBeTruthy();
+    expect(milestoneApi.action).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Work is finished.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mark completed' }).at(-1)!);
+    await waitFor(() =>
+      expect(milestoneApi.action).toHaveBeenCalledWith(31, 'complete', { expectedVersion: 1, reason: 'Work is finished.' }),
+    );
+  });
+
+  it('does not update a milestone when the server rejects a status change', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue({ isAxiosError: true, response: { status: 400 } });
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    expect(await screen.findByText('The change could not be saved.')).toBeTruthy();
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('confirms an uncertain milestone action from the refreshed server state', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(makeMilestone(31, { status: 'IN_PROGRESS', version: 2 }));
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start the work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByText('Milestone status updated.')).toBeTruthy();
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it('confirms an uncertain mentor check only if the server recorded the same mentor and remarks', async () => {
+    vi.mocked(milestoneApi.list).mockResolvedValue([makeMilestone(31, { status: 'COMPLETED' })]);
+    vi.mocked(milestoneApi.check).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(
+      makeMilestone(31, {
+        status: 'COMPLETED',
+        version: 2,
+        checkedBy: { id: mentor.id, firstName: mentor.firstName, lastName: mentor.lastName },
+        checkedAt: '2026-10-13T07:00:00Z',
+        checkRemarks: 'Review complete.',
+      }),
+    );
+    const { onChanged } = setup({ account: mentor, isLeader: false });
+    fireEvent.click(await screen.findByRole('button', { name: 'Record mentor check' }));
+    fireEvent.change(screen.getByLabelText('Mentor remarks'), { target: { value: 'Review complete.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Record mentor check' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByText('Mentor check recorded.')).toBeTruthy();
+    expect(milestoneApi.check).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an uncertain action blocked if the server readback fails', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockRejectedValue(new Error('still offline'));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Starting work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    await waitFor(() => expect(milestoneApi.get).toHaveBeenCalledOnce());
+    expect(screen.getAllByText('The result is unknown. Check the current server state before trying again.').length).toBeGreaterThan(0);
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('hides milestone data when uncertain action readback belongs to another project', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(makeMilestone(31, { projectId: 99, status: 'IN_PROGRESS', version: 2 }));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByText('Milestones are unavailable for this account or project.')).toBeTruthy();
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('clears milestone data when the session expires during uncertain action readback', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByText('Your session has expired. Sign in again to continue.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start milestone' })).toBeNull();
+  });
+
+  it('checks the milestone list if the current milestone cannot be read after an uncertain action', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
+    vi.mocked(milestoneApi.list)
+      .mockResolvedValueOnce([makeMilestone(31)])
+      .mockResolvedValueOnce([]);
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByRole('button', { name: 'I reviewed the current server state' })).toBeTruthy();
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+    expect(milestoneApi.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an uncertain action available for review when readback finds a newer unrelated version', async () => {
+    vi.mocked(milestoneApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(
+      makeMilestone(31, { status: 'NOT_STARTED', version: 3, title: 'Changed by another user' }),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Start work.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'I reviewed the current server state' }));
+    expect((await screen.findAllByText('Current server version: 3')).length).toBeGreaterThan(0);
+    expect(milestoneApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('requires valid milestone fields before sending an update', async () => {
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save milestone' }));
+    expect((await screen.findAllByText('This field is required.')).length).toBeGreaterThan(0);
+    expect(milestoneApi.update).not.toHaveBeenCalled();
+  });
+
+  it('preserves an uncertain milestone update when another version exists on the server', async () => {
+    vi.mocked(milestoneApi.update).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(makeMilestone(31, { title: 'Different server title', version: 2 }));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My unsent title' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Update the title.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save milestone' }));
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(
+      (await screen.findAllByText('The server has a newer version. Your draft was preserved; choose how to continue.')).length,
+    ).toBeGreaterThan(0);
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('My unsent title');
+    expect(milestoneApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('confirms an uncertain update only when the new server values match the saved draft', async () => {
+    vi.mocked(milestoneApi.update).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(milestoneApi.get).mockResolvedValue(makeMilestone(31, { title: 'Updated title', version: 2 }));
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Updated title' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Correct the title.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save milestone' }));
+    await screen.findByText('The result is unknown. Check the current server state before trying again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Check current milestone' }));
+    expect(await screen.findByText('Milestone saved.')).toBeTruthy();
+    expect(milestoneApi.update).toHaveBeenCalledOnce();
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps unsaved milestone changes when the user cancels the discard confirmation', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => false),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Unfinished draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Unfinished draft');
+    expect(milestoneApi.update).not.toHaveBeenCalled();
+  });
+
+  it('discards the milestone draft only after explicit confirmation', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Discard this draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Title')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit milestone' }));
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Stage 31');
+  });
+
+  it('clears visible milestone data if the server denies an update', async () => {
+    vi.mocked(milestoneApi.update).mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit milestone' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Revised title' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Fix title.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save milestone' }));
+    expect(await screen.findByText('Milestones are unavailable for this account or project.')).toBeTruthy();
+    expect(screen.queryByLabelText('Title')).toBeNull();
+  });
+
+  it('does not display an action response that belongs to a different project', async () => {
+    vi.mocked(milestoneApi.action).mockResolvedValue(makeMilestone(31, { projectId: 99, status: 'IN_PROGRESS', version: 2 }));
+    const { onChanged } = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start milestone' }));
+    fireEvent.change(screen.getByLabelText('Reason for this status change'), { target: { value: 'Starting now.' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start milestone' }).at(-1)!);
+    expect(await screen.findByText('Milestones are unavailable for this account or project.')).toBeTruthy();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
   it('selects the exact requested milestone from the project list', async () => {
     vi.mocked(milestoneApi.list).mockResolvedValueOnce([
       makeMilestone(31, { title: 'First stage' }),

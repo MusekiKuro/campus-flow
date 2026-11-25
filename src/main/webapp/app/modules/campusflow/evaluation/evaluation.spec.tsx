@@ -109,6 +109,65 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('project evaluation', () => {
+  it('does not submit when the project version changed before the request', async () => {
+    vi.mocked(projectApi.detail)
+      .mockResolvedValueOnce(reviewProject)
+      .mockResolvedValue({ ...reviewProject, version: 6 });
+    setup();
+    await openEvaluationForm();
+    fillValidEvaluation();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept and complete' }));
+    expect(await screen.findByText('The project changed. Check its current version before deciding whether to submit again.')).toBeTruthy();
+    expect(projectApi.acceptAndEvaluate).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Feedback') as HTMLTextAreaElement).value).toBe('The result meets the project goals.');
+  });
+
+  it('hides the evaluation form when the session account changes before submission', async () => {
+    setup();
+    await openEvaluationForm();
+    fillValidEvaluation();
+    vi.mocked(axios.get).mockResolvedValue({ data: { ...account, id: 99 } } as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept and complete' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Evaluation rubric' })).toBeNull());
+    expect(projectApi.acceptAndEvaluate).not.toHaveBeenCalled();
+  });
+
+  it('preserves the reason when the server rejects returning a project', async () => {
+    vi.mocked(projectApi.returnForChanges).mockRejectedValue({ isAxiosError: true, response: { status: 400 } });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Return for changes' }));
+    fireEvent.change(screen.getByLabelText('Reason for requested changes'), { target: { value: 'Please revise the method.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm return' }));
+    expect(await screen.findByText('Could not return the project. Your reason is preserved.')).toBeTruthy();
+    expect((screen.getByLabelText('Reason for requested changes') as HTMLTextAreaElement).value).toBe('Please revise the method.');
+    expect(projectApi.returnForChanges).toHaveBeenCalledOnce();
+  });
+
+  it('clears the evaluation form if access is revoked during submission', async () => {
+    vi.mocked(projectApi.acceptAndEvaluate).mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
+    setup();
+    await openEvaluationForm();
+    fillValidEvaluation();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept and complete' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Evaluation rubric' })).toBeNull());
+    expect(projectApi.acceptAndEvaluate).toHaveBeenCalledOnce();
+    expect(screen.queryByText('The result meets the project goals.')).toBeNull();
+  });
+
+  it('shows a confirmed completed evaluation after a lost acceptance response', async () => {
+    vi.mocked(projectApi.detail)
+      .mockResolvedValueOnce(reviewProject)
+      .mockResolvedValueOnce(reviewProject)
+      .mockResolvedValue(completedProject);
+    vi.mocked(projectApi.acceptAndEvaluate).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(projectApi.evaluation).mockResolvedValue(savedEvaluation);
+    setup();
+    await openEvaluationForm();
+    fillValidEvaluation();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept and complete' }));
+    expect(await screen.findByText('89 / 100')).toBeTruthy();
+    expect(projectApi.acceptAndEvaluate).toHaveBeenCalledOnce();
+  });
   it('shows a preliminary 89 and then only the server-returned evaluation after atomic acceptance', async () => {
     const accept = vi.spyOn(projectApi, 'acceptAndEvaluate');
     setup();

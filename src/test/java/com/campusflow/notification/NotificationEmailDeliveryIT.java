@@ -9,6 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -16,16 +18,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 @Import(NotificationEmailDeliveryIT.EmailGatewayTestConfiguration.class)
 @TestPropertySource(properties = "campusflow.notifications.email.enabled=true")
 class NotificationEmailDeliveryIT extends NotificationTestSupport {
 
-    @Autowired FakeEmailGateway emailGateway;
-    @Autowired NotificationEventProcessor eventProcessor;
+    @Autowired
+    FakeEmailGateway emailGateway;
+
+    @Autowired
+    NotificationEventProcessor eventProcessor;
 
     @BeforeEach
     void resetFakeGateway() {
@@ -82,11 +85,15 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         Object originalExpiry = firstDelivery.get("idempotency_expires_at");
         EmailMessage firstMessage = emailGateway.callsFor(address).get(0).message();
 
-        tx.executeWithoutResult(status -> jdbc.update("update jhi_user set email=?,lang_key='en' where id=?",
-            "changed-address@example.test", f.member().id()));
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
-            notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update("update jhi_user set email=?,lang_key='en' where id=?", "changed-address@example.test", f.member().id())
+        );
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
         emailGateway.returnNext(address, EmailSendResult.CONFIRMED);
 
         int callsBeforeRetry = emailGateway.callsFor(address).size();
@@ -104,8 +111,13 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(emailGateway.callsFor(address).get(callsBeforeRetry).message()).isEqualTo(firstMessage);
         assertThat(emailGateway.callsFor(address).get(callsBeforeRetry).key()).isEqualTo(originalKey);
         assertThat(emailGateway.callsFor(address).get(callsBeforeRetry).transactionActive()).isFalse();
-        assertThat(jdbc.queryForObject("select count(*) from cf_notification_delivery where notification_id=? and channel='IN_APP' " +
-            "and status='CONFIRMED'", Integer.class, notificationId)).isEqualTo(1);
+        assertThat(
+            jdbc.queryForObject(
+                "select count(*) from cf_notification_delivery where notification_id=? and channel='IN_APP' " + "and status='CONFIRMED'",
+                Integer.class,
+                notificationId
+            )
+        ).isEqualTo(1);
     }
 
     @Test
@@ -118,13 +130,21 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         pollWorker();
         long notificationId = notificationId(f.member().id(), f.projectId());
 
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_project_member set left_at=now(),left_by_user_id=?,version=version+1 " +
-                "where project_id=? and user_id=? and left_at is null",
-            f.leader().id(), f.projectId(), f.member().id()));
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
-            notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_project_member set left_at=now(),left_by_user_id=?,version=version+1 " +
+                    "where project_id=? and user_id=? and left_at is null",
+                f.leader().id(),
+                f.projectId(),
+                f.member().id()
+            )
+        );
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
 
         int callsBeforeSuppression = emailGateway.callsFor(address).size();
         pollEmailWorker();
@@ -133,8 +153,13 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(email.get("status")).isEqualTo("PERMANENT_FAILURE");
         assertThat(email.get("last_error")).isEqualTo("RECIPIENT_NO_LONGER_ELIGIBLE");
         assertThat(emailGateway.callsFor(address)).hasSize(callsBeforeSuppression);
-        assertThat(jdbc.queryForObject("select count(*) from cf_notification_delivery where notification_id=? " +
-            "and channel='IN_APP' and status='CONFIRMED'", Integer.class, notificationId)).isEqualTo(1);
+        assertThat(
+            jdbc.queryForObject(
+                "select count(*) from cf_notification_delivery where notification_id=? " + "and channel='IN_APP' and status='CONFIRMED'",
+                Integer.class,
+                notificationId
+            )
+        ).isEqualTo(1);
     }
 
     @Test
@@ -151,10 +176,14 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(firstDelivery.get("status")).isEqualTo("UNKNOWN");
         assertThat(firstDelivery.get("first_attempt_at")).isNotNull();
         assertThat(firstDelivery.get("idempotency_expires_at")).isNotNull();
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set first_attempt_at=now()-interval '31 minutes'," +
-                "idempotency_expires_at=now()-interval '1 second',next_attempt_at=now() " +
-                "where notification_id=? and channel='EMAIL'", notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set first_attempt_at=now()-interval '31 minutes'," +
+                    "idempotency_expires_at=now()-interval '1 second',next_attempt_at=now() " +
+                    "where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
 
         int callsBeforeExpiry = emailGateway.callsFor(address).size();
         pollEmailWorker();
@@ -184,9 +213,12 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
 
         emailGateway.setWindow(Duration.ofMinutes(60));
         emailGateway.returnNext(address, EmailSendResult.RETRYABLE);
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
-            notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
         int callsBeforeRetry = emailGateway.callsFor(address).size();
         pollEmailWorker();
 
@@ -196,10 +228,14 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(retryableAfterUnknown.get("idempotency_expires_at")).isEqualTo(originalExpiry);
         assertThat(emailGateway.callsFor(address)).hasSize(callsBeforeRetry + 1);
 
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set first_attempt_at=now()-interval '61 minutes'," +
-                "idempotency_expires_at=now()-interval '1 second',next_attempt_at=now() " +
-                "where notification_id=? and channel='EMAIL'", notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set first_attempt_at=now()-interval '61 minutes'," +
+                    "idempotency_expires_at=now()-interval '1 second',next_attempt_at=now() " +
+                    "where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
         int callsBeforeExpiry = emailGateway.callsFor(address).size();
         pollEmailWorker();
 
@@ -228,9 +264,12 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(firstAttempt.get("status")).isEqualTo("UNKNOWN");
 
         emailGateway.returnNext(address, EmailSendResult.PERMANENT_FAILURE);
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
-            notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
         int callsBeforeRetry = emailGateway.callsFor(address).size();
         pollEmailWorker();
 
@@ -267,14 +306,20 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         feedback(f, "Second notification");
         Long pendingOutboxId = jdbc.queryForObject(
             "select id from cf_outbox_event where project_id=? and event_type='NEW_FEEDBACK' and published_at is null " +
-                "order by id desc limit 1", Long.class, f.projectId());
+                "order by id desc limit 1",
+            Long.class,
+            f.projectId()
+        );
         assertThat(eventProcessor.processOne(pendingOutboxId)).isTrue();
 
         long pendingNotificationId = notificationId(f.member().id(), f.projectId());
         assertThat(pendingNotificationId).isNotEqualTo(retryableNotificationId);
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
-            retryableNotificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                retryableNotificationId
+            )
+        );
         Map<String, Object> retryableBeforeUnavailable = delivery(retryableNotificationId, "EMAIL");
         Map<String, Object> pendingBeforeUnavailable = delivery(pendingNotificationId, "EMAIL");
         assertThat(retryableBeforeUnavailable.get("status")).isEqualTo("RETRYABLE");
@@ -309,10 +354,14 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         pollWorker();
         long notificationId = notificationId(f.member().id(), f.projectId());
 
-        tx.executeWithoutResult(status -> jdbc.update(
-            "update cf_notification_delivery set first_attempt_at=now()-interval '1 second'," +
-                "idempotency_expires_at=now()+interval '2 seconds',next_attempt_at=now() " +
-                "where notification_id=? and channel='EMAIL'", notificationId));
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set first_attempt_at=now()-interval '1 second'," +
+                    "idempotency_expires_at=now()+interval '2 seconds',next_attempt_at=now() " +
+                    "where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
         int callsBeforeGuard = emailGateway.callsFor(address).size();
         pollEmailWorker();
 
@@ -323,20 +372,159 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         assertThat(emailGateway.callsFor(address)).hasSize(callsBeforeGuard);
     }
 
+    @Test
+    void boundUnknownRetryUsesOriginalKeyPayloadAndWindow() throws Exception {
+        Fixture f = fixture("IN_PROGRESS");
+        memberOnlyNotifications(f);
+        String address = userEmail(f.member().id());
+        emailGateway.bindResend("re_synthetic_a", "notifications@example.test");
+        emailGateway.returnNext(address, EmailSendResult.UNKNOWN);
+        feedback(f, "Generic feedback");
+        pollWorker();
+        long notificationId = notificationId(f.member().id(), f.projectId());
+        Map<String, Object> first = delivery(notificationId, "EMAIL");
+        assertThat(first.get("status")).isEqualTo("UNKNOWN");
+        assertThat(
+            json
+                .readTree((String) first.get("email_message_json"))
+                .path("_deliveryGateway")
+                .asText()
+        ).startsWith("resend-json-v1:");
+
+        emailGateway.returnNext(address, EmailSendResult.CONFIRMED);
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
+        pollEmailWorker();
+
+        Map<String, Object> retried = delivery(notificationId, "EMAIL");
+        assertThat(retried.get("status")).isEqualTo("CONFIRMED");
+        assertThat(retried.get("first_attempt_at")).isEqualTo(first.get("first_attempt_at"));
+        assertThat(retried.get("idempotency_expires_at")).isEqualTo(first.get("idempotency_expires_at"));
+        assertThat(retried.get("email_message_json")).isEqualTo(first.get("email_message_json"));
+        assertThat(emailGateway.callsFor(address)).hasSize(2);
+        assertThat(emailGateway.callsFor(address).get(1).key()).isEqualTo(emailGateway.callsFor(address).get(0).key());
+        assertThat(emailGateway.callsFor(address).get(1).message()).isEqualTo(emailGateway.callsFor(address).get(0).message());
+    }
+
+    @Test
+    void boundUnknownRetryStopsBeforeNetworkWhenSenderChanges() throws Exception {
+        Fixture f = fixture("IN_PROGRESS");
+        memberOnlyNotifications(f);
+        String address = userEmail(f.member().id());
+        emailGateway.bindResend("re_synthetic_a", "notifications@example.test");
+        emailGateway.returnNext(address, EmailSendResult.UNKNOWN);
+        feedback(f, "Generic feedback");
+        pollWorker();
+        long notificationId = notificationId(f.member().id(), f.projectId());
+
+        emailGateway.bindResend("re_synthetic_a", "changed-sender@example.test");
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set next_attempt_at=now() where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
+        pollEmailWorker();
+
+        Map<String, Object> stopped = delivery(notificationId, "EMAIL");
+        assertThat(stopped.get("status")).isEqualTo("UNKNOWN");
+        assertThat(stopped.get("last_error")).isEqualTo("EMAIL_GATEWAY_OR_PAYLOAD_CHANGED");
+        assertThat(stopped.get("next_attempt_at")).isNull();
+        assertThat(((Number) stopped.get("attempt_count")).intValue()).isEqualTo(1);
+        assertThat(emailGateway.callsFor(address)).hasSize(1);
+    }
+
+    @Test
+    void boundUnknownRetryStopsBeforeNetworkWhenPayloadChanges() throws Exception {
+        Fixture f = fixture("IN_PROGRESS");
+        memberOnlyNotifications(f);
+        String address = userEmail(f.member().id());
+        emailGateway.bindResend("re_synthetic_a", "notifications@example.test");
+        emailGateway.returnNext(address, EmailSendResult.UNKNOWN);
+        feedback(f, "Generic feedback");
+        pollWorker();
+        long notificationId = notificationId(f.member().id(), f.projectId());
+
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery " +
+                    "set email_message_json=jsonb_set(email_message_json,'{text}',to_jsonb('changed text'::text)),next_attempt_at=now() " +
+                    "where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
+        pollEmailWorker();
+
+        Map<String, Object> stopped = delivery(notificationId, "EMAIL");
+        assertThat(stopped.get("status")).isEqualTo("UNKNOWN");
+        assertThat(stopped.get("last_error")).isEqualTo("EMAIL_GATEWAY_OR_PAYLOAD_CHANGED");
+        assertThat(stopped.get("next_attempt_at")).isNull();
+        assertThat(emailGateway.callsFor(address)).hasSize(1);
+    }
+
+    @Test
+    void attemptedLegacyEnvelopeCannotBeAdoptedByResend() throws Exception {
+        Fixture f = fixture("IN_PROGRESS");
+        memberOnlyNotifications(f);
+        String address = userEmail(f.member().id());
+        feedback(f, "Generic feedback");
+        long eventId = jdbc.queryForObject(
+            "select id from cf_outbox_event where project_id=? and event_type='NEW_FEEDBACK' " +
+                "and published_at is null order by id desc limit 1",
+            Long.class,
+            f.projectId()
+        );
+        assertThat(eventProcessor.processOne(eventId)).isTrue();
+        long notificationId = notificationId(f.member().id(), f.projectId());
+        tx.executeWithoutResult(status ->
+            jdbc.update(
+                "update cf_notification_delivery set status='UNKNOWN',attempt_count=1," +
+                    "first_attempt_at=now(),idempotency_expires_at=now()+interval '23 hours',next_attempt_at=now()," +
+                    "email_message_json=email_message_json-'_deliveryGateway' where notification_id=? and channel='EMAIL'",
+                notificationId
+            )
+        );
+        emailGateway.bindResend("re_synthetic_a", "notifications@example.test");
+
+        pollEmailWorker();
+
+        Map<String, Object> stopped = delivery(notificationId, "EMAIL");
+        assertThat(stopped.get("status")).isEqualTo("UNKNOWN");
+        assertThat(stopped.get("last_error")).isEqualTo("EMAIL_GATEWAY_OR_PAYLOAD_CHANGED");
+        assertThat(stopped.get("next_attempt_at")).isNull();
+        assertThat(emailGateway.callsFor(address)).isEmpty();
+    }
+
     private long notificationId(long recipientId, long projectId) {
-        return jdbc.queryForObject("select id from cf_notification where recipient_id=? and project_id=? " +
-            "and template_key='NEW_FEEDBACK' order by id desc limit 1", Long.class, recipientId, projectId);
+        return jdbc.queryForObject(
+            "select id from cf_notification where recipient_id=? and project_id=? " +
+                "and template_key='NEW_FEEDBACK' order by id desc limit 1",
+            Long.class,
+            recipientId,
+            projectId
+        );
     }
 
     private Map<String, Object> delivery(long notificationId, String channel) {
-        return jdbc.queryForMap("select status,locale,delivery_key,attempt_count,next_attempt_at,sent_at,last_error," +
-            "first_attempt_at,idempotency_expires_at,email_message_json::text as email_message_json,version " +
-            "from cf_notification_delivery where notification_id=? and channel=?", notificationId, channel);
+        return jdbc.queryForMap(
+            "select status,locale,delivery_key,attempt_count,next_attempt_at,sent_at,last_error," +
+                "first_attempt_at,idempotency_expires_at,email_message_json::text as email_message_json,version " +
+                "from cf_notification_delivery where notification_id=? and channel=?",
+            notificationId,
+            channel
+        );
     }
 
     private String deliveryKey(long recipientId, long notificationId) {
-        String eventId = jdbc.queryForObject("select e.event_id::text from cf_outbox_event e join cf_notification n " +
-            "on n.outbox_event_id=e.id where n.id=?", String.class, notificationId);
+        String eventId = jdbc.queryForObject(
+            "select e.event_id::text from cf_outbox_event e join cf_notification n " + "on n.outbox_event_id=e.id where n.id=?",
+            String.class,
+            notificationId
+        );
         return eventId + ":" + recipientId + ":EMAIL";
     }
 
@@ -354,7 +542,10 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
 
     private int pollEmailWorker() {
         try {
-            Object result = context.getBean("notificationEmailDeliveryWorker").getClass().getMethod("dispatchDueBatch")
+            Object result = context
+                .getBean("notificationEmailDeliveryWorker")
+                .getClass()
+                .getMethod("dispatchDueBatch")
                 .invoke(context.getBean("notificationEmailDeliveryWorker"));
             return result == null ? 0 : ((Number) result).intValue();
         } catch (ReflectiveOperationException failure) {
@@ -379,6 +570,7 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         private final AtomicReference<Duration> window = new AtomicReference<>(Duration.ofMinutes(30));
         private final AtomicReference<RuntimeException> windowFailure = new AtomicReference<>();
         private final AtomicInteger windowReads = new AtomicInteger();
+        private final AtomicReference<ResendEmailGateway> binding = new AtomicReference<>();
 
         @Override
         public EmailSendResult send(EmailMessage message, String idempotencyKey) {
@@ -394,6 +586,22 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
             RuntimeException failure = windowFailure.get();
             if (failure != null) throw failure;
             return window.get();
+        }
+
+        @Override
+        public String deliveryIdentity(String envelope) {
+            ResendEmailGateway configured = binding.get();
+            return configured == null ? EmailGateway.super.deliveryIdentity(envelope) : configured.deliveryIdentity(envelope);
+        }
+
+        @Override
+        public boolean requiresBoundEnvelope() {
+            return binding.get() != null;
+        }
+
+        void bindResend(String key, String sender) {
+            binding.set(new ResendEmailGateway(key, sender));
+            window.set(Duration.ofHours(23));
         }
 
         void returnNext(String recipientAddress, EmailSendResult result) {
@@ -417,7 +625,10 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
         }
 
         List<Call> callsFor(String recipientAddress) {
-            return calls.stream().filter(call -> recipientAddress.equals(call.message().recipientAddress())).toList();
+            return calls
+                .stream()
+                .filter(call -> recipientAddress.equals(call.message().recipientAddress()))
+                .toList();
         }
 
         void reset() {
@@ -426,6 +637,7 @@ class NotificationEmailDeliveryIT extends NotificationTestSupport {
             window.set(Duration.ofMinutes(30));
             windowFailure.set(null);
             windowReads.set(0);
+            binding.set(null);
         }
 
         record Call(EmailMessage message, String key, boolean transactionActive) {}

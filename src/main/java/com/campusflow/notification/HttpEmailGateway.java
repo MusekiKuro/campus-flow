@@ -14,12 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /** HTTP adapter for the local CampusFlow fake mail fixture. */
 @Component
+@ConditionalOnProperty(name = "campusflow.notifications.email.provider", havingValue = "local-fake", matchIfMissing = true)
 public class HttpEmailGateway implements EmailGateway {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
@@ -30,9 +32,7 @@ public class HttpEmailGateway implements EmailGateway {
     private final HttpClient client;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public HttpEmailGateway(
-        @Value("${campusflow.notifications.email.gateway-uri:http://127.0.0.1:8787}") URI baseUri
-    ) {
+    public HttpEmailGateway(@Value("${campusflow.notifications.email.gateway-uri:http://127.0.0.1:8787}") URI baseUri) {
         this.baseUri = validateBaseUri(baseUri);
         client = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
@@ -47,13 +47,20 @@ public class HttpEmailGateway implements EmailGateway {
         if (message == null) throw new IllegalArgumentException("Email message is required");
         String key = validateIdempotencyKey(idempotencyKey);
         try {
-            byte[] body = mapper.writeValueAsBytes(Map.of(
-                "to", message.recipientAddress(),
-                "subject", message.subject(),
-                "text", message.textBody(),
-                "html", message.htmlBody(),
-                "locale", message.locale()
-            ));
+            byte[] body = mapper.writeValueAsBytes(
+                Map.of(
+                    "to",
+                    message.recipientAddress(),
+                    "subject",
+                    message.subject(),
+                    "text",
+                    message.textBody(),
+                    "html",
+                    message.htmlBody(),
+                    "locale",
+                    message.locale()
+                )
+            );
             HttpRequest request = HttpRequest.newBuilder(endpoint("/v1/emails"))
                 .timeout(REQUEST_TIMEOUT)
                 .header("Accept", "application/json")
@@ -80,10 +87,15 @@ public class HttpEmailGateway implements EmailGateway {
             .build();
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) throw new IllegalStateException("Fixture status endpoint returned HTTP " + response.statusCode());
+            if (response.statusCode() != 200) throw new IllegalStateException(
+                "Fixture status endpoint returned HTTP " + response.statusCode()
+            );
             JsonNode status = mapper.readTree(response.body());
-            if (!"ready".equals(status.path("status").asText()) || status.path("outboundDelivery").asBoolean(true) ||
-                !"memory-only".equals(status.path("persistence").asText())) {
+            if (
+                !"ready".equals(status.path("status").asText()) ||
+                status.path("outboundDelivery").asBoolean(true) ||
+                !"memory-only".equals(status.path("persistence").asText())
+            ) {
                 throw new IllegalStateException("Gateway is not the expected local fake mail fixture");
             }
             long windowMillis = status.path("idempotencyWindowMs").asLong(0);
@@ -110,10 +122,14 @@ public class HttpEmailGateway implements EmailGateway {
 
         try {
             JsonNode receipt = mapper.readTree(response.body());
-            if (receipt == null || !"CONFIRMED".equals(receipt.path("outcome").asText()) ||
+            if (
+                receipt == null ||
+                !"CONFIRMED".equals(receipt.path("outcome").asText()) ||
                 receipt.path("httpStatus").asInt(-1) != statusCode ||
                 !requestedKey.equals(receipt.path("idempotencyKey").asText()) ||
-                receipt.path("messageId").asText().isBlank() || !receipt.path("deduplicated").isBoolean()) {
+                receipt.path("messageId").asText().isBlank() ||
+                !receipt.path("deduplicated").isBoolean()
+            ) {
                 return EmailSendResult.UNKNOWN;
             }
             boolean deduplicated = receipt.path("deduplicated").asBoolean();
@@ -130,9 +146,17 @@ public class HttpEmailGateway implements EmailGateway {
     }
 
     private static URI validateBaseUri(URI uri) {
-        if (uri == null || !"http".equalsIgnoreCase(uri.getScheme()) || !"127.0.0.1".equals(uri.getHost()) ||
-            uri.getPort() < 1 || uri.getPort() > 65535 || uri.getRawUserInfo() != null || uri.getRawQuery() != null ||
-            uri.getRawFragment() != null || !(uri.getRawPath().isEmpty() || "/".equals(uri.getRawPath()))) {
+        if (
+            uri == null ||
+            !"http".equalsIgnoreCase(uri.getScheme()) ||
+            !"127.0.0.1".equals(uri.getHost()) ||
+            uri.getPort() < 1 ||
+            uri.getPort() > 65535 ||
+            uri.getRawUserInfo() != null ||
+            uri.getRawQuery() != null ||
+            uri.getRawFragment() != null ||
+            !(uri.getRawPath().isEmpty() || "/".equals(uri.getRawPath()))
+        ) {
             throw new IllegalArgumentException("The fake mail gateway must use a direct 127.0.0.1 HTTP URI with a port");
         }
         return URI.create("http://127.0.0.1:" + uri.getPort());
@@ -140,7 +164,9 @@ public class HttpEmailGateway implements EmailGateway {
 
     private static String validateIdempotencyKey(String key) {
         if (key == null || !IDEMPOTENCY_KEY.matcher(key).matches()) {
-            throw new IllegalArgumentException("Idempotency key must contain 1-255 ASCII letters, digits, colon, dot, underscore, or hyphen");
+            throw new IllegalArgumentException(
+                "Idempotency key must contain 1-255 ASCII letters, digits, colon, dot, underscore, or hyphen"
+            );
         }
         return key;
     }

@@ -5,4 +5,5 @@ public enum EmailSendResult {
     RETRYABLE,
     UNKNOWN,
     PERMANENT_FAILURE,
+    RECONCILIATION_REQUIRED,
 }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Create and restore-verify encrypted CampusFlow Oracle backup
+OnFailure=campusflow-backup-alert.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=2h
+Restart=on-failure
+RestartSec=5min
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+ExecStart=/usr/bin/python3 %h/.local/lib/campusflow-backup/backup.py --config %h/.config/campusflow-backup/config.json run
+ExecStopPost=-/bin/sh -c 'if [ "$$SERVICE_RESULT" != "success" ]; then /usr/bin/systemctl --user --no-block start campusflow-backup-alert.service; fi'

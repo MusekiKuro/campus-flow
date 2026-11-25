@@ -17,6 +17,13 @@ const en = {
   unsupported: 'Choose a PDF, DOCX, PPTX, PNG, JPG, or ZIP file.',
   uploadInvalid: 'The server rejected this file format or its contents. Choose a valid PDF, DOCX, PPTX, PNG, JPG, or ZIP file.',
   uploadError: 'The file could not be uploaded. Your selected file is still available to try again.',
+  storageQuotaExceeded:
+    'Shared attachment storage has reached its limit. Contact an administrator. Deleting files here does not free storage. Your selected file is still available.',
+  storageSpaceLow:
+    'The server has insufficient free disk space for this upload. Contact an administrator. Your selected file is still available.',
+  storageBusy: 'Another file is being saved. Wait a moment and try uploading again. Your selected file is still available.',
+  storageUnavailable:
+    'Attachment storage is temporarily unavailable. The file was not uploaded. Your selected file is still available to try again.',
   uploadDenied: 'Current access does not allow this upload. The file list was checked again.',
   uploadConflict: 'The upload conflicted with a server change. Reload the file list and decide whether to retry.',
   uploadUnknown: 'The upload result is unknown. Reload the file list and inspect it; retrying may create a duplicate.',
@@ -66,6 +73,11 @@ const ru: Record<keyof typeof en, string> = {
   unsupported: 'Выберите файл PDF, DOCX, PPTX, PNG, JPG или ZIP.',
   uploadInvalid: 'Сервер отклонил формат или содержимое файла. Выберите корректный файл PDF, DOCX, PPTX, PNG, JPG или ZIP.',
   uploadError: 'Не удалось загрузить файл. Выбранный файл сохранён, его можно попробовать ещё раз.',
+  storageQuotaExceeded:
+    'Общее хранилище вложений достигло лимита. Обратитесь к администратору. Удаление файлов здесь не освобождает место. Выбранный файл сохранён.',
+  storageSpaceLow: 'На сервере недостаточно свободного места для загрузки. Обратитесь к администратору. Выбранный файл сохранён.',
+  storageBusy: 'Сейчас сохраняется другой файл. Немного подождите и повторите загрузку. Выбранный файл сохранён.',
+  storageUnavailable: 'Хранилище вложений временно недоступно. Файл не загружен. Выбранный файл сохранён, загрузку можно повторить.',
   uploadDenied: 'Текущие права не разрешают загрузку. Список файлов проверен повторно.',
   uploadConflict: 'Загрузка столкнулась с изменением на сервере. Обновите список файлов и решите, повторять ли загрузку.',
   uploadUnknown: 'Результат загрузки неизвестен. Обновите и проверьте список: повтор может создать дубликат.',
@@ -115,6 +127,11 @@ const kk: Record<keyof typeof en, string> = {
   unsupported: 'PDF, DOCX, PPTX, PNG, JPG немесе ZIP файлын таңдаңыз.',
   uploadInvalid: 'Сервер файл пішімін немесе мазмұнын қабылдамады. Дұрыс PDF, DOCX, PPTX, PNG, JPG немесе ZIP файлын таңдаңыз.',
   uploadError: 'Файлды жүктеу мүмкін болмады. Таңдалған файл сақталды, қайта көруге болады.',
+  storageQuotaExceeded:
+    'Тіркемелердің ортақ қоймасы шегіне жетті. Әкімшіге хабарласыңыз. Мұнда файлдарды жою орын босатпайды. Таңдалған файл сақталды.',
+  storageSpaceLow: 'Сервер дискісінде жүктеуге бос орын жеткіліксіз. Әкімшіге хабарласыңыз. Таңдалған файл сақталды.',
+  storageBusy: 'Қазір басқа файл сақталуда. Сәл күтіп, қайта жүктеп көріңіз. Таңдалған файл сақталды.',
+  storageUnavailable: 'Тіркемелер қоймасы уақытша қолжетімсіз. Файл жүктелмеді. Таңдалған файл сақталды, қайта көруге болады.',
   uploadDenied: 'Ағымдағы рұқсаттар жүктеуге мүмкіндік бермейді. Файлдар тізімі қайта тексерілді.',
   uploadConflict: 'Жүктеу сервердегі өзгеріспен қайшылыққа түсті. Тізімді жаңартып, қайталау туралы шешім қабылдаңыз.',
   uploadUnknown: 'Жүктеу нәтижесі белгісіз. Тізімді жаңартып тексеріңіз: қайталау көшірме жасауы мүмкін.',

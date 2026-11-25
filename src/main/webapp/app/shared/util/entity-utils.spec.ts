@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cleanEntity, mapIdList } from './entity-utils';
+import { cleanEntity, mapIdList, overridePaginationStateWithQueryParams, overrideSortStateWithQueryParams } from './entity-utils';
 
 describe('Entity utils', () => {
   describe('cleanEntity', () => {
@@ -54,5 +54,19 @@ describe('Entity utils', () => {
 
       expect(mapIdList(ids)).toEqual([]);
     });
+  });
+
+  it('uses query sort and page values when navigating a paginated list', () => {
+    const state = { activePage: 1, itemsPerPage: 20, sort: 'id', order: 'asc' };
+    expect(overridePaginationStateWithQueryParams(state, '?page=3&sort=title,desc')).toMatchObject({
+      activePage: 3,
+      sort: 'title',
+      order: 'desc',
+    });
+  });
+
+  it('retains the current sort when the query does not specify one', () => {
+    const state = { sort: 'deadline', order: 'asc' };
+    expect(overrideSortStateWithQueryParams(state, '?page=2')).toEqual({ sort: 'deadline', order: 'asc' });
   });
 });

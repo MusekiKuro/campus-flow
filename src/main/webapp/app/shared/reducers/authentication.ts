@@ -69,7 +69,7 @@ export const authenticate = createAsyncThunk<LoginResult, LoginRequest & { passw
   },
 );
 
-export type LoginOutcome = 'authenticated' | 'invalidCredentials' | 'loginDenied' | 'loginUnavailable';
+export type LoginOutcome = 'authenticated' | 'invalidCredentials' | 'loginDenied' | 'loginUnavailable' | 'authRateLimited';
 export const login =
   (email: string, password: string): AppThunk<Promise<LoginOutcome>> =>
   async dispatch => {
@@ -77,6 +77,7 @@ export const login =
     if (authenticate.rejected.match(result)) {
       if (result.payload?.status === 401) return 'invalidCredentials';
       if (result.payload?.status === 403) return 'loginDenied';
+      if (result.payload?.status === 429) return 'authRateLimited';
       return 'loginUnavailable';
     }
     clearAuthToken();

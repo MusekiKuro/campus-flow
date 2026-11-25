@@ -71,9 +71,19 @@ public class NotificationEmailDeliveryWorker {
 
         int dispatched = 0;
         for (Long dueId : dueIds) {
-            var claim = state.claim(dueId, windowMillis, minimumRetryWindowMillis);
+            var claim = state.claim(dueId, windowMillis, minimumRetryWindowMillis, gateway);
             if (claim.isEmpty()) continue;
             NotificationEmailDeliveryState.ClaimedEmail delivery = claim.orElseThrow();
+            EmailMessage message;
+            try {
+                message = parseEnvelope(delivery.immutableEnvelope());
+            } catch (RuntimeException invalidEnvelope) {
+                state.suppress(delivery, "INVALID_EMAIL_ENVELOPE");
+                continue;
+            }
+
+            // Resolve current target, recipient and deadline only after all other preparation.
+            // The provider call is external: changes after this check cannot recall an accepted email.
             boolean eligible;
             try {
                 eligible = notifications.isCurrentlyVisible(delivery.notificationId(), delivery.recipientId());
@@ -87,28 +97,19 @@ public class NotificationEmailDeliveryWorker {
                 continue;
             }
 
-            EmailMessage message;
-            try {
-                message = parseEnvelope(delivery.immutableEnvelope());
-            } catch (RuntimeException invalidEnvelope) {
-                state.suppress(delivery, "INVALID_EMAIL_ENVELOPE");
-                continue;
-            }
-
-            if ("UNKNOWN".equals(delivery.previousStatus()) &&
-                !state.hasSufficientUnknownWindow(delivery, minimumRetryWindowMillis)) {
+            if (!state.hasSufficientUnknownWindow(delivery, minimumRetryWindowMillis)) {
                 state.stopUnknownForInsufficientWindow(delivery);
                 continue;
             }
 
-            EmailSendResult result;
+            EmailSendOutcome outcome;
             try {
-                result = gateway.send(message, delivery.deliveryKey());
+                outcome = gateway.sendOutcome(message, delivery.deliveryKey());
             } catch (RuntimeException uncertainFailure) {
-                result = EmailSendResult.UNKNOWN;
+                outcome = new EmailSendOutcome(EmailSendResult.UNKNOWN, null, 0);
             }
-            if (result == null) result = EmailSendResult.UNKNOWN;
-            state.complete(delivery, result, null, minimumRetryWindowMillis);
+            if (outcome == null || outcome.result() == null) outcome = new EmailSendOutcome(EmailSendResult.UNKNOWN, null, 0);
+            state.complete(delivery, outcome.result(), outcome.error(), minimumRetryWindowMillis, outcome.retryAfterSeconds());
             dispatched++;
         }
         return dispatched;

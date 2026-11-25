@@ -249,7 +249,12 @@ export const TaskBoard = ({
     try {
       if (view === 'list') {
         const result = await taskApi.list(project.id, page, filters, controller.signal, sort);
-        if (!current()) return;
+        if (!current() || controller.signal.aborted) return;
+        const lastPage = Math.max(0, result.totalPages - 1);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
         setPageData(result);
         setLoadedKey(loadKey);
         setLoadState('ready');
@@ -265,7 +270,20 @@ export const TaskBoard = ({
             [status, await taskApi.list(project.id, lanePages[status], { ...filters, status }, controller.signal, sort)] as const,
         ),
       );
-      if (!current()) return;
+      if (!current() || controller.signal.aborted) return;
+      const nextLanePages = { ...lanePages };
+      let pageChanged = false;
+      results.forEach(([status, result]) => {
+        const lastPage = Math.max(0, result.totalPages - 1);
+        if (nextLanePages[status] > lastPage) {
+          nextLanePages[status] = lastPage;
+          pageChanged = true;
+        }
+      });
+      if (pageChanged) {
+        setLanePages(nextLanePages);
+        return;
+      }
       const next = blankLanes();
       results.forEach(([status, result]) => {
         next[status] = result;
@@ -274,7 +292,7 @@ export const TaskBoard = ({
       setLoadedKey(loadKey);
       setLoadState('ready');
     } catch (error) {
-      if (!current()) return;
+      if (!current() || controller.signal.aborted) return;
       const failure = requestState(error);
       if (failure === 'denied' || failure === 'expired') {
         setPageData(blankPage(page));
@@ -549,7 +567,7 @@ export const TaskBoard = ({
               {visiblePage.content.map((task, index) => (
                 <div className="cf-task-row-item" role="listitem" key={task.id}>
                   <button className="cf-task-row" type="button" onClick={() => openTask(task)} aria-label={task.title}>
-                    <span className="cf-task-row-number">{String(page * visiblePage.size + index + 1).padStart(2, '0')}</span>
+                    <span className="cf-task-row-number">{String(visiblePage.page * visiblePage.size + index + 1).padStart(2, '0')}</span>
                     <span className="cf-task-row-main">
                       <strong>{task.title}</strong>
                       <small>{taskName(task.assignee)}</small>
@@ -564,7 +582,7 @@ export const TaskBoard = ({
             {visiblePage.totalElements === 0 && <p className="cf-task-empty">{taskText(locale, hasFilters ? 'noResults' : 'noTasks')}</p>}
             {canPageList && (
               <nav className="cf-task-pager" aria-label={taskText(locale, 'tasks')}>
-                <button type="button" disabled={visiblePage.page <= 0} onClick={() => changePage(page - 1)}>
+                <button type="button" disabled={visiblePage.page <= 0} onClick={() => changePage(visiblePage.page - 1)}>
                   {taskText(locale, 'previous')}
                 </button>
                 <span>
@@ -577,7 +595,11 @@ export const TaskBoard = ({
                     total: visiblePage.totalElements,
                   })}
                 </span>
-                <button type="button" disabled={visiblePage.page + 1 >= visiblePage.totalPages} onClick={() => changePage(page + 1)}>
+                <button
+                  type="button"
+                  disabled={visiblePage.page + 1 >= visiblePage.totalPages}
+                  onClick={() => changePage(visiblePage.page + 1)}
+                >
                   {taskText(locale, 'next')}
                 </button>
               </nav>
@@ -627,7 +649,7 @@ export const TaskBoard = ({
                     {data.totalElements === 0 && <p className="cf-task-lane-empty">{taskText(locale, 'noTasksInColumn')}</p>}
                     {data.totalPages > 1 && (
                       <nav className="cf-task-lane-pager" aria-label={`${statusLabel(status)} · ${taskText(locale, 'page')}`}>
-                        <button type="button" disabled={data.page <= 0} onClick={() => changeLanePage(status, lanePages[status] - 1)}>
+                        <button type="button" disabled={data.page <= 0} onClick={() => changeLanePage(status, data.page - 1)}>
                           {taskText(locale, 'previous')}
                         </button>
                         <span>
@@ -636,7 +658,7 @@ export const TaskBoard = ({
                         <button
                           type="button"
                           disabled={data.page + 1 >= data.totalPages}
-                          onClick={() => changeLanePage(status, lanePages[status] + 1)}
+                          onClick={() => changeLanePage(status, data.page + 1)}
                         >
                           {taskText(locale, 'next')}
                         </button>

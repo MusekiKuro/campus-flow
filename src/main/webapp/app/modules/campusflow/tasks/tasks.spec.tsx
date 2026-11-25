@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, useSearchParams } from 'react-router';
 import type { AccountDTO, PageTaskDTO, ProjectDTO, TaskDTO, TaskHistoryDTO, TaskStatus, UserSummaryDTO } from 'app/shared/api/campusflow';
@@ -305,6 +305,68 @@ describe('project task board', () => {
     expect(screen.getByText(/1–20 of 31/)).toBeTruthy();
   });
 
+  it('returns the task list to the remaining page when a later page disappears', async () => {
+    let reduced = false;
+    const list = vi.mocked(taskApi.list).mockImplementation((_projectId, requestedPage) => {
+      if (requestedPage === 1) {
+        reduced = true;
+        return Promise.resolve(page([], 5, 1));
+      }
+      const title = reduced ? 'Remaining list task' : 'Earlier list task';
+      return Promise.resolve(page([makeTask(21, 'TODO', { title })], reduced ? 5 : 25, 0));
+    });
+    setup();
+
+    expect(await screen.findByRole('button', { name: 'Earlier list task' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('button', { name: 'Remaining list task' })).toBeTruthy();
+    expect(list).toHaveBeenCalledWith(project.id, 1, {}, expect.any(AbortSignal), 'deadline,asc');
+    expect(list).toHaveBeenLastCalledWith(project.id, 0, {}, expect.any(AbortSignal), 'deadline,asc');
+    expect(screen.queryByText('There are no tasks in this project yet.')).toBeNull();
+  });
+
+  it('returns only an emptied board lane to its last page and preserves another lane page', async () => {
+    let reduced = false;
+    const list = vi.mocked(taskApi.list).mockImplementation((_projectId, requestedPage, filters) => {
+      const status = filters.status as TaskStatus;
+      if (status === 'TODO') {
+        if (requestedPage === 2) {
+          reduced = true;
+          return Promise.resolve(page([], 21, 2));
+        }
+        const title = requestedPage === 0 ? 'First to-do task' : reduced ? 'Remaining to-do task' : 'Second-page to-do task';
+        return Promise.resolve(page([makeTask(21 + requestedPage, status, { title })], reduced ? 21 : 41, requestedPage));
+      }
+      if (status === 'IN_PROGRESS') {
+        const title = requestedPage === 0 ? 'First in-progress task' : 'Second-page in-progress task';
+        return Promise.resolve(page([makeTask(31 + requestedPage, status, { title })], 41, requestedPage));
+      }
+      return Promise.resolve(page([], 0, requestedPage));
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    setup();
+
+    expect(await screen.findByRole('button', { name: 'First to-do task' })).toBeTruthy();
+    const lane = (name: string) => screen.getByRole('heading', { name }).closest('.cf-task-lane') as HTMLElement;
+    fireEvent.click(within(lane('To do')).getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('button', { name: 'Second-page to-do task' })).toBeTruthy();
+    fireEvent.click(within(lane('In progress')).getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('button', { name: 'Second-page in-progress task' })).toBeTruthy();
+    fireEvent.click(within(lane('To do')).getByRole('button', { name: 'Next' }));
+
+    expect(await screen.findByRole('button', { name: 'Remaining to-do task' })).toBeTruthy();
+    expect(within(lane('To do')).getByText('Page 2 of 2')).toBeTruthy();
+    expect(within(lane('In progress')).getByRole('button', { name: 'Second-page in-progress task' })).toBeTruthy();
+    expect(within(lane('In progress')).getByText('Page 2 of 3')).toBeTruthy();
+    expect(list).toHaveBeenCalledWith(project.id, 2, { status: 'TODO' }, expect.any(AbortSignal), 'deadline,asc');
+    expect(list).toHaveBeenCalledWith(project.id, 1, { status: 'IN_PROGRESS' }, expect.any(AbortSignal), 'deadline,asc');
+  });
+
   it('keeps file uploads enabled for an assigned mentor when task editing is disabled', async () => {
     const currentMentor: AccountDTO = { ...leader, id: 22, role: 'MENTOR', firstName: 'Mira', lastName: 'Mentor' };
     vi.spyOn(taskApi, 'list').mockResolvedValue(page([makeTask(21, 'TODO')]));
@@ -344,6 +406,237 @@ describe('project task board', () => {
     expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('My edited title');
     expect(await screen.findByText(/This item changed/)).toBeTruthy();
     expect(screen.getByText('Server title')).toBeTruthy();
+  });
+
+  it('saves task edits with the current version and displays the server response', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.update).mockResolvedValue(makeTask(21, 'TODO', { title: 'Revised task', version: 2 }));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Revised task' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    await waitFor(() =>
+      expect(taskApi.update).toHaveBeenCalledWith(21, expect.objectContaining({ title: 'Revised task', expectedVersion: 1 })),
+    );
+    expect(await screen.findByText('Task saved.')).toBeTruthy();
+  });
+
+  it('requires confirmation before deleting a task and uses its version', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete task' }));
+    expect(taskApi.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(taskApi.remove).toHaveBeenCalledWith(21, 1));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Task details' })).toBeNull());
+  });
+
+  it('starts an assigned task with its current version', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start work' }));
+    await waitFor(() => expect(taskApi.action).toHaveBeenCalledWith(21, 'start', { expectedVersion: 1 }));
+    expect(await screen.findByText('Task status updated.')).toBeTruthy();
+  });
+
+  it('requires a reason before returning a task for rework', async () => {
+    const review = makeTask(21, 'REVIEW');
+    vi.mocked(taskApi.list).mockResolvedValue(page([review]));
+    vi.mocked(taskApi.get).mockResolvedValue(review);
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Return for rework' }));
+    fireEvent.submit(screen.getByLabelText('Reason').closest('form')!);
+    expect(await screen.findByText('Enter a reason to continue.')).toBeTruthy();
+    expect(taskApi.action).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Please add citations.' } });
+    fireEvent.submit(screen.getByLabelText('Reason').closest('form')!);
+    await waitFor(() => expect(taskApi.action).toHaveBeenCalledWith(21, 'return', { expectedVersion: 1, reason: 'Please add citations.' }));
+  });
+
+  it('does not save an empty task title and leaves the draft editable', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(await screen.findByText('This field is required.')).toBeTruthy();
+    expect(taskApi.update).not.toHaveBeenCalled();
+  });
+
+  it('reconciles an uncertain edit against the server without submitting it again', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.update).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(taskApi.get).mockImplementation(() =>
+      Promise.resolve(
+        vi.mocked(taskApi.update).mock.calls.length
+          ? makeTask(21, 'TODO', { title: 'Reconciled title', version: 2 })
+          : makeTask(21, 'TODO'),
+      ),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Reconciled title' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(await screen.findByText('Task saved.')).toBeTruthy();
+    expect(taskApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the edit draft when a failed request did not change the server version', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.update).mockRejectedValue(new Error('connection lost'));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Still my draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    await waitFor(() => expect(taskApi.update).toHaveBeenCalledOnce());
+    expect(((await screen.findByLabelText('Task title')) as HTMLInputElement).value).toBe('Still my draft');
+    expect(taskApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a draft and offers the current server version after a conflicting edit', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.update).mockRejectedValue({ isAxiosError: true, response: { status: 409 } });
+    vi.mocked(taskApi.get).mockImplementation(() =>
+      Promise.resolve(
+        vi.mocked(taskApi.update).mock.calls.length ? makeTask(21, 'TODO', { title: 'Server version', version: 2 }) : makeTask(21, 'TODO'),
+      ),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Local draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Use current server values' }))[0]);
+    expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Server version');
+    expect(taskApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('reconciles an uncertain task deletion against the complete server list', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.remove).mockImplementation(() => {
+      vi.mocked(taskApi.list).mockResolvedValue(page([]));
+      return Promise.reject(new Error('connection lost'));
+    });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete task' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(taskApi.remove).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Back to tasks' })).toBeNull());
+    expect(taskApi.list).toHaveBeenCalledWith(7, 0, {}, expect.any(AbortSignal), 'id,asc', 100);
+  });
+
+  it('keeps a task when readback shows an uncertain deletion did not change it', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.remove).mockRejectedValue(new Error('connection lost'));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete task' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(taskApi.list).toHaveBeenCalledWith(7, 0, {}, expect.any(AbortSignal), 'id,asc', 100));
+    expect(await screen.findByRole('button', { name: 'Delete task' })).toBeTruthy();
+    expect(taskApi.remove).toHaveBeenCalledOnce();
+  });
+
+  it('confirms an uncertain status change from the task history without sending it again', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(taskApi.get).mockImplementation(() =>
+      Promise.resolve(vi.mocked(taskApi.action).mock.calls.length ? makeTask(21, 'IN_PROGRESS', { version: 2 }) : makeTask(21, 'TODO')),
+    );
+    vi.mocked(taskApi.history).mockImplementation(() =>
+      Promise.resolve(
+        vi.mocked(taskApi.action).mock.calls.length
+          ? [
+              ...history,
+              {
+                id: 2,
+                taskId: 21,
+                eventType: 'STATUS_CHANGED',
+                actor: { id: leader.id, firstName: leader.firstName, lastName: leader.lastName },
+                previousStatus: 'TODO',
+                newStatus: 'IN_PROGRESS',
+                occurredAt: new Date().toISOString(),
+              },
+            ]
+          : history,
+      ),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start work' }));
+    expect(await screen.findByText('Task status updated.')).toBeTruthy();
+    expect(taskApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an uncertain status change blocked when server data changed without matching history', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.action).mockRejectedValue(new Error('connection lost'));
+    vi.mocked(taskApi.get).mockImplementation(() =>
+      Promise.resolve(vi.mocked(taskApi.action).mock.calls.length ? makeTask(21, 'IN_PROGRESS', { version: 2 }) : makeTask(21, 'TODO')),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start work' }));
+    expect(await screen.findByText('The save result is unknown. Check the current task before trying again.')).toBeTruthy();
+    expect(taskApi.action).toHaveBeenCalledOnce();
+  });
+
+  it('reloads the task after a conflicting status change without repeating it', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.action).mockRejectedValue({ isAxiosError: true, response: { status: 409 } });
+    vi.mocked(taskApi.get).mockImplementation(() =>
+      Promise.resolve(vi.mocked(taskApi.action).mock.calls.length ? makeTask(21, 'IN_PROGRESS', { version: 2 }) : makeTask(21, 'TODO')),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start work' }));
+    expect(await screen.findByText(/This item changed on the server/)).toBeTruthy();
+    expect(taskApi.action).toHaveBeenCalledOnce();
+    expect(taskApi.get).toHaveBeenCalled();
+  });
+
+  it('clears task details when access is revoked during an edit', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.update).mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Private draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    await waitFor(() => expect(screen.queryByLabelText('Task title')).toBeNull());
+    expect(screen.queryByText('Task description')).toBeNull();
+    expect(taskApi.update).toHaveBeenCalledOnce();
+  });
+
+  it('does not show task data when a detail response is for another project', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.get).mockResolvedValue(makeTask(21, 'TODO', { projectId: 999 }));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    await waitFor(() => expect(screen.queryByText('Task description')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Edit task' })).toBeNull();
+  });
+
+  it('uses the assignment endpoint when only the task assignee changes', async () => {
+    vi.mocked(taskApi.list).mockResolvedValue(page([makeTask(21, 'TODO')]));
+    vi.mocked(taskApi.assign).mockResolvedValue(
+      makeTask(21, 'TODO', { assignee: { id: 11, firstName: 'Aida', lastName: 'Leader' }, version: 2 }),
+    );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: /Task 21/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit task' }));
+    fireEvent.change(screen.getByLabelText('Assignee', { selector: '#cf-task-assignee' }), { target: { value: '11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    await waitFor(() => expect(taskApi.assign).toHaveBeenCalledWith(21, 11, 1));
+    expect(taskApi.update).not.toHaveBeenCalled();
   });
 
   it('does not treat a matching title as proof that an unknown create succeeded', async () => {

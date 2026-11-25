@@ -27,6 +27,9 @@ export const projectApi = {
   create: async (draft: ProjectDraft): Promise<ProjectDTO> => (await axios.post<ProjectDTO>('api/projects', draft)).data,
   update: async (id: number, request: ProjectUpdateRequest): Promise<ProjectDTO> =>
     (await axios.put<ProjectDTO>(`api/projects/${id}`, request)).data,
+  async remove(id: number, expectedVersion: number, reason?: string): Promise<void> {
+    await axios.delete(`api/projects/${id}`, { params: { expectedVersion, ...(reason ? { reason } : {}) } });
+  },
   categories: async (signal?: AbortSignal): Promise<CategoryDTO[]> =>
     (await axios.get<CategoryDTO[]>('api/categories', { params: { active: true }, signal })).data,
   action: async (id: number, action: 'submit' | 'withdraw' | 'revise' | 'start', request: ProjectActionRequest): Promise<ProjectDTO> =>
