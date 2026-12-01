@@ -84,7 +84,7 @@ class FeatureFourFiveAnalyticsIT {
 
         long p1 = project(teamId, cat1, leader.id(), "COMPLETED", mentor.id(), "Project A");
         long p2 = project(teamId, cat2, leader.id(), "COMPLETED", mentor.id(), "Project B");
-        long deletedProject = project(teamId, cat1, leader.id(), "COMPLETED", mentor.id(), "Deleted");
+        long deletedProject = project(teamId, cat1, leader.id(), "REVIEW", mentor.id(), "Deleted");
         long otherMentorProject = project(teamId, cat1, leader.id(), "COMPLETED", otherMentor.id(), "Other");
 
         evaluation(p1, mentor.id(), 13, 27, 18, 17, 14); // 89

@@ -199,6 +199,23 @@ class InvitationRegistrationIT {
         )
             .as("expired invitation rows")
             .isEqualTo(1);
+        System.out.println(
+            "DIAG-INV " +
+                jdbc.queryForList(
+                    "select now() as db_now, expires_at, status, email, current_setting('TimeZone') as tz from cf_invitation where email=?",
+                    email("expired")
+                ) +
+                " jvm=" +
+                java.time.Instant.now() +
+                " tz=" +
+                java.util.TimeZone.getDefault().getID() +
+                " cmp=" +
+                jdbc.queryForList(
+                    "select id, expires_at > ? as later from cf_invitation where email=?",
+                    java.sql.Timestamp.from(java.time.Instant.now()),
+                    email("expired")
+                )
+        );
         mvc.perform(
             post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)

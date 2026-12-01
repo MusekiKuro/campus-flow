@@ -82,7 +82,6 @@ class ShowcaseIT {
                 leader.id(),
                 LocalDate.now(DeadlinePolicy.ALMATY),
                 leader.id(),
-                leader.id(),
                 leader.id()
             );
         });
@@ -239,29 +238,33 @@ class ShowcaseIT {
         User leader = user("ROLE_USER", "Leo", "Leader");
         long categoryId = category();
         long teamId = team(leader.id());
-        long projectId = project(teamId, categoryId, mentor.id(), "COMPLETED", "Sneaky " + UUID.randomUUID());
-        snapshot(projectId, leader.id(), "LEADER");
+        long completedId = project(teamId, categoryId, mentor.id(), "COMPLETED", "Sneaky " + UUID.randomUUID());
+        long reviewId = project(teamId, categoryId, mentor.id(), "REVIEW", "Sneaky review " + UUID.randomUUID());
+        long deletedId = project(teamId, categoryId, mentor.id(), "REVIEW", "Sneaky deleted " + UUID.randomUUID());
+        for (long id : new long[] { completedId, reviewId, deletedId }) {
+            snapshot(id, leader.id(), "LEADER");
+            publishedRow(id, mentor.id(), leader.id());
+        }
+        // A completed project is read-only (DB trigger), so the non-public cases use projects that were never completed.
+        assertThat(status(get("/api/public/showcase/" + completedId))).isEqualTo(200);
+        assertThat(status(get("/api/public/showcase/" + reviewId))).isEqualTo(404);
+        tx.executeWithoutResult(s ->
+            jdbc.update("update cf_project set deleted_at = now(), deleted_by_user_id = ? where id = ?", leader.id(), deletedId)
+        );
+        assertThat(status(get("/api/public/showcase/" + deletedId))).isEqualTo(404);
+    }
+
+    private void publishedRow(long projectId, long mentorId, long leaderId) {
         tx.executeWithoutResult(s ->
             jdbc.update(
                 "insert into cf_project_showcase(project_id, state, public_summary, recommended_by_user_id, recommended_at, leader_consented_by_user_id, " +
                     "leader_consented_at, published_by_user_id, published_at) values (?, 'PUBLISHED', 'Summary', ?, now(), ?, now(), ?, now())",
                 projectId,
-                mentor.id(),
-                leader.id(),
-                mentor.id()
+                mentorId,
+                leaderId,
+                mentorId
             )
         );
-        assertThat(status(get("/api/public/showcase/" + projectId))).isEqualTo(200);
-        tx.executeWithoutResult(s -> jdbc.update("update cf_project set status = 'IN_PROGRESS' where id = ?", projectId));
-        assertThat(status(get("/api/public/showcase/" + projectId))).isEqualTo(404);
-        tx.executeWithoutResult(s ->
-            jdbc.update(
-                "update cf_project set status = 'COMPLETED', deleted_at = now(), deleted_by_user_id = ? where id = ?",
-                leader.id(),
-                projectId
-            )
-        );
-        assertThat(status(get("/api/public/showcase/" + projectId))).isEqualTo(404);
     }
 
     @Test

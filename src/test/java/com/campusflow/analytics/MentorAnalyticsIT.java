@@ -72,6 +72,7 @@ class MentorAnalyticsIT {
         long closedTeam = team(leader.id(), member.id());
 
         long atRiskProject = project(openTeam, leader.id(), "IN_PROGRESS", mentor.id(), today.plusDays(3), true);
+        addProjectMember(atRiskProject, member.id());
         long doneTask = task(atRiskProject, leader.id(), member.id(), "DONE", today.plusDays(1));
         long overdueTask = task(atRiskProject, leader.id(), member.id(), "TODO", today.minusDays(2));
         long stuckReviewTask = task(atRiskProject, leader.id(), member.id(), "REVIEW", today.plusDays(2));

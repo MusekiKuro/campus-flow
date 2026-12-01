@@ -223,6 +223,18 @@ class MilestoneTemplateIT {
                 "values ('o-kk-'||gen_random_uuid(),'o-ru-'||gen_random_uuid(),'o-en-'||gen_random_uuid(),true) returning id",
             Long.class
         );
+        System.out.println(
+            "DIAG-TPL cat=" +
+                otherCategory +
+                " exists=" +
+                jdbc.queryForObject(
+                    "select exists(select 1 from cf_category where id=? and deleted_at is null)",
+                    Boolean.class,
+                    otherCategory
+                ) +
+                " payload=" +
+                json.writeValueAsString(template(otherCategory, true))
+        );
         long other = body(send(admin, "POST", "/api/milestone-templates", template(otherCategory, true)), 201)
             .path("id")
             .asLong();
