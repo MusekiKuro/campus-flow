@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { login, type LoginOutcome } from 'app/shared/reducers/authentication';
 import { message, safeReturnUrl, type MessageKey } from '../shared/locale';
