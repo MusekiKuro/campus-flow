@@ -1784,6 +1784,57 @@ components:
           description: Completed messages only; total content length must not exceed 12000 characters.
           items:
             $ref: '#/components/schemas/AssistantMessageDTO'
+    MentorBriefRequest:
+      type: object
+      additionalProperties: false
+      required: [locale]
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+    MentorBriefQuestionDTO:
+      type: object
+      additionalProperties: false
+      required: [question, sources]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/AssistantSourceDTO'
+    MentorBriefResponseDTO:
+      type: object
+      additionalProperties: false
+      required: [summary, risksAndReturns, teamBalance, suggestedQuestions, contextLimited, asOf, provider, model]
+      properties:
+        summary:
+          type: string
+          maxLength: 3000
+        risksAndReturns:
+          type: string
+          maxLength: 3000
+        teamBalance:
+          type: string
+          maxLength: 3000
+        suggestedQuestions:
+          type: array
+          minItems: 3
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/MentorBriefQuestionDTO'
+        contextLimited:
+          type: boolean
+        asOf:
+          $ref: '#/components/schemas/Instant'
+        provider:
+          type: string
+          enum: [inception, openrouter]
+        model:
+          type: string
     AssistantSourceDTO:
       type: object
       additionalProperties: false
@@ -3052,6 +3103,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssistantChatResponse'
         '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/assistant/mentor-brief:
+    parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      tags: [Assistant]
+      operationId: createMentorBrief
+      description: >
+        Structured pre-review brief for the project's assigned MENTOR (or ADMIN); STUDENT callers get 403 and
+        non-visible projects 404. Uses a fresh bounded reviewer snapshot (milestones including unchecked, project and
+        task return history, anonymised FEAT-02 contribution aggregate, recent mentor feedback). Access is rechecked before
+        each provider attempt and after the answer; a mentor change in flight discards the answer. Same Inception then
+        OpenRouter fallback, local throttling (one active request per user) and 128 KiB body limit as the chat endpoint.
+        Source IDs outside the snapshot invalidate the provider answer (fallback, else assistant.providerError 502).
+        Generated only on explicit user action; nothing is persisted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentorBriefRequest'
+      responses:
+        '200':
+          description: Structured brief with validated project-scoped sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorBriefResponseDTO'
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
         '502': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }

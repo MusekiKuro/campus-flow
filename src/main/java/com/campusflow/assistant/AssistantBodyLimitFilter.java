@@ -56,7 +56,7 @@ class AssistantBodyLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
         if (path == null || path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
-        return !"POST".equals(request.getMethod()) || !path.matches("/api/projects/[^/]+/assistant/chat");
+        return !"POST".equals(request.getMethod()) || !path.matches("/api/projects/[^/]+/assistant/(chat|mentor-brief)");
     }
 
     @Override

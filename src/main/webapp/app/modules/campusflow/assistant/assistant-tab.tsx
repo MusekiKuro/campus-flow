@@ -108,7 +108,7 @@ type ChatLine = { role: 'user' | 'assistant'; content: string; sources?: Assista
 const maxHistoryMessages = 6;
 const maxHistoryCharacters = 12000;
 
-const sourcePath = (source: AssistantSourceDTO, projectId: number): string | undefined => {
+export const sourcePath = (source: AssistantSourceDTO, projectId: number): string | undefined => {
   const prefix = `/projects/${projectId}`;
   if (source.type === 'PROJECT' && source.id === `project:${projectId}` && source.url === `${prefix}/overview`) return source.url;
   if (source.type === 'TASK' && /^task:[1-9]\d*$/.test(source.id) && source.url === `${prefix}/tasks?task=${source.id.slice(5)}`)

@@ -15,6 +15,7 @@ import { InitialReviewActions } from '../mentor';
 import { AttachmentPanel } from '../attachments';
 import { DiscussionTab } from '../discussion';
 import { AssistantTab } from '../assistant/assistant-tab';
+import { MentorAiBriefCard } from '../assistant/mentor-ai-brief-card';
 import { projectApi } from './project-api';
 import { ProjectLifecycle } from './project-lifecycle';
 import { ProjectDelete } from './project-delete';
@@ -245,6 +246,9 @@ export const ProjectWorkspace = () => {
             <span>{message(locale, 'projectProgressValue').replace('{value}', String(summary.progressPercent))}</span>
           </div>
           <TeamContributionPanel projectId={project.id} role={role} isLeader={isLeader} />
+          {role === 'MENTOR' && accountId !== undefined && accountId === project.mentorId && (
+            <MentorAiBriefCard key={`mentor-brief:${accountId}:${project.id}:${authSessionIdentity.epoch}`} project={project} collapsible />
+          )}
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
           <ProjectDelete
             key={`${accountId}:${project.id}:${authSessionIdentity.epoch}`}
