@@ -79,16 +79,16 @@ class MentorAnalyticsIT {
         long deletedTask = task(atRiskProject, leader.id(), member.id(), "TODO", today.minusDays(5));
 
         Instant tenDaysAgo = Instant.now().minus(10, ChronoUnit.DAYS);
-        Instant fourDaysAgo = Instant.now().minus(4, ChronoUnit.DAYS);
+        Instant eightDaysAgo = Instant.now().minus(8, ChronoUnit.DAYS);
         tx.executeWithoutResult(s -> {
             jdbc.update("update cf_task set deleted_at = now(), deleted_by_user_id = ? where id = ?", leader.id(), deletedTask);
-            jdbc.update("update cf_task set updated_at = ? where id = ?", Timestamp.from(fourDaysAgo), stuckReviewTask);
+            jdbc.update("update cf_task set updated_at = ? where id = ?", Timestamp.from(eightDaysAgo), stuckReviewTask);
             jdbc.update(
                 "insert into cf_task_history(task_id, event_type, actor_id, previous_status, new_status, occurred_at, created_by_user_id, updated_by_user_id) " +
                     "values (?, 'STATUS_CHANGED', ?, 'IN_PROGRESS', 'REVIEW', ?, ?, ?)",
                 stuckReviewTask,
                 member.id(),
-                Timestamp.from(fourDaysAgo),
+                Timestamp.from(eightDaysAgo),
                 member.id(),
                 member.id()
             );
