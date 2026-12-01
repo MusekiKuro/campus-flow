@@ -11,6 +11,7 @@ import type {
   ProjectFilter,
   ReasonedProjectActionRequest,
 } from 'app/shared/api/campusflow';
+import { ALL_TIME, periodParams, type PeriodSelection } from '../shared/analytics-period';
 import { downloadCsvExport } from '../shared/csv-export';
 
 export const mentorApi = {
@@ -22,14 +23,23 @@ export const mentorApi = {
     (await axios.post<ProjectDTO>(`api/projects/${id}/actions/approve`, request)).data,
   reject: async (id: number, request: ReasonedProjectActionRequest): Promise<ProjectDTO> =>
     (await axios.post<ProjectDTO>(`api/projects/${id}/actions/reject`, request)).data,
-  analyticsOverview: async (signal?: AbortSignal): Promise<MentorAnalyticsOverviewDTO> =>
-    (await axios.get<MentorAnalyticsOverviewDTO>('api/mentor/analytics/overview', { signal })).data,
-  analyticsVelocity: async (weeks = 8, signal?: AbortSignal): Promise<MentorPipelineAnalyticsDTO> =>
-    (await axios.get<MentorPipelineAnalyticsDTO>('api/mentor/analytics/velocity', { params: { weeks }, signal })).data,
-  analyticsEvaluations: async (categoryId?: number, signal?: AbortSignal): Promise<MentorRubricAnalyticsDTO> =>
+  analyticsOverview: async (signal?: AbortSignal, selection: PeriodSelection = ALL_TIME): Promise<MentorAnalyticsOverviewDTO> =>
+    (await axios.get<MentorAnalyticsOverviewDTO>('api/mentor/analytics/overview', { params: periodParams(selection), signal })).data,
+  analyticsVelocity: async (weeks = 8, signal?: AbortSignal, selection: PeriodSelection = ALL_TIME): Promise<MentorPipelineAnalyticsDTO> =>
+    (
+      await axios.get<MentorPipelineAnalyticsDTO>('api/mentor/analytics/velocity', {
+        params: { weeks, ...periodParams(selection) },
+        signal,
+      })
+    ).data,
+  analyticsEvaluations: async (
+    categoryId?: number,
+    signal?: AbortSignal,
+    selection: PeriodSelection = ALL_TIME,
+  ): Promise<MentorRubricAnalyticsDTO> =>
     (
       await axios.get<MentorRubricAnalyticsDTO>('api/mentor/analytics/evaluations', {
-        params: categoryId !== undefined ? { categoryId } : undefined,
+        params: { ...(categoryId !== undefined ? { categoryId } : {}), ...periodParams(selection) },
         signal,
       })
     ).data,
@@ -37,4 +47,10 @@ export const mentorApi = {
     (await axios.get<CategoryDTO[]>('api/categories', { params: { active: true }, signal })).data,
   exportGradesCsv: async (lang: Locale): Promise<void> =>
     downloadCsvExport('api/mentor/exports/grades.csv', { lang }, `mentor-grades-${lang}.csv`),
+  exportAnalyticsCsv: async (selection: PeriodSelection, lang: Locale): Promise<void> =>
+    downloadCsvExport(
+      'api/mentor/exports/analytics.csv',
+      { ...periodParams(selection), lang },
+      `mentor-analytics${selection.from && selection.to ? `-${selection.from}_${selection.to}` : ''}-${lang}.csv`,
+    ),
 };
