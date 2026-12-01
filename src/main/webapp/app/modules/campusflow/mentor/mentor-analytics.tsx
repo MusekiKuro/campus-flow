@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type {
   CategoryDTO,
@@ -124,6 +124,10 @@ export const MentorAnalyticsPage = () => {
   const accountId = useAppSelector(state => state.authentication.account.id);
   const role = useAppSelector(state => state.authentication.account.role);
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
+  const { mentorId: rawMentorId } = useParams();
+  const subjectId = role === 'HEAD' && /^\d+$/.test(rawMentorId ?? '') ? Number(rawMentorId) : undefined;
+  const subject: [number] | [] = subjectId === undefined ? [] : [subjectId];
+  const mayView = role === 'MENTOR' || (role === 'HEAD' && subjectId !== undefined && subjectId > 0);
   const session = useTeamSession(accountId, -310);
   const rubricSession = useTeamSession(accountId, -311);
   const sessionRef = useRef(session);
@@ -147,7 +151,7 @@ export const MentorAnalyticsPage = () => {
   const [exportError, setExportError] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
   const rubricAbortRef = useRef<AbortController | undefined>(undefined);
-  const requestKey = `${accountId}:${role}:${weeks}:${retry}`;
+  const requestKey = `${accountId}:${role}:${subjectId}:${weeks}:${retry}`;
   const visibleState = loadedKey === requestKey ? state : 'loading';
   const t = analyticsCopy[locale];
 
@@ -157,7 +161,7 @@ export const MentorAnalyticsPage = () => {
     abortRef.current = controller;
     const current = sessionRef.current.capture();
     setState('loading');
-    if (role !== 'MENTOR' || !accountId) {
+    if (!mayView || !accountId) {
       setOverview(undefined);
       setVelocity(undefined);
       setLoadedKey(requestKey);
@@ -166,8 +170,8 @@ export const MentorAnalyticsPage = () => {
     }
     try {
       const [nextOverview, nextVelocity] = await Promise.all([
-        mentorApi.analyticsOverview(controller.signal),
-        mentorApi.analyticsVelocity(weeks, controller.signal),
+        mentorApi.analyticsOverview(controller.signal, ...subject),
+        mentorApi.analyticsVelocity(weeks, controller.signal, ...subject),
       ]);
       if (!current() || controller.signal.aborted) return;
       setOverview(nextOverview);
@@ -181,7 +185,7 @@ export const MentorAnalyticsPage = () => {
       setLoadedKey(requestKey);
       setState(requestState(error));
     }
-  }, [accountId, role, weeks, requestKey]);
+  }, [accountId, role, subjectId, mayView, weeks, requestKey]);
 
   useEffect(() => {
     void load();
@@ -190,7 +194,7 @@ export const MentorAnalyticsPage = () => {
 
   useEffect(() => {
     rubricAbortRef.current?.abort();
-    if (role !== 'MENTOR' || !accountId) {
+    if (!mayView || !accountId) {
       setRubricAnalytics(undefined);
       setCategories([]);
       return;
@@ -201,7 +205,7 @@ export const MentorAnalyticsPage = () => {
     setRubricLoading(true);
     setRubricError(false);
     void Promise.allSettled([
-      mentorApi.analyticsEvaluations(selectedCategoryId, controller.signal),
+      mentorApi.analyticsEvaluations(selectedCategoryId, controller.signal, ...subject),
       mentorApi.categories(controller.signal),
     ]).then(([evalResult, catResult]) => {
       if (!current() || controller.signal.aborted) return;
@@ -216,7 +220,7 @@ export const MentorAnalyticsPage = () => {
       setRubricLoading(false);
     });
     return () => controller.abort();
-  }, [accountId, role, selectedCategoryId, retry]);
+  }, [accountId, role, subjectId, mayView, selectedCategoryId, retry]);
 
   const handleExportCsv = async () => {
     if (exportBusy) return;

@@ -104,7 +104,7 @@ const AppRoutes = () => (
       <Route
         path="projects"
         element={
-          <Access roles={['STUDENT']}>
+          <Access roles={['STUDENT', 'HEAD']}>
             <ProjectList />
           </Access>
         }
@@ -208,7 +208,7 @@ const AppRoutes = () => (
       <Route
         path="calendar"
         element={
-          <Access roles={['STUDENT', 'MENTOR']}>
+          <Access roles={['STUDENT', 'MENTOR', 'HEAD']}>
             <CalendarPage />
           </Access>
         }
@@ -296,8 +296,16 @@ const AppRoutes = () => (
       <Route
         path="admin/analytics"
         element={
-          <Access roles={['ADMIN']}>
+          <Access roles={['ADMIN', 'HEAD']}>
             <AdminAnalytics />
+          </Access>
+        }
+      />
+      <Route
+        path="head/mentors/:mentorId/analytics"
+        element={
+          <Access roles={['HEAD']}>
+            <MentorAnalyticsPage />
           </Access>
         }
       />

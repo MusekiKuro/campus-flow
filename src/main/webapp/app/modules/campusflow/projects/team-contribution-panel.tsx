@@ -96,7 +96,7 @@ export const TeamContributionPanel = ({
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const canView = role === 'MENTOR' || role === 'ADMIN' || (role === 'STUDENT' && isLeader);
+  const canView = role === 'MENTOR' || role === 'ADMIN' || role === 'HEAD' || (role === 'STUDENT' && isLeader);
   const [data, setData] = useState<ProjectContributionsDTO>();
   const [state, setState] = useState<State>('loading');
   const [loadedKey, setLoadedKey] = useState('');

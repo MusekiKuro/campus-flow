@@ -33,10 +33,13 @@ public class MentorRubricAnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorRubricAnalyticsDTO evaluations(Actor actor, Long categoryId) {
+        return evaluations(actor, categoryId, null);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorRubricAnalyticsDTO evaluations(Actor actor, Long categoryId, Long mentorId) {
         roles.requireCurrent(actor);
-        if (actor.role() != GlobalRole.MENTOR) {
-            throw ApiException.forbidden();
-        }
+        long subjectId = MentorAnalyticsSubject.resolve(jdbc, actor, mentorId);
 
         StringBuilder sql = new StringBuilder(
             """
@@ -52,7 +55,7 @@ public class MentorRubricAnalyticsService {
             """
         );
         List<Object> params = new ArrayList<>();
-        params.add(actor.userId());
+        params.add(subjectId);
         if (categoryId != null) {
             sql.append(" and p.category_id = ?");
             params.add(categoryId);

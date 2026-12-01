@@ -20,7 +20,7 @@ export type Instant = string;
 
 export type Locale = 'kk' | 'ru' | 'en';
 
-export type GlobalRole = 'STUDENT' | 'MENTOR' | 'ADMIN';
+export type GlobalRole = 'STUDENT' | 'MENTOR' | 'ADMIN' | 'HEAD';
 
 export type TeamRole = 'LEADER' | 'MEMBER';
 
@@ -758,6 +758,21 @@ export type AdminDashboardDTO = {
   unassignedSubmissionCount: number;
 };
 
+export type HeadDashboardDTO = {
+  role: 'HEAD';
+  projectCounts: {
+    DRAFT: number;
+    SUBMITTED: number;
+    APPROVED: number;
+    REJECTED: number;
+    IN_PROGRESS: number;
+    REVIEW: number;
+    COMPLETED: number;
+  };
+  problemCount: number;
+  overdueCount: number;
+};
+
 export type DashboardDTO =
   | ({
       role: 'STUDENT';
@@ -767,7 +782,10 @@ export type DashboardDTO =
     } & MentorDashboardDTO)
   | ({
       role: 'ADMIN';
-    } & AdminDashboardDTO);
+    } & AdminDashboardDTO)
+  | ({
+      role: 'HEAD';
+    } & HeadDashboardDTO);
 
 export type PageTeamCardDTO = {
   content: TeamCardDTO[];
@@ -1449,7 +1467,10 @@ export type DashboardDTOWritable =
     } & MentorDashboardDTO)
   | ({
       role: 'ADMIN';
-    } & AdminDashboardDTO);
+    } & AdminDashboardDTO)
+  | ({
+      role: 'HEAD';
+    } & HeadDashboardDTO);
 
 export type PageTaskDTOWritable = {
   content: TaskDTOWritable[];
@@ -4326,7 +4347,12 @@ export type ListAdminTeamsResponse = ListAdminTeamsResponses[keyof ListAdminTeam
 export type GetMentorAnalyticsOverviewData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+     */
+    mentorId?: Id;
+  };
   url: '/api/mentor/analytics/overview';
 };
 
@@ -4380,6 +4406,10 @@ export type GetMentorAnalyticsVelocityData = {
   path?: never;
   query?: {
     weeks?: number;
+    /**
+     * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+     */
+    mentorId?: Id;
   };
   url: '/api/mentor/analytics/velocity';
 };
@@ -4407,6 +4437,10 @@ export type GetMentorAnalyticsEvaluationsData = {
   path?: never;
   query?: {
     categoryId?: Id;
+    /**
+     * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+     */
+    mentorId?: Id;
   };
   url: '/api/mentor/analytics/evaluations';
 };

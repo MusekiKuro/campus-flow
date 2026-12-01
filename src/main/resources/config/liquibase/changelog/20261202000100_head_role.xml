@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261202000100-head-role" author="campusflow" dbms="postgresql">
+        <comment>HEAD-01: read-only global role "head of department" (authority ROLE_HEAD).</comment>
+        <sql>INSERT INTO jhi_authority(name) VALUES ('ROLE_HEAD') ON CONFLICT DO NOTHING;</sql>
+        <sql>ALTER TABLE cf_invitation DROP CONSTRAINT ck_cf_invitation_role;</sql>
+        <sql>ALTER TABLE cf_invitation ADD CONSTRAINT ck_cf_invitation_role CHECK (role IN ('STUDENT','MENTOR','ADMIN','HEAD'));</sql>
+        <sql splitStatements="false"><![CDATA[
+CREATE OR REPLACE FUNCTION cf_is_student(p_user_id bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM jhi_user u JOIN jhi_user_authority a ON a.user_id=u.id
+        WHERE u.id=p_user_id AND u.deleted_at IS NULL AND a.authority_name='ROLE_USER'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM jhi_user_authority a
+        WHERE a.user_id=p_user_id AND a.authority_name IN ('ROLE_ADMIN','ROLE_MENTOR','ROLE_HEAD')
+    );
+$$;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+CREATE OR REPLACE FUNCTION cf_is_mentor(p_user_id bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM jhi_user u JOIN jhi_user_authority a ON a.user_id=u.id
+        WHERE u.id=p_user_id AND u.deleted_at IS NULL AND a.authority_name='ROLE_MENTOR'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM jhi_user_authority a
+        WHERE a.user_id=p_user_id AND a.authority_name IN ('ROLE_ADMIN','ROLE_HEAD')
+    );
+$$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

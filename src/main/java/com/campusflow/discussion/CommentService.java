@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CommentService {
+
     private final JdbcTemplate jdbc;
     private final ProjectWriteGuard writes;
     private final ProjectAccessPolicy access;
@@ -34,19 +35,30 @@ public class CommentService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<CommentDTO> list(Actor actor, long projectId, Long taskId) {
-        access.requireRead(actor, projectId);
+        access.requireContentRead(actor, projectId);
         if (taskId != null) requireLiveTask(projectId, taskId, false);
         String taskFilter = taskId == null ? "c.task_id is null" : "c.task_id=?";
         if (taskId == null) {
-            return jdbc.query("select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
+            return jdbc.query(
+                "select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
                     "u.id author_id,u.first_name,u.last_name from cf_comment c join jhi_user u on u.id=c.author_id " +
-                    "where c.project_id=? and c.deleted_at is null and " + taskFilter + " order by c.created_at,c.id",
-                (rs, row) -> map(rs), projectId);
+                    "where c.project_id=? and c.deleted_at is null and " +
+                    taskFilter +
+                    " order by c.created_at,c.id",
+                (rs, row) -> map(rs),
+                projectId
+            );
         }
-        return jdbc.query("select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
+        return jdbc.query(
+            "select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
                 "u.id author_id,u.first_name,u.last_name from cf_comment c join jhi_user u on u.id=c.author_id " +
-                "where c.project_id=? and c.deleted_at is null and " + taskFilter + " order by c.created_at,c.id",
-            (rs, row) -> map(rs), projectId, taskId);
+                "where c.project_id=? and c.deleted_at is null and " +
+                taskFilter +
+                " order by c.created_at,c.id",
+            (rs, row) -> map(rs),
+            projectId,
+            taskId
+        );
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -61,9 +73,19 @@ public class CommentService {
 
         String text = text(request.text());
         Instant now = clock.instant();
-        long id = jdbc.queryForObject("insert into cf_comment(project_id,task_id,author_id,text,created_by_user_id," +
-                "updated_by_user_id,created_at,updated_at) values (?,?,?,?,?,?,?,?) returning id", Long.class,
-            project.id(), request.taskId(), actor.userId(), text, actor.userId(), actor.userId(), Timestamp.from(now), Timestamp.from(now));
+        long id = jdbc.queryForObject(
+            "insert into cf_comment(project_id,task_id,author_id,text,created_by_user_id," +
+                "updated_by_user_id,created_at,updated_at) values (?,?,?,?,?,?,?,?) returning id",
+            Long.class,
+            project.id(),
+            request.taskId(),
+            actor.userId(),
+            text,
+            actor.userId(),
+            actor.userId(),
+            Timestamp.from(now),
+            Timestamp.from(now)
+        );
         return comment(id, project.id());
     }
 
@@ -80,9 +102,16 @@ public class CommentService {
         requireCommentMutation(actor, current, project.status());
         if (current.version() != request.expectedVersion()) throw ApiException.conflict("version.conflict");
         String text = text(request.text());
-        int changed = jdbc.update("update cf_comment set text=?,version=version+1,updated_at=?,updated_by_user_id=? " +
+        int changed = jdbc.update(
+            "update cf_comment set text=?,version=version+1,updated_at=?,updated_by_user_id=? " +
                 "where id=? and project_id=? and version=? and deleted_at is null",
-            text, Timestamp.from(clock.instant()), actor.userId(), commentId, project.id(), request.expectedVersion());
+            text,
+            Timestamp.from(clock.instant()),
+            actor.userId(),
+            commentId,
+            project.id(),
+            request.expectedVersion()
+        );
         if (changed != 1) throw ApiException.conflict("version.conflict");
         return comment(commentId, project.id());
     }
@@ -101,22 +130,33 @@ public class CommentService {
         if (current.version() != expectedVersion) throw ApiException.conflict("version.conflict");
         Instant now = clock.instant();
         String reason = actor.role() == GlobalRole.ADMIN ? "admin.moderated" : null;
-        int changed = jdbc.update("update cf_comment set deleted_at=?,deleted_by_user_id=?,deletion_reason=?," +
+        int changed = jdbc.update(
+            "update cf_comment set deleted_at=?,deleted_by_user_id=?,deletion_reason=?," +
                 "updated_at=?,updated_by_user_id=?,version=version+1 where id=? and project_id=? and version=? and deleted_at is null",
-            Timestamp.from(now), actor.userId(), reason, Timestamp.from(now), actor.userId(), commentId, project.id(), expectedVersion);
+            Timestamp.from(now),
+            actor.userId(),
+            reason,
+            Timestamp.from(now),
+            actor.userId(),
+            commentId,
+            project.id(),
+            expectedVersion
+        );
         if (changed != 1) throw ApiException.conflict("version.conflict");
     }
 
     private void requireCommentParticipant(Actor actor, ProjectWriteGuard.LockedProject project) {
         if (actor.role() == GlobalRole.ADMIN) throw ApiException.forbidden();
-        if (actor.role() == GlobalRole.MENTOR && !Long.valueOf(actor.userId()).equals(project.mentorId()))
-            throw ApiException.notFound();
+        if (actor.role() == GlobalRole.MENTOR && !Long.valueOf(actor.userId()).equals(project.mentorId())) throw ApiException.notFound();
     }
 
     private void requireCommentMutation(Actor actor, CommentIdentity comment, ProjectStatus status) {
         boolean author = actor.userId() == comment.authorId() && actor.role() != GlobalRole.ADMIN;
-        boolean moderator = actor.role() == GlobalRole.ADMIN && actor.userId() != comment.authorId() &&
-            status != ProjectStatus.REVIEW && status != ProjectStatus.COMPLETED;
+        boolean moderator =
+            actor.role() == GlobalRole.ADMIN &&
+            actor.userId() != comment.authorId() &&
+            status != ProjectStatus.REVIEW &&
+            status != ProjectStatus.COMPLETED;
         if (!author && !moderator) throw ApiException.forbidden();
     }
 
@@ -131,47 +171,77 @@ public class CommentService {
     }
 
     private CommentIdentity identity(long id) {
-        return jdbc.query("select id,project_id,task_id,author_id,version,deleted_at from cf_comment where id=?", rs -> {
-            if (!rs.next() || rs.getTimestamp("deleted_at") != null) throw ApiException.notFound();
-            return identity(rs);
-        }, id);
+        return jdbc.query(
+            "select id,project_id,task_id,author_id,version,deleted_at from cf_comment where id=?",
+            rs -> {
+                if (!rs.next() || rs.getTimestamp("deleted_at") != null) throw ApiException.notFound();
+                return identity(rs);
+            },
+            id
+        );
     }
 
     private CommentIdentity lockIdentity(long id, long projectId) {
-        return jdbc.query("select id,project_id,task_id,author_id,version,deleted_at from cf_comment " +
-            "where id=? and project_id=? and deleted_at is null for update", rs -> {
-            if (!rs.next()) throw ApiException.notFound();
-            return identity(rs);
-        }, id, projectId);
+        return jdbc.query(
+            "select id,project_id,task_id,author_id,version,deleted_at from cf_comment " +
+                "where id=? and project_id=? and deleted_at is null for update",
+            rs -> {
+                if (!rs.next()) throw ApiException.notFound();
+                return identity(rs);
+            },
+            id,
+            projectId
+        );
     }
 
     private static CommentIdentity identity(ResultSet rs) throws SQLException {
-        return new CommentIdentity(rs.getLong("id"), rs.getLong("project_id"),
-            (Long) rs.getObject("task_id"), rs.getLong("author_id"), rs.getLong("version"));
+        return new CommentIdentity(
+            rs.getLong("id"),
+            rs.getLong("project_id"),
+            (Long) rs.getObject("task_id"),
+            rs.getLong("author_id"),
+            rs.getLong("version")
+        );
     }
 
     private CommentDTO comment(long id, long projectId) {
-        return jdbc.query("select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
+        return jdbc.query(
+            "select c.id,c.project_id,c.task_id,c.text,c.version,c.created_at,c.updated_at," +
                 "u.id author_id,u.first_name,u.last_name from cf_comment c join jhi_user u on u.id=c.author_id " +
-                "where c.id=? and c.project_id=? and c.deleted_at is null", rs -> {
-            if (!rs.next()) throw ApiException.notFound();
-            return map(rs);
-        }, id, projectId);
+                "where c.id=? and c.project_id=? and c.deleted_at is null",
+            rs -> {
+                if (!rs.next()) throw ApiException.notFound();
+                return map(rs);
+            },
+            id,
+            projectId
+        );
     }
 
     private static CommentDTO map(ResultSet rs) throws SQLException {
-        return new CommentDTO(rs.getLong("id"), rs.getLong("project_id"), (Long) rs.getObject("task_id"),
+        return new CommentDTO(
+            rs.getLong("id"),
+            rs.getLong("project_id"),
+            (Long) rs.getObject("task_id"),
             new DiscussionUserDTO(rs.getLong("author_id"), safe(rs.getString("first_name")), safe(rs.getString("last_name"))),
-            rs.getString("text"), rs.getLong("version"), instant(rs, "created_at"), instant(rs, "updated_at"));
+            rs.getString("text"),
+            rs.getLong("version"),
+            instant(rs, "created_at"),
+            instant(rs, "updated_at")
+        );
     }
 
     private static String text(String value) {
-        if (value == null || value.isBlank() || value.strip().length() > 10000)
-            throw new ApiException(HttpStatus.BAD_REQUEST, "request.validation");
+        if (value == null || value.isBlank() || value.strip().length() > 10000) throw new ApiException(
+            HttpStatus.BAD_REQUEST,
+            "request.validation"
+        );
         return value.strip();
     }
 
-    private static String safe(String value) { return value == null ? "" : value; }
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {
         Timestamp value = rs.getTimestamp(column);

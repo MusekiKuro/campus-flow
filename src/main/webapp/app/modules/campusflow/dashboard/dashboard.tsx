@@ -4,6 +4,7 @@ import { useAppSelector } from 'app/config/store';
 import type {
   AdminDashboardDTO,
   DashboardDTO,
+  HeadDashboardDTO,
   Locale,
   MentorDashboardDTO,
   MentorProjectHealthDTO,
@@ -27,6 +28,7 @@ const titleKeys: Record<DashboardDTO['role'], MessageKey> = {
   STUDENT: 'dashboardStudentTitle',
   MENTOR: 'dashboardMentorTitle',
   ADMIN: 'dashboardAdminTitle',
+  HEAD: 'dashboardHeadTitle',
 };
 
 const Metric = ({ label, value, to }: { label: MessageKey; value: number; to?: string }) => {
@@ -286,6 +288,35 @@ const AdminDashboard = ({ data }: { data: AdminDashboardDTO }) => {
   );
 };
 
+const HeadDashboard = ({ data }: { data: HeadDashboardDTO }) => {
+  const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
+  const projectLabels: Record<keyof HeadDashboardDTO['projectCounts'], MessageKey> = {
+    DRAFT: 'projectStatusDRAFT',
+    SUBMITTED: 'projectStatusSUBMITTED',
+    APPROVED: 'projectStatusAPPROVED',
+    REJECTED: 'projectStatusREJECTED',
+    IN_PROGRESS: 'projectStatusIN_PROGRESS',
+    REVIEW: 'projectStatusREVIEW',
+    COMPLETED: 'projectStatusCOMPLETED',
+  };
+  return (
+    <>
+      <div className="cf-dashboard-metrics">
+        <Metric label="dashboardProblemProjects" value={data.problemCount} to="/projects" />
+        <Metric label="dashboardOverdueProjects" value={data.overdueCount} to="/projects" />
+      </div>
+      <section className="cf-dashboard-section cf-dashboard-project-counts" aria-labelledby="cf-dashboard-projects-heading">
+        <h2 id="cf-dashboard-projects-heading">{message(locale, 'dashboardProjectsByStatus')}</h2>
+        <div className="cf-dashboard-metrics">
+          {(Object.keys(projectLabels) as (keyof HeadDashboardDTO['projectCounts'])[]).map(status => (
+            <Metric key={status} label={projectLabels[status]} value={data.projectCounts[status]} to={`/projects?status=${status}`} />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+};
+
 type DashboardOverview = { role: 'STUDENT'; data: StudentOverviewData } | { role: 'MENTOR'; data: MentorOverviewData };
 
 const DashboardContent = ({
@@ -301,6 +332,7 @@ const DashboardContent = ({
     return <StudentDashboard data={data} projects={projects} overview={overview.data} />;
   if (data.role === 'MENTOR' && overview?.role === 'MENTOR') return <MentorDashboard data={data} overview={overview.data} />;
   if (data.role === 'ADMIN') return <AdminDashboard data={data} />;
+  if (data.role === 'HEAD') return <HeadDashboard data={data} />;
   return null;
 };
 
@@ -376,7 +408,7 @@ export const DashboardPage = () => {
     <section className="cf-dashboard" aria-labelledby="cf-dashboard-heading">
       <header className="cf-dashboard-heading">
         <h2 id="cf-dashboard-heading">
-          <CfIcon name={role === 'MENTOR' ? 'review' : role === 'ADMIN' ? 'grid' : 'home'} size={28} />
+          <CfIcon name={role === 'MENTOR' ? 'review' : role === 'ADMIN' || role === 'HEAD' ? 'grid' : 'home'} size={28} />
           {message(locale, title)}
         </h2>
       </header>

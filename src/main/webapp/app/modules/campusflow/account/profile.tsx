@@ -133,7 +133,11 @@ export const Profile = () => {
     <section className="cf-page cf-profile">
       <h1>{message(locale, 'profile')}</h1>
       <p>
-        {message(locale, 'role')}: {message(locale, account.role === 'ADMIN' ? 'admin' : account.role === 'MENTOR' ? 'mentor' : 'student')}
+        {message(locale, 'role')}:{' '}
+        {message(
+          locale,
+          account.role === 'ADMIN' ? 'admin' : account.role === 'HEAD' ? 'head' : account.role === 'MENTOR' ? 'mentor' : 'student',
+        )}
       </p>
       {saved && <p role="status">{message(locale, 'profileSaved')}</p>}
       <RequestState state={status} retry={reload} />

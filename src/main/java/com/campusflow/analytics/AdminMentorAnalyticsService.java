@@ -48,7 +48,7 @@ public class AdminMentorAnalyticsService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AdminMentorAnalyticsDTO mentors(Actor actor) {
         roles.requireCurrent(actor);
-        if (actor.role() != GlobalRole.ADMIN) {
+        if (!actor.role().isDepartmentViewer()) {
             throw ApiException.forbidden();
         }
         Instant now = clock.instant();

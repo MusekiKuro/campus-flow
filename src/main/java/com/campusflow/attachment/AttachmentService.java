@@ -58,7 +58,7 @@ public class AttachmentService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<AttachmentDTO> list(Actor actor, long projectId, Long taskId) {
-        access.requireRead(actor, projectId);
+        access.requireContentRead(actor, projectId);
         if (taskId != null) requireLiveTask(projectId, taskId, false);
         String taskFilter = taskId == null ? "" : "and f.task_id=? ";
         String sql =
@@ -138,7 +138,7 @@ public class AttachmentService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DownloadResult download(Actor actor, long attachmentId) {
         AttachmentIdentity identity = activeIdentity(attachmentId);
-        access.requireRead(actor, identity.projectId());
+        access.requireContentRead(actor, identity.projectId());
         if (identity.taskId() != null) requireLiveTask(identity.projectId(), identity.taskId(), false);
         try {
             return new DownloadResult(identity.filename(), identity.mediaType(), identity.size(), storage.open(identity.storageKey()));

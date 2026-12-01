@@ -57,6 +57,13 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
       { to: '/calendar', label: 'calendarNav' },
       { to: '/mentor/schedule', label: 'mentorScheduleNav' },
     ];
+  if (role === 'HEAD')
+    return [
+      ...common,
+      { to: '/projects', label: 'adminProjects' },
+      { to: '/calendar', label: 'calendarNav' },
+      { to: '/admin/analytics', label: 'adminAnalytics' },
+    ];
   if (role === 'ADMIN')
     return [
       ...common,
@@ -345,7 +352,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           </div>
           <nav id="cf-desktop-nav">{nav}</nav>
           <span className="cf-side-role">
-            {message(locale, account.role === 'ADMIN' ? 'admin' : account.role === 'MENTOR' ? 'mentor' : 'student')}
+            {message(
+              locale,
+              account.role === 'ADMIN' ? 'admin' : account.role === 'HEAD' ? 'head' : account.role === 'MENTOR' ? 'mentor' : 'student',
+            )}
           </span>
         </aside>
       )}

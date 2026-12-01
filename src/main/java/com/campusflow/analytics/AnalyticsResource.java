@@ -46,8 +46,8 @@ public class AnalyticsResource {
     }
 
     @GetMapping("/api/mentor/analytics/overview")
-    public MentorAnalyticsOverviewDTO getMentorAnalyticsOverview() {
-        return mentorAnalytics.overview(sessions.currentActor());
+    public MentorAnalyticsOverviewDTO getMentorAnalyticsOverview(@RequestParam(required = false) Long mentorId) {
+        return mentorAnalytics.overview(sessions.currentActor(), mentorId);
     }
 
     @GetMapping("/api/projects/{id}/analytics/contributions")
@@ -56,13 +56,19 @@ public class AnalyticsResource {
     }
 
     @GetMapping("/api/mentor/analytics/velocity")
-    public MentorPipelineAnalyticsDTO getMentorAnalyticsVelocity(@RequestParam(defaultValue = "8") int weeks) {
-        return mentorAnalytics.velocity(sessions.currentActor(), weeks);
+    public MentorPipelineAnalyticsDTO getMentorAnalyticsVelocity(
+        @RequestParam(defaultValue = "8") int weeks,
+        @RequestParam(required = false) Long mentorId
+    ) {
+        return mentorAnalytics.velocity(sessions.currentActor(), weeks, mentorId);
     }
 
     @GetMapping("/api/mentor/analytics/evaluations")
-    public MentorRubricAnalyticsDTO getMentorAnalyticsEvaluations(@RequestParam(required = false) Long categoryId) {
-        return rubricAnalytics.evaluations(sessions.currentActor(), categoryId);
+    public MentorRubricAnalyticsDTO getMentorAnalyticsEvaluations(
+        @RequestParam(required = false) Long categoryId,
+        @RequestParam(required = false) Long mentorId
+    ) {
+        return rubricAnalytics.evaluations(sessions.currentActor(), categoryId, mentorId);
     }
 
     @GetMapping("/api/mentor/exports/grades.csv")

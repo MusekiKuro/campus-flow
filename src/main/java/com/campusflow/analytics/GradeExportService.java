@@ -109,7 +109,7 @@ public class GradeExportService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public byte[] exportAdminGradesCsv(Actor actor, ProjectStatus status, Long categoryId, Long mentorId, String lang) {
         roles.requireCurrent(actor);
-        if (actor.role() != GlobalRole.ADMIN) {
+        if (!actor.role().isDepartmentViewer()) {
             throw ApiException.forbidden();
         }
         String normalizedLang = normalizeLang(lang);

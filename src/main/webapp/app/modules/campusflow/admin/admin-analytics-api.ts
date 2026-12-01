@@ -1,9 +1,12 @@
 import axios from 'axios';
-import type { AdminMentorAnalyticsDTO, AdminMentorLoadDTO } from 'app/shared/api/campusflow';
+import type { AdminMentorAnalyticsDTO, AdminMentorLoadDTO, Locale } from 'app/shared/api/campusflow';
+import { downloadCsvExport } from '../shared/csv-export';
 
 export const adminAnalyticsApi = {
   mentors: async (signal?: AbortSignal): Promise<AdminMentorAnalyticsDTO> =>
     (await axios.get<AdminMentorAnalyticsDTO>('api/admin/analytics/mentors', { signal })).data,
+  exportGradesCsv: async (lang: Locale): Promise<void> =>
+    downloadCsvExport('api/admin/exports/grades.csv', { lang }, `department-grades-${lang}.csv`),
 };
 
 export type MentorSortKey =

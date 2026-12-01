@@ -35,10 +35,20 @@ public class ProjectAccessPolicy {
             .orElseThrow(ApiException::notFound);
     }
 
+    /**
+     * Read access to the project's content that stays private to the working group: discussion, mentor feedback and files.
+     * The head of department sees structure, grades and analytics, but never this content.
+     */
+    @Transactional(readOnly = true)
+    public Project requireContentRead(Actor actor, long projectId) {
+        if (actor.role() == GlobalRole.HEAD) throw ApiException.forbidden();
+        return requireRead(actor, projectId);
+    }
+
     @Transactional(readOnly = true)
     public Specification<Project> visibleProjects(Actor actor) {
         roles.requireCurrent(actor);
-        if (actor.role() == GlobalRole.ADMIN) return (root, query, cb) -> cb.isNull(root.get("deletedAt"));
+        if (actor.role().isDepartmentViewer()) return (root, query, cb) -> cb.isNull(root.get("deletedAt"));
         if (actor.role() == GlobalRole.MENTOR) return (root, query, cb) ->
             cb.and(cb.isNull(root.get("deletedAt")), cb.equal(root.get("mentorId"), actor.userId()));
 

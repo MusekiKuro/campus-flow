@@ -57,7 +57,10 @@ const sameUser = (user: AdminUserDTO, form: UserForm) =>
   user.preferredLocale === form.preferredLocale &&
   user.enabled === form.enabled;
 const roleLabel = (locale: Locale, role: GlobalRole) =>
-  message(locale, role === 'STUDENT' ? 'adminStudent' : role === 'MENTOR' ? 'adminMentor' : 'adminAdministrator');
+  message(
+    locale,
+    role === 'STUDENT' ? 'adminStudent' : role === 'MENTOR' ? 'adminMentor' : role === 'HEAD' ? 'adminHead' : 'adminAdministrator',
+  );
 
 // The editor and table intentionally share one account-bound operation lifecycle.
 // eslint-disable-next-line complexity
@@ -364,7 +367,7 @@ export const Users = () => {
             onChange={e => updateFilter({ ...filters, role: e.target.value ? (e.target.value as GlobalRole) : undefined })}
           >
             <option value="">{message(locale, 'adminAllRoles')}</option>
-            {(['STUDENT', 'MENTOR', 'ADMIN'] as const).map(role => (
+            {(['STUDENT', 'MENTOR', 'ADMIN', 'HEAD'] as const).map(role => (
               <option key={role} value={role}>
                 {roleLabel(locale, role)}
               </option>
@@ -512,7 +515,7 @@ export const Users = () => {
                 disabled={writeState === 'loading'}
                 onChange={e => change('role', e.target.value as GlobalRole)}
               >
-                {(['STUDENT', 'MENTOR', 'ADMIN'] as const).map(role => (
+                {(['STUDENT', 'MENTOR', 'ADMIN', 'HEAD'] as const).map(role => (
                   <option key={role} value={role}>
                     {roleLabel(locale, role)}
                   </option>

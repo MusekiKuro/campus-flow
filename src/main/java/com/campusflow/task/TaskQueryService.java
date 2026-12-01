@@ -23,14 +23,22 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TaskQueryService {
+
     private static final Map<String, String> SORT_FIELDS = Map.of(
-        "id", "t.id",
-        "title", "t.title",
-        "createdAt", "t.created_at",
-        "updatedAt", "t.updated_at",
-        "deadline", "t.deadline",
-        "status", "t.status",
-        "priority", "t.priority"
+        "id",
+        "t.id",
+        "title",
+        "t.title",
+        "createdAt",
+        "t.created_at",
+        "updatedAt",
+        "t.updated_at",
+        "deadline",
+        "t.deadline",
+        "status",
+        "t.status",
+        "priority",
+        "t.priority"
     );
 
     private final JdbcTemplate jdbc;
@@ -70,18 +78,21 @@ public class TaskQueryService {
         );
         args.add(actor.userId());
         switch (actor.role()) {
-            case ADMIN -> { }
+            case ADMIN, HEAD -> {
+            }
             case MENTOR -> {
                 where.append(" and p.mentor_id=?");
                 args.add(actor.userId());
             }
             case STUDENT -> {
-                where.append(" and te.deleted_at is null and te.closed_at is null and (" +
-                    "exists(select 1 from cf_team_member leader where leader.team_id=te.id and leader.user_id=? " +
-                    "and leader.role='LEADER' and leader.left_at is null) or exists(" +
-                    "select 1 from cf_team_member member join cf_project_member pm on pm.project_id=p.id " +
-                    "and pm.user_id=member.user_id and pm.left_at is null where member.team_id=te.id " +
-                    "and member.user_id=? and member.left_at is null))");
+                where.append(
+                    " and te.deleted_at is null and te.closed_at is null and (" +
+                        "exists(select 1 from cf_team_member leader where leader.team_id=te.id and leader.user_id=? " +
+                        "and leader.role='LEADER' and leader.left_at is null) or exists(" +
+                        "select 1 from cf_team_member member join cf_project_member pm on pm.project_id=p.id " +
+                        "and pm.user_id=member.user_id and pm.left_at is null where member.team_id=te.id " +
+                        "and member.user_id=? and member.left_at is null))"
+                );
                 args.add(actor.userId());
                 args.add(actor.userId());
             }
@@ -145,8 +156,11 @@ public class TaskQueryService {
         queryArgs.add(offset);
         List<TaskDTO> tasks = jdbc.query(
             "select t.id,t.project_id,t.title,t.description,t.assignee_id,t.status,t.priority,t.deadline," +
-                "t.created_by_user_id,t.version,t.created_at,t.updated_at,u.first_name,u.last_name" + where +
-                " order by " + order + " limit ? offset ?",
+                "t.created_by_user_id,t.version,t.created_at,t.updated_at,u.first_name,u.last_name" +
+                where +
+                " order by " +
+                order +
+                " limit ? offset ?",
             this::mapTask,
             queryArgs.toArray()
         );
@@ -176,14 +190,21 @@ public class TaskQueryService {
     private static SortSpec validate(int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100) throw bad();
         String[] parts = sort.split(",", -1);
-        if (parts.length != 2 || !SORT_FIELDS.containsKey(parts[0]) ||
-            !(parts[1].equalsIgnoreCase("asc") || parts[1].equalsIgnoreCase("desc"))) throw bad();
+        if (
+            parts.length != 2 ||
+            !SORT_FIELDS.containsKey(parts[0]) ||
+            !(parts[1].equalsIgnoreCase("asc") || parts[1].equalsIgnoreCase("desc"))
+        ) throw bad();
         return new SortSpec(parts[0], parts[1].equalsIgnoreCase("desc"));
     }
 
     private record SortSpec(String field, boolean descending) {}
 
-    private static String safe(String value) { return value == null ? "" : value; }
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
 
-    private static ApiException bad() { return new ApiException(HttpStatus.BAD_REQUEST, "request.invalid"); }
+    private static ApiException bad() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "request.invalid");
+    }
 }
