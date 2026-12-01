@@ -49,7 +49,7 @@ class TechnicalStructureTest {
         .whereLayer("Task").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Milestone").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Dashboard").mayOnlyBeAccessedByLayers("Config")
-        .whereLayer("Analytics").mayOnlyBeAccessedByLayers("Config")
+        .whereLayer("Analytics").mayOnlyBeAccessedByLayers("Config", "Assistant")
         .whereLayer("Assistant").mayOnlyBeAccessedByLayers("Config")
 
         .ignoreDependency(belongToAnyOf(CampusflowApp.class), alwaysTrue())

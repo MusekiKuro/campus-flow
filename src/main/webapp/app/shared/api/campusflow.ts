@@ -760,6 +760,26 @@ export type AssistantChatRequest = {
   history?: AssistantMessageDTO[];
 };
 
+export type MentorBriefRequest = {
+  locale: Locale;
+};
+
+export type MentorBriefQuestionDTO = {
+  question: string;
+  sources: AssistantSourceDTO[];
+};
+
+export type MentorBriefResponseDTO = {
+  summary: string;
+  risksAndReturns: string;
+  teamBalance: string;
+  suggestedQuestions: MentorBriefQuestionDTO[];
+  contextLimited: boolean;
+  asOf: Instant;
+  provider: 'inception' | 'openrouter';
+  model: string;
+};
+
 export type AssistantSourceDTO = {
   id: string;
   type: 'PROJECT' | 'TASK' | 'MILESTONE';
@@ -2141,6 +2161,57 @@ export type ChatWithProjectAssistantResponses = {
 };
 
 export type ChatWithProjectAssistantResponse = ChatWithProjectAssistantResponses[keyof ChatWithProjectAssistantResponses];
+
+export type CreateMentorBriefData = {
+  body: MentorBriefRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/assistant/mentor-brief';
+};
+
+export type CreateMentorBriefErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  400: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  403: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  429: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  502: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  503: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  504: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CreateMentorBriefError = CreateMentorBriefErrors[keyof CreateMentorBriefErrors];
+
+export type CreateMentorBriefResponses = {
+  /**
+   * Structured brief with validated project-scoped sources
+   */
+  200: MentorBriefResponseDTO;
+};
+
+export type CreateMentorBriefResponse = CreateMentorBriefResponses[keyof CreateMentorBriefResponses];
 
 export type SubmitProjectIdeaData = {
   body: ProjectActionRequest;
