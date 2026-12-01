@@ -276,7 +276,7 @@ class MilestoneTemplateIT {
     }
 
     private JsonNode body(MockHttpServletResponse response, int status) throws Exception {
-        assertThat(response.getStatus()).isEqualTo(status);
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(status);
         return json.readTree(response.getContentAsString());
     }
 

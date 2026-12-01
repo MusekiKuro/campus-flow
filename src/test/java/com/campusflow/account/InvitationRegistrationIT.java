@@ -194,7 +194,11 @@ class InvitationRegistrationIT {
             .andExpect(jsonPath("$.code").value("invitation.invalid"));
 
         JsonNode second = invite(admin, email("expired"), GlobalRole.STUDENT);
-        jdbc.update("update cf_invitation set expires_at=now() - interval '1 minute' where email=?", email("expired"));
+        org.assertj.core.api.Assertions.assertThat(
+            jdbc.update("update cf_invitation set expires_at=now() - interval '1 minute' where email=?", email("expired"))
+        )
+            .as("expired invitation rows")
+            .isEqualTo(1);
         mvc.perform(
             post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)

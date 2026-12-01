@@ -311,7 +311,7 @@ class FeatureFourFiveAnalyticsIT {
 
     private User session(String authority, String firstName, String lastName) throws Exception {
         String email = "feat45-" + UUID.randomUUID() + "@campusflow.local";
-        tx.executeWithoutResult(s -> {
+        long createdUserId = tx.execute(s -> {
             long id = jdbc.queryForObject(
                 "insert into jhi_user(id, login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
                     "values (nextval('sequence_generator'), ?, ?, ?, ?, ?, true, 'en', 'system') returning id",
@@ -323,6 +323,7 @@ class FeatureFourFiveAnalyticsIT {
                 email
             );
             jdbc.update("insert into jhi_user_authority(user_id, authority_name) values (?, ?)", id, authority);
+            return id;
         });
         var res = mvc
             .perform(
@@ -334,7 +335,7 @@ class FeatureFourFiveAnalyticsIT {
             .getResponse();
         assertThat(res.getStatus()).isEqualTo(200);
         JsonNode body = json.readTree(res.getContentAsString());
-        return new User(body.path("user").path("id").asLong(), body.path("token").asString());
+        return new User(createdUserId, body.path("token").asString());
     }
 
     private long category(String kk, String ru, String en) {

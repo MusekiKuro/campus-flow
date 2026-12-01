@@ -227,7 +227,7 @@ class AdminMentorAnalyticsIT {
 
     private User session(String authority) throws Exception {
         String email = "admin-analytics-" + UUID.randomUUID() + "@campusflow.local";
-        tx.executeWithoutResult(s -> {
+        long createdUserId = tx.execute(s -> {
             long id = jdbc.queryForObject(
                 "insert into jhi_user(id, login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
                     "values (nextval('sequence_generator'), ?, ?, 'Admin', 'Analytics', ?, true, 'en', 'system') returning id",
@@ -237,6 +237,7 @@ class AdminMentorAnalyticsIT {
                 email
             );
             jdbc.update("insert into jhi_user_authority(user_id, authority_name) values (?, ?)", id, authority);
+            return id;
         });
         var res = mvc
             .perform(
@@ -248,7 +249,7 @@ class AdminMentorAnalyticsIT {
             .getResponse();
         assertThat(res.getStatus()).isEqualTo(200);
         JsonNode body = json.readTree(res.getContentAsString());
-        return new User(body.path("user").path("id").asLong(), body.path("token").asString());
+        return new User(createdUserId, body.path("token").asString());
     }
 
     private record User(long id, String token) {
