@@ -18,6 +18,7 @@ const roleLinks: Record<GlobalRole, { to: string; label: MessageKey }[]> = {
   ],
   ADMIN: [
     { to: '/admin/users', label: 'users' },
+    { to: '/admin/invitations', label: 'invitations' },
     { to: '/admin/projects', label: 'adminProjects' },
     { to: '/admin/categories', label: 'categories' },
     { to: '/notifications', label: 'notifications' },
@@ -37,7 +38,6 @@ export const Overview = () => {
           <Link className="cf-primary" to="/login">
             {message(locale, 'login')}
           </Link>
-          <Link to="/account/register">{message(locale, 'register')}</Link>
         </div>
       )}
       {authenticated && role && (

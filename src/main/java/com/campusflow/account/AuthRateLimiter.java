@@ -16,26 +16,43 @@ final class AuthRateLimiter {
     private final int loginLimit;
     private final int registrationLimit;
     private final int capacity;
+    private final int invitationCheckLimit;
     private final Map<Key, ArrayDeque<Instant>> attempts = new HashMap<>();
     private Instant nextCapacitySweep = Instant.MIN;
 
     AuthRateLimiter(Clock clock, int loginLimit, int registrationLimit, int capacity) {
-        if (loginLimit < 1 || registrationLimit < 1 || capacity < 1) throw new IllegalArgumentException("Limits must be positive");
+        this(clock, loginLimit, registrationLimit, capacity, Math.max(registrationLimit * 6, 30));
+    }
+
+    AuthRateLimiter(Clock clock, int loginLimit, int registrationLimit, int capacity, int invitationCheckLimit) {
+        if (loginLimit < 1 || registrationLimit < 1 || capacity < 1 || invitationCheckLimit < 1) throw new IllegalArgumentException(
+            "Limits must be positive"
+        );
         this.clock = clock;
         this.loginLimit = loginLimit;
         this.registrationLimit = registrationLimit;
         this.capacity = capacity;
+        this.invitationCheckLimit = invitationCheckLimit;
     }
 
     synchronized Decision allow(String address, boolean registration) {
+        return allow(address, registration ? Bucket.REGISTRATION : Bucket.LOGIN);
+    }
+
+    /** Token previews share the registration window but have their own, larger budget. */
+    synchronized Decision allowInvitationCheck(String address) {
+        return allow(address, Bucket.INVITATION_CHECK);
+    }
+
+    private Decision allow(String address, Bucket bucket) {
         Instant now = clock.instant();
-        Key key = new Key(address, registration);
+        Key key = new Key(address, bucket);
         ArrayDeque<Instant> entries = attempts.get(key);
         if (entries == null) {
             if (attempts.size() >= capacity) {
                 if (!now.isBefore(nextCapacitySweep)) {
                     attempts.entrySet().removeIf(entry -> {
-                        prune(entry.getValue(), now, window(entry.getKey().registration()));
+                        prune(entry.getValue(), now, window(entry.getKey().bucket()));
                         return entry.getValue().isEmpty();
                     });
                     nextCapacitySweep = now.plusSeconds(1);
@@ -45,9 +62,13 @@ final class AuthRateLimiter {
             entries = new ArrayDeque<>();
             attempts.put(key, entries);
         }
-        Duration window = window(registration);
+        Duration window = window(bucket);
         prune(entries, now, window);
-        int limit = registration ? registrationLimit : loginLimit;
+        int limit = switch (bucket) {
+            case LOGIN -> loginLimit;
+            case REGISTRATION -> registrationLimit;
+            case INVITATION_CHECK -> invitationCheckLimit;
+        };
         if (entries.size() >= limit) {
             long milliseconds = Duration.between(now, entries.getFirst().plus(window)).toMillis();
             return new Decision(false, Math.max(1, (milliseconds + 999) / 1000));
@@ -56,8 +77,8 @@ final class AuthRateLimiter {
         return new Decision(true, 0);
     }
 
-    private static Duration window(boolean registration) {
-        return registration ? REGISTER_WINDOW : LOGIN_WINDOW;
+    private static Duration window(Bucket bucket) {
+        return bucket == Bucket.LOGIN ? LOGIN_WINDOW : REGISTER_WINDOW;
     }
 
     private static void prune(ArrayDeque<Instant> entries, Instant now, Duration window) {
@@ -65,7 +86,13 @@ final class AuthRateLimiter {
         while (!entries.isEmpty() && !entries.getFirst().isAfter(cutoff)) entries.removeFirst();
     }
 
-    private record Key(String address, boolean registration) {}
+    private enum Bucket {
+        LOGIN,
+        REGISTRATION,
+        INVITATION_CHECK,
+    }
+
+    private record Key(String address, Bucket bucket) {}
 
     record Decision(boolean allowed, long retryAfterSeconds) {}
 }

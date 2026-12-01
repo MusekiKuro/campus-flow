@@ -1,24 +1,49 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Link } from 'react-router';
-import type { Locale } from 'app/shared/api/campusflow';
+import { Link, useLocation, useNavigate } from 'react-router';
+import type { InvitationPreviewDTO, Locale } from 'app/shared/api/campusflow';
 import { useAppSelector } from 'app/config/store';
 import { campusApi, requestState, validPassword, type RequestState as State } from '../shared/api-client';
+import { invitationApi } from '../admin/invitation-api';
 import { message } from '../shared/locale';
 import { RequestState } from '../shell/request-state';
 
-type RegistrationField = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword';
-type RegistrationValidation = { key: 'required' | 'invalidEmail' | 'passwordLength' | 'passwordMismatch'; field: RegistrationField };
+type RegistrationField = 'firstName' | 'lastName' | 'password' | 'confirmPassword';
+type RegistrationValidation = { key: 'required' | 'passwordLength' | 'passwordMismatch'; field: RegistrationField };
+type InviteState = 'none' | 'checking' | 'valid' | 'invalid';
 
 export const Register = () => {
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const location = useLocation();
+  const navigate = useNavigate();
+  // The token is read once and removed from the address bar so it does not linger in history or referrers.
+  const [token] = useState(() => new URLSearchParams(location.search).get('invite') || '');
+  const [inviteState, setInviteState] = useState<InviteState>(token ? 'checking' : 'none');
+  const [invitation, setInvitation] = useState<InvitationPreviewDTO>();
+  const [form, setForm] = useState({ firstName: '', lastName: '', password: '' });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState<State>('ready');
   const [rateLimited, setRateLimited] = useState(false);
   const [done, setDone] = useState(false);
   const [validation, setValidation] = useState<RegistrationValidation | null>(null);
-  const emailInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    navigate(location.pathname, { replace: true });
+    invitationApi
+      .preview(token)
+      .then(result => {
+        if (!active) return;
+        setInvitation(result);
+        setInviteState('valid');
+      })
+      .catch(() => {
+        if (active) setInviteState('invalid');
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
   const validateField = (key: RegistrationValidation['key'], field: RegistrationField) => {
     setValidation({ key, field });
     const id = field === 'confirmPassword' ? 'cf-confirm-password' : `cf-${field}`;
@@ -30,19 +55,13 @@ export const Register = () => {
       ? 'firstName'
       : !form.lastName
         ? 'lastName'
-        : !form.email
-          ? 'email'
-          : !form.password
-            ? 'password'
-            : !confirmPassword
-              ? 'confirmPassword'
-              : undefined;
+        : !form.password
+          ? 'password'
+          : !confirmPassword
+            ? 'confirmPassword'
+            : undefined;
     if (missing) {
       validateField('required', missing);
-      return;
-    }
-    if (emailInputRef.current?.validity.typeMismatch) {
-      validateField('invalidEmail', 'email');
       return;
     }
     if (!validPassword(form.password)) {
@@ -57,12 +76,15 @@ export const Register = () => {
     setRateLimited(false);
     setStatus('loading');
     try {
-      await campusApi.register({ ...form, preferredLocale: locale });
+      await campusApi.register({ ...form, inviteToken: token, preferredLocale: locale });
       setDone(true);
       setStatus('ready');
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 429) {
         setRateLimited(true);
+        setStatus('ready');
+      } else if (axios.isAxiosError(error) && error.response?.status === 403) {
+        setInviteState('invalid');
         setStatus('ready');
       } else setStatus(requestState(error, true));
     }
@@ -72,7 +94,6 @@ export const Register = () => {
       <label htmlFor={`cf-${key}`}>{message(locale, key)}</label>
       <input
         id={`cf-${key}`}
-        ref={key === 'email' ? emailInputRef : undefined}
         type={type}
         autoComplete={autocomplete}
         required
@@ -96,7 +117,17 @@ export const Register = () => {
     <section className="cf-account-panel">
       <p className="cf-eyebrow">CampusFlow</p>
       <h1>{message(locale, 'register')}</h1>
-      {done ? (
+      {!done && inviteState === 'none' ? (
+        <p role="status">
+          {message(locale, 'inviteRequiredMessage')} <Link to="/login">{message(locale, 'login')}</Link>
+        </p>
+      ) : !done && inviteState === 'checking' ? (
+        <p role="status">{message(locale, 'inviteChecking')}</p>
+      ) : !done && inviteState === 'invalid' ? (
+        <p role="alert">
+          {message(locale, 'inviteInvalid')} <Link to="/login">{message(locale, 'login')}</Link>
+        </p>
+      ) : done ? (
         <p role="status">
           {message(locale, 'registrationDone')} <Link to="/login">{message(locale, 'login')}</Link>
         </p>
@@ -112,7 +143,8 @@ export const Register = () => {
           <form onSubmit={submit} noValidate>
             {field('firstName', 'text', 'given-name')}
             {field('lastName', 'text', 'family-name')}
-            {field('email', 'email', 'email')}
+            <label htmlFor="cf-invited-email">{message(locale, 'inviteEmailFixed')}</label>
+            <input id="cf-invited-email" type="email" readOnly autoComplete="email" value={invitation?.email || ''} />
             {field('password', 'password', 'new-password')}
             <p className="cf-field-help" id="cf-password-requirements">
               {message(locale, 'passwordLength')}

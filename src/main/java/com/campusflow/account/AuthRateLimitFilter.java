@@ -37,10 +37,11 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
         Clock clock,
         @Value("${campusflow.auth.rate-limit.login:10}") int loginLimit,
         @Value("${campusflow.auth.rate-limit.registration:5}") int registrationLimit,
+        @Value("${campusflow.auth.rate-limit.invitation-check:30}") int invitationCheckLimit,
         @Value("${campusflow.auth.rate-limit.capacity:10000}") int capacity,
         @Value("${campusflow.auth.rate-limit.trusted-proxy:false}") boolean trustedProxy
     ) {
-        this(mapper, new AuthRateLimiter(clock, loginLimit, registrationLimit, capacity), trustedProxy);
+        this(mapper, new AuthRateLimiter(clock, loginLimit, registrationLimit, capacity, invitationCheckLimit), trustedProxy);
     }
 
     AuthRateLimitFilter(ObjectMapper mapper, AuthRateLimiter limiter, boolean trustedProxy) {
@@ -52,6 +53,7 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = path(request);
+        if ("GET".equals(request.getMethod()) && "/api/auth/invitation".equals(path)) return false;
         return !"POST".equals(request.getMethod()) || !("/api/auth/login".equals(path) || "/api/auth/register".equals(path));
     }
 
@@ -59,6 +61,7 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
         boolean registration = path(request).equals("/api/auth/register");
+        boolean invitationCheck = "GET".equals(request.getMethod());
         String address = normalizedAddress(request.getRemoteAddr());
         if (trustedProxy && request.getHeaders(CLIENT_HEADER).hasMoreElements()) {
             var headers = request.getHeaders(CLIENT_HEADER);
@@ -66,7 +69,7 @@ final class AuthRateLimitFilter extends OncePerRequestFilter {
             String normalized = normalizedAddress(forwarded);
             if (!headers.hasMoreElements() && !"unknown".equals(normalized)) address = normalized;
         }
-        var decision = limiter.allow(address, registration);
+        var decision = invitationCheck ? limiter.allowInvitationCheck(address) : limiter.allow(address, registration);
         if (decision.allowed()) {
             chain.doFilter(request, response);
             return;

@@ -38,7 +38,7 @@ describe('CampusFlow role overview links', () => {
 
     expect(screen.getByRole('heading', { name: 'Your workspace' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
-    expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toBe('/account/register');
+    expect(screen.queryByRole('link', { name: 'Create account' })).toBeNull();
   });
 
   it('gives students links to their projects, teams, and notifications', () => {

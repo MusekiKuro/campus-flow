@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { e2eFixturePrefix, e2eRunId, readAdminCredentials, signOutUi } from '../../support/campusflow';
+import { api, apiLogin, e2eFixturePrefix, e2eRunId, readAdminCredentials, signOutUi } from '../../support/campusflow';
 
 test.describe('current CampusFlow account and language surfaces', () => {
   test('rejects an invalid login through the real auth API', async ({ page }) => {
@@ -17,15 +17,22 @@ test.describe('current CampusFlow account and language surfaces', () => {
     await expect(page.locator('#cf-login-error')).toHaveText('Email or password is incorrect.');
   });
 
-  test('registers, edits the current profile, and saves kk/ru/en preferences', async ({ page }) => {
+  test('registers by invitation, edits the current profile, and saves kk/ru/en preferences', async ({ page, request }) => {
     const runTag = `${e2eFixturePrefix()}-${e2eRunId()}-${randomBytes(5).toString('hex')}`;
     const email = `${runTag}-profile@example.test`;
     const password = randomBytes(24).toString('base64url');
-    await page.goto('/account/register');
+    const admin = await apiLogin(request, await readAdminCredentials());
+    const invitation = await api<{ inviteUrl: string }>(request, admin.token, 'POST', '/api/admin/invitations', 201, {
+      email,
+      role: 'STUDENT',
+      preferredLocale: 'en',
+    });
+    const invitePath = new URL(invitation.inviteUrl);
+    await page.goto(`/register${invitePath.search}`);
     await page.locator('.cf-language select').selectOption('en');
+    await expect(page.locator('#cf-invited-email')).toHaveValue(email);
     await page.locator('#cf-firstName').fill('E2E');
     await page.locator('#cf-lastName').fill(runTag);
-    await page.locator('#cf-email').fill(email);
     await page.locator('#cf-password').fill(password);
     await page.locator('#cf-confirm-password').fill(password);
     const registrationResponse = page.waitForResponse(

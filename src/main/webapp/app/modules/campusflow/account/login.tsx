@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { login, type LoginOutcome } from 'app/shared/reducers/authentication';
 import { message, safeReturnUrl, type MessageKey } from '../shared/locale';
@@ -125,7 +125,7 @@ export const Login = () => {
           {message(locale, busy ? 'signInBusy' : 'login')}
         </button>
       </form>
-      <Link to="/account/register">{message(locale, 'register')}</Link>
+      <p className="cf-field-help">{message(locale, 'inviteRequiredMessage')}</p>
     </section>
   );
 };

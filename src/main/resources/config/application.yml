@@ -233,6 +233,10 @@ jhipster:
 
 # application:
 campusflow:
+  registration:
+    # Registration is available only through an administrator invitation.
+    invite-required: ${CAMPUSFLOW_REGISTRATION_INVITE_REQUIRED:true}
+    invitation-ttl-days: ${CAMPUSFLOW_INVITATION_TTL_DAYS:7}
   attachments:
     # Global retained on-disk storage budget; soft deletion does not release it.
     quota-bytes: ${CAMPUSFLOW_ATTACHMENTS_QUOTA_BYTES:1073741824}
