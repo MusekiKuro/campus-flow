@@ -229,8 +229,8 @@ class AdminMentorAnalyticsIT {
         String email = "admin-analytics-" + UUID.randomUUID() + "@campusflow.local";
         tx.executeWithoutResult(s -> {
             long id = jdbc.queryForObject(
-                "insert into jhi_user(login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
-                    "values (?, ?, 'Admin', 'Analytics', ?, true, 'en', 'system') returning id",
+                "insert into jhi_user(id, login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
+                    "values (nextval('sequence_generator'), ?, ?, 'Admin', 'Analytics', ?, true, 'en', 'system') returning id",
                 Long.class,
                 "aa-" + UUID.randomUUID(),
                 passwords.encode(PASSWORD),

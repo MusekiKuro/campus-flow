@@ -313,8 +313,8 @@ class FeatureFourFiveAnalyticsIT {
         String email = "feat45-" + UUID.randomUUID() + "@campusflow.local";
         tx.executeWithoutResult(s -> {
             long id = jdbc.queryForObject(
-                "insert into jhi_user(login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
-                    "values (?, ?, ?, ?, ?, true, 'en', 'system') returning id",
+                "insert into jhi_user(id, login, password_hash, first_name, last_name, email, activated, lang_key, created_by) " +
+                    "values (nextval('sequence_generator'), ?, ?, ?, ?, ?, true, 'en', 'system') returning id",
                 Long.class,
                 "f45-" + UUID.randomUUID(),
                 passwords.encode(PASSWORD),
