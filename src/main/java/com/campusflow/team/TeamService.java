@@ -340,7 +340,7 @@ public class TeamService {
     private void requireRead(Actor actor, long teamId) {
         Boolean found = jdbc.queryForObject(
             "select exists(select 1 from cf_team t where t.id=? and t.deleted_at is null and t.closed_at is null and (" +
-                "?in('ADMIN','HEAD') or exists(select 1 from cf_team_member m where m.team_id=t.id and m.user_id=? and m.left_at is null) " +
+                "? in ('ADMIN','HEAD') or exists(select 1 from cf_team_member m where m.team_id=t.id and m.user_id=? and m.left_at is null) " +
                 "or (?='MENTOR' and exists(select 1 from cf_project p where p.team_id=t.id and p.mentor_id=? and p.deleted_at is null))))",
             Boolean.class,
             teamId,

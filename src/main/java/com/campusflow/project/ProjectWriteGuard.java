@@ -117,7 +117,7 @@ public class ProjectWriteGuard {
         Boolean visible = jdbc.queryForObject(
             "select exists(select 1 from cf_project p join cf_team t on t.id=p.team_id " +
                 "where p.id=? and p.deleted_at is null and (" +
-                "?in('ADMIN','HEAD') or (?='MENTOR' and p.mentor_id=?) or (?='STUDENT' and t.deleted_at is null and t.closed_at is null and (" +
+                "? in ('ADMIN','HEAD') or (?='MENTOR' and p.mentor_id=?) or (?='STUDENT' and t.deleted_at is null and t.closed_at is null and (" +
                 "exists(select 1 from cf_team_member m where m.team_id=t.id and m.user_id=? and m.role='LEADER' and m.left_at is null) " +
                 "or exists(select 1 from cf_team_member m join cf_project_member pm on pm.user_id=m.user_id " +
                 "where m.team_id=t.id and m.user_id=? and m.left_at is null and pm.project_id=p.id and pm.left_at is null)))))",
