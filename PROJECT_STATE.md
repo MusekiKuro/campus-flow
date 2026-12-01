@@ -1,5 +1,13 @@
 # CampusFlow — текущее состояние
 
+## Поручение 01.12.2026 — приглашения, FEAT-06…10, DEP-04, новая выкладка
+
+Ветка `integrate/2026-12-01` (из `codex/campusflow-oracle-deployment` b369665), координатор — root-сессия Claude, исполнители — субагенты Sonnet по [общим правилам](docs/superpowers/plans/2026-12-01-subagent-common-brief.md). Реализованы INVITE-01 (регистрация только по приглашению ADMIN, `/admin/invitations`; у вуза нет общего домена почты), FEAT-06 (AI-сводка наставника), FEAT-07 (шаблоны этапов), FEAT-08 (календарь, .ics, слоты консультаций), FEAT-09 (аналитика кафедры), FEAT-10 (публичная витрина), DEP-04 (critical npm audit 0 через overrides), CF-PWA-ICONS. Отчёты — `docs/implementation/*_2026-12-01.md`.
+
+Проверки на итоговом коммите d2bad26: Linux (VM, одноразовый контейнер Maven + Testcontainers) `verify` — 207 unit + 360 IT, 0 ошибок, Checkstyle/Modernizer PASS; Windows — UI vitest 75 файлов/767 тестов, typecheck, api:check PASS. Найдена и исправлена ошибка продукта: ApiException витрины возвращались как HTTP 500 (пакет не был в ApiProblemAdvice). Playwright E2E и визуальная проверка новых экранов не выполнялись.
+
+Сервер: 01.12 обнаружено, что прежний стек CampusFlow и его тома (`campusflow-oracle_postgres-data`, `_attachments`) на VM удалены вне этой сессии (в истории shell `docker volume rm`), сайт отдавал 502; на VM работает посторонний Minecraft-сервер. Регулярных копий STAB-01 на текущем Windows-компьютере нет. По решению пользователя развёрнута **пустая база с одним ADMIN** (`admin@localhost`, случайный пароль в ignored `target/hosting/2026-12-01/redeploy/ADMIN_ACCESS.md`), seed `user` отключён. Релиз `/home/ubuntu/campusflow/release-d2bad26`, env — три root-only файла `/etc/campusflow/{runtime,resend-stab10,stab10-activation}.env`. Регулярное off-host резервное копирование нужно заново настроить на текущем компьютере (STAB-01 скрипты, Linux/systemd) — открытая задача BACKUP-02.
+
 ## DEP-03 — версия follow-redirects, 06.11.2026
 
 Ветка `codex/campusflow-oracle-deployment`. По одобрению пользователя в `package-lock.json` зафиксирована `follow-redirects` 1.16.2 вместо 1.16.1 с метаданными публичного npm; версия входит в диапазон Axios `^1.16.0`. Уже установленные зависимости, работающий сайт и ранее подготовленный image не обновлялись; тесты, сборка и повторный аудит не запускались. [Отчёт](docs/implementation/NPM_DEPENDENCY_AUDIT_2026-11-06.md). Следующий шаг: дождаться одобрения работы с критическими замечаниями инструмента разработки `simple-git` (DEP-04).

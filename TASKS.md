@@ -1,5 +1,25 @@
 # Очередь CampusFlow
 
+## Поручение 01.12.2026 — приглашения, FEAT-06…10, DEP-04, выкладка
+
+Пользователь поручил: регистрация только по приглашению (у вуза нет общего почтового домена), закрыть все оставшиеся задачи, субагенты Sonnet (не Opus), выкладка на Oracle VM. Root — координатор, интеграционная ветка `integrate/2026-12-01`. Общие правила исполнителей: [brief](docs/superpowers/plans/2026-12-01-subagent-common-brief.md).
+
+| ID           | Приоритет | Задача                                                                                   | Статус            | Владелец / доказательства                                                                                          |
+| ------------ | --------- | ---------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| INVITE-01    | P1        | Регистрация только по приглашению ADMIN, страница `/admin/invitations`                   | done              | subagent Sonnet; [отчёт](docs/implementation/INVITE-01_REPORT_2026-12-01.md)                                       |
+| FEAT-01…05   | P2        | Аналитика наставника, вклад, динамика, рубрика, CSV/паспорт защиты                       | done              | коммиты c2b93a8, b369665 (до поручения; ранее не были внесены в очередь)                                           |
+| FEAT-06      | P2        | AI-сводка наставника перед проверкой                                                     | done              | subagent Sonnet; [отчёт](docs/implementation/FEAT-06_REPORT_2026-12-01.md)                                         |
+| FEAT-07      | P2        | Шаблоны этапов курса                                                                     | done              | subagent Sonnet; [отчёт](docs/implementation/FEAT-07_REPORT_2026-12-01.md)                                         |
+| FEAT-08      | P2        | Календарь дедлайнов, .ics, слоты консультаций/предзащит                                  | done              | subagent Sonnet; [отчёт](docs/implementation/FEAT-08_REPORT_2026-12-01.md)                                         |
+| FEAT-09      | P2        | Аналитика кафедры для ADMIN                                                              | done              | subagent Sonnet; [отчёт](docs/implementation/FEAT-09_REPORT_2026-12-01.md)                                         |
+| FEAT-10      | P2        | Публичная витрина завершённых проектов                                                   | done              | subagent Sonnet; [отчёт](docs/implementation/FEAT-10_REPORT_2026-12-01.md)                                         |
+| DEP-04       | P1        | Critical npm audit (`simple-git`, `cross-spawn`) через overrides                         | done              | subagent Sonnet; [отчёт](docs/implementation/DEP-04_REPORT_2026-12-01.md); critical 0, high 10 остаются            |
+| CF-PWA-ICONS | P3        | Иконки манифеста PWA                                                                     | done              | subagent Sonnet; отчёт в DEP-04; установка PWA не обещается                                                        |
+| CF-18        | P3        | Production с внешней почтой и off-host backup                                            | done              | Resend (STAB-10) и off-host backup (STAB-01/11) приняты ранее; статус закрыт 01.12                                 |
+| AI1-Q        | P1        | Live-приёмка Inception                                                                   | closed            | заменено AI2 (fallback OpenRouter); отдельная live-приёмка Inception не требуется                                  |
+| REDEPLOY-01  | P1        | Новая выкладка на Oracle VM с пустой БД и одним ADMIN                                    | см. PROJECT_STATE | Прежний стек и тома на VM удалены вне этой сессии (`docker volume rm` в истории); выбор пользователя — пустая база |
+| BACKUP-02    | P1        | Заново настроить регулярный off-host backup новой БД (прежние копии на Linux-компьютере) | proposed          | —                                                                                                                  |
+
 ## Подготовка обновления и зависимости, 06.11.2026
 
 | ID         | Приоритет | Задача и границы                                                                                                                                            | Статус   | Владелец | Файлы                                                                                                                                                                                                         |
