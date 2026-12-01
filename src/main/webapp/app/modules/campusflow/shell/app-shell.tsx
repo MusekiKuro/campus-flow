@@ -9,6 +9,7 @@ import { campusApi, requestState, type RequestState as State } from '../shared/a
 import { localeNames, message, type MessageKey, supportedLocales } from '../shared/locale';
 import { RequestState } from './request-state';
 import { CfBrandMark, CfIcon, type CfIconName } from '../shared/cf-icon';
+import { showcaseText } from '../showcase/showcase-copy';
 
 type Item = { to: string; label: MessageKey };
 type LocaleSaveOwner = { accountId: number; sessionEpoch: number };
@@ -401,6 +402,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 )}
               </>
             )}
+            <Link to="/showcase" className="cf-top-link">
+              <CfIcon name="grid" size={21} />
+              <span>{showcaseText(locale, 'nav')}</span>
+            </Link>
             {isAuthenticated ? (
               <>
                 <Link to="/notifications" className="cf-top-link">

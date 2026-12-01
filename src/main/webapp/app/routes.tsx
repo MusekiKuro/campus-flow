@@ -28,6 +28,7 @@ import { MentorAnalyticsPage, MentorProjects, MentorTeamsPage } from 'app/module
 import { ProjectForm } from 'app/modules/campusflow/projects/project-form';
 import { ProjectList } from 'app/modules/campusflow/projects/project-list';
 import { DefenseSheetPage } from 'app/modules/campusflow/projects/defense-sheet';
+import { ShowcaseDetailPage, ShowcaseListPage } from 'app/modules/campusflow/showcase/showcase-pages';
 import { ProjectRedirect, ProjectWorkspace } from 'app/modules/campusflow/projects/project-workspace';
 import { MyTasks, LeaderTaskReviews } from 'app/modules/campusflow/tasks/my-tasks';
 
@@ -55,6 +56,8 @@ const AppRoutes = () => (
       <Route path="logout" element={<Logout />} />
       <Route path="account/register" element={<Register />} />
       <Route path="register" element={<Register />} />
+      <Route path="showcase" element={<ShowcaseListPage />} />
+      <Route path="showcase/:id" element={<ShowcaseDetailPage />} />
       <Route
         path="account/profile"
         element={

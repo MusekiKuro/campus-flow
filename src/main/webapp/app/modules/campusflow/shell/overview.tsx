@@ -4,6 +4,7 @@ import type { GlobalRole, Locale } from 'app/shared/api/campusflow';
 import { useAppSelector } from 'app/config/store';
 import { message, type MessageKey } from '../shared/locale';
 import { DashboardPage } from '../dashboard/dashboard';
+import { showcaseText } from '../showcase/showcase-copy';
 
 const roleLinks: Record<GlobalRole, { to: string; label: MessageKey }[]> = {
   STUDENT: [
@@ -38,6 +39,7 @@ export const Overview = () => {
           <Link className="cf-primary" to="/login">
             {message(locale, 'login')}
           </Link>
+          <Link to="/showcase">{showcaseText(locale, 'showcaseLink')}</Link>
         </div>
       )}
       {authenticated && role && (

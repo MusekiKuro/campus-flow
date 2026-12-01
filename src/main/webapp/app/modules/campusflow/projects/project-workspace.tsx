@@ -21,6 +21,7 @@ import { ProjectLifecycle } from './project-lifecycle';
 import { ProjectDelete } from './project-delete';
 import { ProjectMembers, effectiveProjectMembers } from './project-members';
 import { ProjectOverview } from './project-overview';
+import { ShowcasePanel } from '../showcase/showcase-panel';
 import { TeamContributionPanel } from './team-contribution-panel';
 import './projects.scss';
 
@@ -249,6 +250,7 @@ export const ProjectWorkspace = () => {
           {role === 'MENTOR' && accountId !== undefined && accountId === project.mentorId && (
             <MentorAiBriefCard key={`mentor-brief:${accountId}:${project.id}:${authSessionIdentity.epoch}`} project={project} collapsible />
           )}
+          <ShowcasePanel projectId={project.id} status={project.status} role={role} isLeader={role === 'STUDENT' && isLeader} />
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
           <ProjectDelete
             key={`${accountId}:${project.id}:${authSessionIdentity.epoch}`}

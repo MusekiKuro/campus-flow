@@ -1020,6 +1020,76 @@ export type ProjectDefenseSheetDTO = {
   evaluation?: EvaluationDTO;
 };
 
+export type ShowcaseState = 'RECOMMENDED' | 'PUBLISHED' | 'HIDDEN';
+
+export type ShowcaseCategoryDTO = {
+  id: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+};
+
+/**
+ * Complete public projection of a published project; contains no scores, tasks, comments, files or contact data.
+ */
+export type ShowcaseProjectDTO = {
+  projectId: Id;
+  title: string;
+  publicSummary: string;
+  category: ShowcaseCategoryDTO;
+  teamName: string;
+  /**
+   * Names from the frozen submission snapshot.
+   */
+  members: string[];
+  mentorName?: string;
+  completedOn: LocalDate;
+  externalDemoUrl?: string;
+};
+
+export type PageShowcaseProjectDTO = {
+  content: ShowcaseProjectDTO[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+};
+
+export type ShowcaseManagementDTO = {
+  projectId: Id;
+  projectCompleted: boolean;
+  state?: ShowcaseState;
+  publicSummary?: string;
+  externalDemoUrl?: string;
+  recommendedAt?: string;
+  leaderConsentedAt?: string;
+  publishedAt?: string;
+  version?: Version;
+  canRecommend: boolean;
+  canConsent: boolean;
+  canPublish: boolean;
+  canHide: boolean;
+};
+
+export type ShowcaseRecommendRequest = {
+  expectedVersion?: Version;
+  publicSummary: string;
+  /**
+   * Optional absolute https:// link; any other scheme is rejected.
+   */
+  externalDemoUrl?: string;
+};
+
+export type ShowcaseConsentRequest = {
+  expectedVersion: Version;
+  publicSummary: string;
+  externalDemoUrl?: string;
+};
+
+export type ShowcaseVersionRequest = {
+  expectedVersion: Version;
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -4197,3 +4267,223 @@ export type GetProjectDefenseSheetResponses = {
 };
 
 export type GetProjectDefenseSheetResponse = GetProjectDefenseSheetResponses[keyof GetProjectDefenseSheetResponses];
+
+export type ListPublicShowcaseData = {
+  body?: never;
+  path?: never;
+  query?: {
+    page?: number;
+    size?: number;
+    categoryId?: Id;
+    /**
+     * Case-insensitive title search.
+     */
+    q?: string;
+  };
+  url: '/api/public/showcase';
+};
+
+export type ListPublicShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListPublicShowcaseError = ListPublicShowcaseErrors[keyof ListPublicShowcaseErrors];
+
+export type ListPublicShowcaseResponses = {
+  /**
+   * Published projects
+   */
+  200: PageShowcaseProjectDTO;
+};
+
+export type ListPublicShowcaseResponse = ListPublicShowcaseResponses[keyof ListPublicShowcaseResponses];
+
+export type ListPublicShowcaseCategoriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/public/showcase/categories';
+};
+
+export type ListPublicShowcaseCategoriesErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListPublicShowcaseCategoriesError = ListPublicShowcaseCategoriesErrors[keyof ListPublicShowcaseCategoriesErrors];
+
+export type ListPublicShowcaseCategoriesResponses = {
+  /**
+   * Category labels
+   */
+  200: ShowcaseCategoryDTO[];
+};
+
+export type ListPublicShowcaseCategoriesResponse = ListPublicShowcaseCategoriesResponses[keyof ListPublicShowcaseCategoriesResponses];
+
+export type GetPublicShowcaseProjectData = {
+  body?: never;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/public/showcase/{projectId}';
+};
+
+export type GetPublicShowcaseProjectErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetPublicShowcaseProjectError = GetPublicShowcaseProjectErrors[keyof GetPublicShowcaseProjectErrors];
+
+export type GetPublicShowcaseProjectResponses = {
+  /**
+   * Public project card
+   */
+  200: ShowcaseProjectDTO;
+};
+
+export type GetPublicShowcaseProjectResponse = GetPublicShowcaseProjectResponses[keyof GetPublicShowcaseProjectResponses];
+
+export type GetProjectShowcaseData = {
+  body?: never;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/showcase';
+};
+
+export type GetProjectShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetProjectShowcaseError = GetProjectShowcaseErrors[keyof GetProjectShowcaseErrors];
+
+export type GetProjectShowcaseResponses = {
+  /**
+   * Showcase management view
+   */
+  200: ShowcaseManagementDTO;
+};
+
+export type GetProjectShowcaseResponse = GetProjectShowcaseResponses[keyof GetProjectShowcaseResponses];
+
+export type RecommendProjectShowcaseData = {
+  body: ShowcaseRecommendRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/showcase/recommend';
+};
+
+export type RecommendProjectShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type RecommendProjectShowcaseError = RecommendProjectShowcaseErrors[keyof RecommendProjectShowcaseErrors];
+
+export type RecommendProjectShowcaseResponses = {
+  /**
+   * Updated showcase state
+   */
+  200: ShowcaseManagementDTO;
+};
+
+export type RecommendProjectShowcaseResponse = RecommendProjectShowcaseResponses[keyof RecommendProjectShowcaseResponses];
+
+export type ConsentProjectShowcaseData = {
+  body: ShowcaseConsentRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/showcase/consent';
+};
+
+export type ConsentProjectShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ConsentProjectShowcaseError = ConsentProjectShowcaseErrors[keyof ConsentProjectShowcaseErrors];
+
+export type ConsentProjectShowcaseResponses = {
+  /**
+   * Updated showcase state
+   */
+  200: ShowcaseManagementDTO;
+};
+
+export type ConsentProjectShowcaseResponse = ConsentProjectShowcaseResponses[keyof ConsentProjectShowcaseResponses];
+
+export type PublishProjectShowcaseData = {
+  body: ShowcaseVersionRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/showcase/publish';
+};
+
+export type PublishProjectShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type PublishProjectShowcaseError = PublishProjectShowcaseErrors[keyof PublishProjectShowcaseErrors];
+
+export type PublishProjectShowcaseResponses = {
+  /**
+   * Updated showcase state
+   */
+  200: ShowcaseManagementDTO;
+};
+
+export type PublishProjectShowcaseResponse = PublishProjectShowcaseResponses[keyof PublishProjectShowcaseResponses];
+
+export type HideProjectShowcaseData = {
+  body: ShowcaseVersionRequest;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/showcase/hide';
+};
+
+export type HideProjectShowcaseErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type HideProjectShowcaseError = HideProjectShowcaseErrors[keyof HideProjectShowcaseErrors];
+
+export type HideProjectShowcaseResponses = {
+  /**
+   * Updated showcase state
+   */
+  200: ShowcaseManagementDTO;
+};
+
+export type HideProjectShowcaseResponse = HideProjectShowcaseResponses[keyof HideProjectShowcaseResponses];
