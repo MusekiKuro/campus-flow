@@ -32,6 +32,8 @@
     "mentorTeams": "Команды проектов",
     "adminProjects": "Все проекты",
     "adminTeams": "Команды",
+    "milestoneTemplates": "Шаблоны этапов",
+    "adminAnalytics": "Аналитика кафедры",
     "adminTeamSearch": "Поиск команд",
     "adminTeamNoResults": "Команд по этому запросу не найдено.",
     "adminTeamName": "Команда",

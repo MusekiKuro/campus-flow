@@ -2150,6 +2150,145 @@ components:
         evaluation:
           $ref: '#/components/schemas/EvaluationDTO'
 
+    MilestoneTemplateItemRequest:
+      type: object
+      additionalProperties: false
+      required: [titleKk, titleRu, titleEn, relativePercent]
+      properties:
+        titleKk: { type: string, minLength: 1, maxLength: 200 }
+        titleRu: { type: string, minLength: 1, maxLength: 200 }
+        titleEn: { type: string, minLength: 1, maxLength: 200 }
+        descriptionKk: { type: string, maxLength: 10000 }
+        descriptionRu: { type: string, maxLength: 10000 }
+        descriptionEn: { type: string, maxLength: 10000 }
+        relativePercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Share of the time from today to the project deadline at which the stage falls due.
+    MilestoneTemplateDraft:
+      type: object
+      additionalProperties: false
+      required: [nameKk, nameRu, nameEn, active, items]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        nameKk: { type: string, minLength: 1, maxLength: 200 }
+        nameRu: { type: string, minLength: 1, maxLength: 200 }
+        nameEn: { type: string, minLength: 1, maxLength: 200 }
+        descriptionKk: { type: string, maxLength: 10000 }
+        descriptionRu: { type: string, maxLength: 10000 }
+        descriptionEn: { type: string, maxLength: 10000 }
+        active: { type: boolean }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/MilestoneTemplateItemRequest'
+    MilestoneTemplateUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [nameKk, nameRu, nameEn, active, items, expectedVersion]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        nameKk: { type: string, minLength: 1, maxLength: 200 }
+        nameRu: { type: string, minLength: 1, maxLength: 200 }
+        nameEn: { type: string, minLength: 1, maxLength: 200 }
+        descriptionKk: { type: string, maxLength: 10000 }
+        descriptionRu: { type: string, maxLength: 10000 }
+        descriptionEn: { type: string, maxLength: 10000 }
+        active: { type: boolean }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/MilestoneTemplateItemRequest'
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+    MilestoneTemplateItemDTO:
+      type: object
+      additionalProperties: false
+      required: [id, sortOrder, titleKk, titleRu, titleEn, relativePercent]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        sortOrder: { type: integer, minimum: 0 }
+        titleKk: { type: string }
+        titleRu: { type: string }
+        titleEn: { type: string }
+        descriptionKk: { type: string }
+        descriptionRu: { type: string }
+        descriptionEn: { type: string }
+        relativePercent: { type: integer, minimum: 1, maximum: 100 }
+    MilestoneTemplateDTO:
+      type: object
+      additionalProperties: false
+      required: [id, nameKk, nameRu, nameEn, active, items, version, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        nameKk: { type: string }
+        nameRu: { type: string }
+        nameEn: { type: string }
+        descriptionKk: { type: string }
+        descriptionRu: { type: string }
+        descriptionEn: { type: string }
+        active: { type: boolean }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneTemplateItemDTO'
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    ApplyMilestoneTemplateRequest:
+      type: object
+      additionalProperties: false
+      required: [templateId, locale]
+      properties:
+        templateId:
+          $ref: '#/components/schemas/Id'
+        locale:
+          $ref: '#/components/schemas/Locale'
+    MilestoneTemplatePreviewItemDTO:
+      type: object
+      additionalProperties: false
+      required: [sortOrder, title, description, relativePercent, deadline]
+      properties:
+        sortOrder: { type: integer, minimum: 0 }
+        title: { type: string }
+        description: { type: string }
+        relativePercent: { type: integer, minimum: 1, maximum: 100 }
+        deadline:
+          $ref: '#/components/schemas/LocalDate'
+    MilestoneTemplatePreviewDTO:
+      type: object
+      additionalProperties: false
+      required: [templateId, locale, today, projectDeadline, items]
+      properties:
+        templateId:
+          $ref: '#/components/schemas/Id'
+        locale:
+          $ref: '#/components/schemas/Locale'
+        today:
+          $ref: '#/components/schemas/LocalDate'
+        projectDeadline:
+          $ref: '#/components/schemas/LocalDate'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneTemplatePreviewItemDTO'
 paths:
   /api/auth/register:
     post:
@@ -3759,5 +3898,119 @@ paths:
           {
             description: Project defense sheet,
             content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDefenseSheetDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestone-templates:
+    get:
+      tags: [MilestoneTemplates]
+      operationId: listMilestoneTemplates
+      summary: Active templates for everyone; ADMIN also sees inactive ones. categoryId keeps category-specific and general templates.
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: active
+          in: query
+          required: false
+          schema: { type: boolean }
+      responses:
+        '200':
+          {
+            description: Milestone templates,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MilestoneTemplateDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [MilestoneTemplates, Administration]
+      operationId: createMilestoneTemplate
+      summary: ADMIN creates a course milestone template.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplateDraft' } } }
+      responses:
+        '201':
+          {
+            description: Created template,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplateDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/milestone-templates/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [MilestoneTemplates]
+      operationId: getMilestoneTemplate
+      responses:
+        '200':
+          {
+            description: Milestone template,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplateDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [MilestoneTemplates, Administration]
+      operationId: updateMilestoneTemplate
+      summary: ADMIN replaces a template and all of its items using optimistic locking.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplateUpdateRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated template,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplateDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [MilestoneTemplates, Administration]
+      operationId: deleteMilestoneTemplate
+      summary: ADMIN deletes a template; milestones already created from it are unaffected.
+      parameters:
+        - $ref: '#/components/parameters/expectedVersion'
+      responses:
+        '204': { description: Deleted }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{id}/milestones/template-preview:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      tags: [MilestoneTemplates, Milestones]
+      operationId: previewMilestoneTemplate
+      summary: Leader previews localized stages and Asia/Almaty dates clamped into today..project deadline.
+      parameters:
+        - name: templateId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: locale
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        '200':
+          {
+            description: Date preview,
+            content: { application/json: { schema: { $ref: '#/components/schemas/MilestoneTemplatePreviewDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{id}/milestones/apply-template:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      tags: [MilestoneTemplates, Milestones]
+      operationId: applyMilestoneTemplate
+      summary: Current team LEADER adds the template stages in DRAFT, APPROVED or IN_PROGRESS; existing stages are kept.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ApplyMilestoneTemplateRequest' } } }
+      responses:
+        '201':
+          {
+            description: Created milestones,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MilestoneDTO' } } } },
           }
         default: { $ref: '#/components/responses/Problem' }

@@ -16,6 +16,7 @@ import {
   type MilestoneFormErrors,
   type MilestoneValues,
 } from './milestone-form';
+import { MilestoneTemplateApply } from './milestone-template-apply';
 import './milestones.scss';
 
 type UncertainWrite =
@@ -819,6 +820,16 @@ export const MilestoneTimeline = ({ project, isLeader, onChanged, milestoneIdQue
           </button>
         )}
       </header>
+      {visibleState === 'ready' && canManage && !visibleUncertain && (
+        <MilestoneTemplateApply
+          project={project}
+          disabled={visibleForm || writeState === 'loading'}
+          onApplied={() => {
+            void loadList();
+            onChanged();
+          }}
+        />
+      )}
 
       {visibleState !== 'ready' && renderState(visibleState)}
 
