@@ -651,7 +651,9 @@ export const EvaluationTab = ({ project, onChanged }: { project: ProjectDTO; onC
             </section>
           )}
           {noticeKey && !canReview && <p role="status">{localeText(noticeKey)}</p>}
-          {(currentRole === 'MENTOR' || currentRole === 'ADMIN') && <TeamContributionPanel projectId={project.id} role={currentRole} />}
+          {(currentRole === 'MENTOR' || currentRole === 'ADMIN' || currentRole === 'HEAD') && (
+            <TeamContributionPanel projectId={project.id} role={currentRole} />
+          )}
           {(currentRole === 'ADMIN' || (currentRole === 'MENTOR' && accountId !== undefined && project.mentorId === accountId)) && (
             <MentorAiBriefCard key={`${accountId}:${project.id}:${project.mentorId ?? ''}`} project={project} />
           )}

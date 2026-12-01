@@ -18,7 +18,7 @@ public class AdminAnalyticsResource {
     }
 
     @GetMapping("/api/admin/analytics/mentors")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_HEAD')")
     public AdminMentorAnalyticsDTO getAdminMentorAnalytics() {
         return analytics.mentors(sessions.currentActor());
     }

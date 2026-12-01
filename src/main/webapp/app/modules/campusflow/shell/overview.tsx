@@ -17,6 +17,12 @@ const roleLinks: Record<GlobalRole, { to: string; label: MessageKey }[]> = {
     { to: '/mentor/reviews', label: 'mentorReviews' },
     { to: '/notifications', label: 'notifications' },
   ],
+  HEAD: [
+    { to: '/admin/analytics', label: 'adminAnalytics' },
+    { to: '/projects', label: 'adminProjects' },
+    { to: '/calendar', label: 'calendarNav' },
+    { to: '/notifications', label: 'notifications' },
+  ],
   ADMIN: [
     { to: '/admin/users', label: 'users' },
     { to: '/admin/invitations', label: 'invitations' },

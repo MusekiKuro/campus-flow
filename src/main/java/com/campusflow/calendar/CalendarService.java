@@ -98,7 +98,9 @@ public class CalendarService {
 
     private List<CalendarEventDTO> collect(Actor actor, LocalDate from, LocalDate to) {
         guard.requireCurrent(actor);
-        if (actor.role() != GlobalRole.STUDENT && actor.role() != GlobalRole.MENTOR) throw ApiException.forbidden();
+        if (
+            actor.role() != GlobalRole.STUDENT && actor.role() != GlobalRole.MENTOR && actor.role() != GlobalRole.HEAD
+        ) throw ApiException.forbidden();
         requireRange(from, to);
 
         List<Project> visible = projects.findAll(projectAccess.visibleProjects(actor));

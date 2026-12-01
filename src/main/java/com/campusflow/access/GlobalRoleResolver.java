@@ -23,6 +23,7 @@ public class GlobalRoleResolver {
     public GlobalRole fromAuthorities(Set<Authority> authorities) {
         Set<String> names = authorities.stream().map(Authority::getName).collect(java.util.stream.Collectors.toSet());
         if (names.contains(AuthoritiesConstants.ADMIN)) return GlobalRole.ADMIN;
+        if (names.contains(AuthoritiesConstants.HEAD)) return GlobalRole.HEAD;
         if (names.contains(AuthoritiesConstants.MENTOR)) return GlobalRole.MENTOR;
         if (names.contains(AuthoritiesConstants.USER)) return GlobalRole.STUDENT;
         throw ApiException.unauthorized();

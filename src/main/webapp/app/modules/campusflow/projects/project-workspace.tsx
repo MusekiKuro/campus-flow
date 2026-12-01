@@ -28,6 +28,7 @@ import './projects.scss';
 
 const tabs = ['overview', 'tasks', 'milestones', 'members', 'files', 'discussion', 'evaluation', 'assistant'] as const;
 type ProjectTab = (typeof tabs)[number];
+const headHiddenTabs: ProjectTab[] = ['discussion', 'files', 'assistant'];
 const editableStatuses: ProjectStatus[] = ['DRAFT', 'APPROVED', 'IN_PROGRESS'];
 const tabLabel = (tab: ProjectTab, locale: Locale) => message(locale, `project${tab[0].toUpperCase()}${tab.slice(1)}Tab` as MessageKey);
 const tabUnavailableMessage = (tab: ProjectTab, locale: Locale) =>
@@ -77,7 +78,8 @@ export const ProjectWorkspace = () => {
   const abortRef = useRef<AbortController | undefined>(undefined);
   const pageKey = `${accountId}:${id}`;
   const visibleState = loadedKey === pageKey ? state : 'loading';
-  const currentTab = tabs.includes(tab) ? tab : undefined;
+  const visibleTabs = tabs.filter(item => role !== 'HEAD' || !headHiddenTabs.includes(item));
+  const currentTab = visibleTabs.includes(tab) ? tab : undefined;
   const [summary, setSummary] = useState<ProjectSummaryDTO>();
   const [teamMembers, setTeamMembers] = useState<TeamMemberDTO[]>();
   const [teamRosterState, setTeamRosterState] = useState<State>('loading');
@@ -170,7 +172,7 @@ export const ProjectWorkspace = () => {
     projectMembers,
   );
   const changeTab = (value: string) => {
-    if (tabs.includes(value as ProjectTab)) navigate(`/projects/${id}/${value}`);
+    if (visibleTabs.includes(value as ProjectTab)) navigate(`/projects/${id}/${value}`);
   };
 
   return (
@@ -197,7 +199,7 @@ export const ProjectWorkspace = () => {
         )}
       </header>
       <nav className="cf-project-tabs" aria-label={message(locale, 'projectTabNavigation')}>
-        {tabs.map(item => (
+        {visibleTabs.map(item => (
           <Link key={item} to={`/projects/${id}/${item}`} state={location.state} aria-current={item === currentTab ? 'page' : undefined}>
             {tabLabel(item, locale)}
           </Link>
@@ -206,7 +208,7 @@ export const ProjectWorkspace = () => {
       <label className="cf-project-tab-select" htmlFor="cf-project-tab-select">
         {message(locale, 'projectTabSelect')}
         <select id="cf-project-tab-select" value={currentTab} onChange={event => changeTab(event.target.value)}>
-          {tabs.map(item => (
+          {visibleTabs.map(item => (
             <option key={item} value={item}>
               {tabLabel(item, locale)}
             </option>

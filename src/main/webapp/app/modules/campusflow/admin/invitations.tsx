@@ -19,9 +19,12 @@ import { useAdminSession } from './admin-state';
 import './admin.scss';
 
 const statuses: InvitationStatus[] = ['PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED'];
-const roles: GlobalRole[] = ['STUDENT', 'MENTOR', 'ADMIN'];
+const roles: GlobalRole[] = ['STUDENT', 'MENTOR', 'ADMIN', 'HEAD'];
 const roleLabel = (locale: Locale, role: GlobalRole) =>
-  message(locale, role === 'STUDENT' ? 'adminStudent' : role === 'MENTOR' ? 'adminMentor' : 'adminAdministrator');
+  message(
+    locale,
+    role === 'STUDENT' ? 'adminStudent' : role === 'MENTOR' ? 'adminMentor' : role === 'HEAD' ? 'adminHead' : 'adminAdministrator',
+  );
 const statusLabel = (locale: Locale, status: InvitationStatus) => message(locale, `inviteStatus${status}` as MessageKey);
 const knownText = (locale: Locale, prefix: 'inviteReason_' | 'inviteProblem_', code?: string): string | undefined => {
   const key = `${prefix}${code}` as MessageKey;

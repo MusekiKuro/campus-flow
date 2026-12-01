@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import type { AdminMentorAnalyticsDTO, AdminMentorLoadDTO, Locale } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { CfIcon } from '../shared/cf-icon';
-import { formatDate } from '../shared/locale';
+import { formatDate, message } from '../shared/locale';
 import { adminAnalyticsApi, sortMentors, type MentorSortKey, type SortDirection } from './admin-analytics-api';
 import { analyticsText, type AnalyticsCopyKey } from './admin-analytics-copy';
 import './admin.scss';
@@ -31,6 +32,8 @@ const number = (value: number | undefined, locale: Locale) =>
 export const AdminAnalytics = () => {
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   const accountId = useAppSelector(state => state.authentication.account.id);
+  const role = useAppSelector(state => state.authentication.account.role);
+  const [exportError, setExportError] = useState(false);
   const [data, setData] = useState<AdminMentorAnalyticsDTO>();
   const [state, setState] = useState<State>('loading');
   const [sort, setSort] = useState<{ key: MentorSortKey; direction: SortDirection }>({ key: 'name', direction: 'asc' });
@@ -86,6 +89,21 @@ export const AdminAnalytics = () => {
           {t('title')}
         </h1>
       </header>
+      {role === 'HEAD' && (
+        <p className="cf-admin-readonly" role="note">
+          {message(locale, 'headReadOnlyNotice')}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setExportError(false);
+              adminAnalyticsApi.exportGradesCsv(locale).catch(() => setExportError(true));
+            }}
+          >
+            {message(locale, 'headExportGrades')}
+          </button>
+        </p>
+      )}
+      {exportError && <p role="alert">{message(locale, 'exportGradesError')}</p>}
       <p>{t('intro')}</p>
       {state === 'loading' && <p role="status">{t('loading')}</p>}
       {(state === 'error' || state === 'denied' || state === 'expired' || state === 'conflict' || state === 'unknown') && (
@@ -137,6 +155,20 @@ export const AdminAnalytics = () => {
                 </tbody>
               </table>
             </div>
+          )}
+          {role === 'HEAD' && rows.length > 0 && (
+            <>
+              <h2>{message(locale, 'headMentorAnalyticsHeading')}</h2>
+              <ul className="cf-admin-mentor-links">
+                {rows.map(mentor => (
+                  <li key={mentor.userId}>
+                    <Link to={`/head/mentors/${mentor.userId}/analytics`}>
+                      {message(locale, 'headMentorAnalyticsLink')}: {`${mentor.firstName} ${mentor.lastName}`.trim()}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {rows.some(mentor => mentor.calibration.evaluatedCount > 0 || mentor.initialReview.sampleCount > 0) && (
             <details className="cf-analytics-details">

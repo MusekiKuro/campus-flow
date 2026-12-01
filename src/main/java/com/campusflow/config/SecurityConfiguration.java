@@ -16,15 +16,20 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import tech.jhipster.config.JHipsterProperties;
@@ -33,6 +38,22 @@ import tools.jackson.databind.ObjectMapper;
 @Configuration
 @EnableMethodSecurity(securedEnabled = true)
 public class SecurityConfiguration {
+
+    /**
+     * The head of department is strictly read-only: every state-changing API call is refused with 403 before it reaches
+     * a controller. Other roles are only required to be authenticated here; their own rules live in the services.
+     */
+    private static final AuthorizationManager<RequestAuthorizationContext> READ_ONLY_FOR_HEAD = (authentication, context) -> {
+        Authentication current = authentication.get();
+        boolean authenticated = current != null && current.isAuthenticated() && !(current instanceof AnonymousAuthenticationToken);
+        boolean head =
+            authenticated &&
+            current
+                .getAuthorities()
+                .stream()
+                .anyMatch(grant -> AuthoritiesConstants.HEAD.equals(grant.getAuthority()));
+        return new AuthorizationDecision(authenticated && !head);
+    };
 
     private final JHipsterProperties jHipsterProperties;
     private final SessionGuard sessionGuard;
@@ -75,7 +96,15 @@ public class SecurityConfiguration {
                     .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/invitation").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/public/showcase", "/api/public/showcase/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/admin/analytics/**", "/api/admin/exports/**").hasAnyAuthority(AuthoritiesConstants.ADMIN, AuthoritiesConstants.HEAD)
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/account").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/notifications/*/read").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/**").access(READ_ONLY_FOR_HEAD)
+                    .requestMatchers(HttpMethod.PUT, "/api/**").access(READ_ONLY_FOR_HEAD)
+                    .requestMatchers(HttpMethod.PATCH, "/api/**").access(READ_ONLY_FOR_HEAD)
+                    .requestMatchers(HttpMethod.DELETE, "/api/**").access(READ_ONLY_FOR_HEAD)
                     .requestMatchers("/api/**").authenticated()
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/management/health").permitAll()

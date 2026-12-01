@@ -136,7 +136,7 @@ components:
       enum: [kk, ru, en]
     GlobalRole:
       type: string
-      enum: [STUDENT, MENTOR, ADMIN]
+      enum: [STUDENT, MENTOR, ADMIN, HEAD]
     TeamRole:
       type: string
       enum: [LEADER, MEMBER]
@@ -1623,17 +1623,59 @@ components:
         unassignedSubmissionCount:
           type: integer
           minimum: 0
+    HeadDashboardDTO:
+      type: object
+      additionalProperties: false
+      required: [role, projectCounts, problemCount, overdueCount]
+      properties:
+        role:
+          type: string
+          enum: [HEAD]
+        projectCounts:
+          type: object
+          additionalProperties: false
+          required: [DRAFT, SUBMITTED, APPROVED, REJECTED, IN_PROGRESS, REVIEW, COMPLETED]
+          properties:
+            DRAFT:
+              type: integer
+              minimum: 0
+            SUBMITTED:
+              type: integer
+              minimum: 0
+            APPROVED:
+              type: integer
+              minimum: 0
+            REJECTED:
+              type: integer
+              minimum: 0
+            IN_PROGRESS:
+              type: integer
+              minimum: 0
+            REVIEW:
+              type: integer
+              minimum: 0
+            COMPLETED:
+              type: integer
+              minimum: 0
+        problemCount:
+          type: integer
+          minimum: 0
+        overdueCount:
+          type: integer
+          minimum: 0
     DashboardDTO:
       oneOf:
         - $ref: '#/components/schemas/StudentDashboardDTO'
         - $ref: '#/components/schemas/MentorDashboardDTO'
         - $ref: '#/components/schemas/AdminDashboardDTO'
+        - $ref: '#/components/schemas/HeadDashboardDTO'
       discriminator:
         propertyName: role
         mapping:
           STUDENT: '#/components/schemas/StudentDashboardDTO'
           MENTOR: '#/components/schemas/MentorDashboardDTO'
           ADMIN: '#/components/schemas/AdminDashboardDTO'
+          HEAD: '#/components/schemas/HeadDashboardDTO'
 
     PageTeamCardDTO:
       type: object
@@ -4481,7 +4523,14 @@ paths:
     get:
       tags: [Analytics]
       operationId: getMentorAnalyticsOverview
-      summary: Server-computed risk radar and health overview across all projects mentored by the current mentor.
+      summary: Server-computed risk radar and health overview across all projects mentored by the current mentor (HEAD picks a mentor with mentorId).
+      parameters:
+        - name: mentorId
+          in: query
+          required: false
+          description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+          schema:
+            $ref: '#/components/schemas/Id'
       responses:
         '200':
           {
@@ -4516,6 +4565,12 @@ paths:
             minimum: 1
             maximum: 24
             default: 8
+        - name: mentorId
+          in: query
+          required: false
+          description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+          schema:
+            $ref: '#/components/schemas/Id'
       responses:
         '200':
           {
@@ -4532,6 +4587,12 @@ paths:
         - name: categoryId
           in: query
           required: false
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: mentorId
+          in: query
+          required: false
+          description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
           schema:
             $ref: '#/components/schemas/Id'
       responses:
@@ -4883,7 +4944,7 @@ paths:
     get:
       tags: [Analytics, Administration]
       operationId: getAdminMentorAnalytics
-      summary: ADMIN department view of mentor workload, review reaction time, rubric calibration and category totals.
+      summary: ADMIN and read-only HEAD department view of mentor workload, review reaction time, rubric calibration and category totals.
       responses:
         '200':
           {

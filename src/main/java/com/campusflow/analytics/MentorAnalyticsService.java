@@ -59,7 +59,12 @@ public class MentorAnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorAnalyticsOverviewDTO overview(Actor actor) {
-        requireMentor(actor);
+        return overview(actor, null);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorAnalyticsOverviewDTO overview(Actor actor, Long mentorId) {
+        long subjectId = requireSubject(actor, mentorId);
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, DeadlinePolicy.ALMATY);
         Timestamp reviewCutoff = Timestamp.from(now.minus(Duration.ofDays(REVIEW_BOTTLENECK_DAYS)));
@@ -87,7 +92,7 @@ public class MentorAnalyticsService {
             (rs, rowNum) -> mapHealthRow(rs),
             today,
             reviewCutoff,
-            actor.userId()
+            subjectId
         );
 
         List<MentorProjectHealthDTO> projects = rows
@@ -137,14 +142,19 @@ public class MentorAnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorPipelineAnalyticsDTO velocity(Actor actor, int weeks) {
-        requireMentor(actor);
+        return velocity(actor, weeks, null);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorPipelineAnalyticsDTO velocity(Actor actor, int weeks, Long mentorId) {
+        long subjectId = requireSubject(actor, mentorId);
         if (weeks < MIN_WEEKS || weeks > MAX_WEEKS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "analytics.invalidWeeks");
         }
 
-        ProjectStageFunnelDTO funnel = stageFunnel(actor.userId());
-        ReviewRates rates = reviewRates(actor.userId());
-        List<WeeklyVelocityPointDTO> weeklyVelocity = weeklyVelocity(actor.userId(), weeks);
+        ProjectStageFunnelDTO funnel = stageFunnel(subjectId);
+        ReviewRates rates = reviewRates(subjectId);
+        List<WeeklyVelocityPointDTO> weeklyVelocity = weeklyVelocity(subjectId, weeks);
 
         return new MentorPipelineAnalyticsDTO(
             funnel,
@@ -391,11 +401,9 @@ public class MentorAnalyticsService {
         return LocalDate.ofInstant(instant, DeadlinePolicy.ALMATY).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
-    private void requireMentor(Actor actor) {
+    private long requireSubject(Actor actor, Long mentorId) {
         roles.requireCurrent(actor);
-        if (actor.role() != GlobalRole.MENTOR) {
-            throw ApiException.forbidden();
-        }
+        return MentorAnalyticsSubject.resolve(jdbc, actor, mentorId);
     }
 
     private static ProjectHealthRow mapHealthRow(ResultSet rs) throws SQLException {
