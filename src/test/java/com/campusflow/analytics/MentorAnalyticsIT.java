@@ -123,6 +123,12 @@ class MentorAnalyticsIT {
                 leader.id(),
                 deletedProject
             );
+            // A closed team must have no active memberships (DB invariant), so members leave first.
+            jdbc.update(
+                "update cf_team_member set left_at = now(), left_by_user_id = ? where team_id = ? and left_at is null",
+                leader.id(),
+                closedTeam
+            );
             jdbc.update(
                 "update cf_team set closed_at = now(), closed_by_user_id = ?, closure_reason = 'closed' where id = ?",
                 leader.id(),

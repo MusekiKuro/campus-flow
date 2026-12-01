@@ -39,6 +39,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
         "com.campusflow.analytics",
         "com.campusflow.assistant",
         "com.campusflow.calendar",
+        "com.campusflow.showcase",
     }
 )
 @Order(Ordered.HIGHEST_PRECEDENCE)
