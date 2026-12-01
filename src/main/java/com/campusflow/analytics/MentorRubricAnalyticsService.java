@@ -2,6 +2,7 @@ package com.campusflow.analytics;
 
 import com.campusflow.access.Actor;
 import com.campusflow.access.GlobalRoleResolver;
+import com.campusflow.analytics.AnalyticsComparisonDtos.PeriodComparisonDTO;
 import com.campusflow.analytics.AnalyticsDtos.CategoryEvaluationSummaryDTO;
 import com.campusflow.analytics.AnalyticsDtos.MentorRubricAnalyticsDTO;
 import com.campusflow.analytics.AnalyticsDtos.RubricCriterionKey;
@@ -33,11 +34,54 @@ public class MentorRubricAnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorRubricAnalyticsDTO evaluations(Actor actor, Long categoryId) {
+        return evaluations(actor, categoryId, AnalyticsPeriod.ALL_TIME);
+    }
+
+    /**
+     * Rubric analytics for a period. An evaluation belongs to the period by the date it was recorded
+     * (cf_evaluation.created_at, Asia/Almaty day boundaries). The comparison covers the preceding period of equal length.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorRubricAnalyticsDTO evaluations(Actor actor, Long categoryId, AnalyticsPeriod period) {
         roles.requireCurrent(actor);
         if (actor.role() != GlobalRole.MENTOR) {
             throw ApiException.forbidden();
         }
+        MentorRubricAnalyticsDTO current = aggregate(load(actor.userId(), categoryId, period));
+        PeriodComparisonDTO comparison = null;
+        if (!period.isAll()) {
+            MentorRubricAnalyticsDTO previous = aggregate(load(actor.userId(), categoryId, period.previous()));
+            comparison = AnalyticsComparisonDtos.comparison(
+                period,
+                List.of(
+                    AnalyticsComparisonDtos.metric("evaluatedCount", current.evaluatedCount(), previous.evaluatedCount()),
+                    AnalyticsComparisonDtos.metric(
+                        "averageTotalScore",
+                        current.evaluatedCount() == 0 ? null : (Double) current.averageTotalScore(),
+                        previous.evaluatedCount() == 0 ? null : (Double) previous.averageTotalScore()
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "medianTotalScore",
+                        current.evaluatedCount() == 0 ? null : (Double) current.medianTotalScore(),
+                        previous.evaluatedCount() == 0 ? null : (Double) previous.medianTotalScore()
+                    )
+                )
+            );
+        }
+        return new MentorRubricAnalyticsDTO(
+            current.evaluatedCount(),
+            current.averageTotalScore(),
+            current.medianTotalScore(),
+            current.lowestCriterion(),
+            current.criteria(),
+            current.scoreBuckets(),
+            current.categoryBreakdown(),
+            period.toDto(),
+            comparison
+        );
+    }
 
+    private List<EvaluationRow> load(long mentorId, Long categoryId, AnalyticsPeriod period) {
         StringBuilder sql = new StringBuilder(
             """
             select e.idea_score, e.implementation_score, e.task_score, e.technical_score, e.presentation_score, e.total_score,
@@ -52,14 +96,19 @@ public class MentorRubricAnalyticsService {
             """
         );
         List<Object> params = new ArrayList<>();
-        params.add(actor.userId());
+        params.add(mentorId);
         if (categoryId != null) {
             sql.append(" and p.category_id = ?");
             params.add(categoryId);
         }
+        if (!period.isAll()) {
+            sql.append(" and e.created_at >= ? and e.created_at < ?");
+            params.add(period.fromTimestamp());
+            params.add(period.toExclusiveTimestamp());
+        }
         sql.append(" order by e.id asc");
 
-        List<EvaluationRow> rows = jdbc.query(
+        return jdbc.query(
             sql.toString(),
             (rs, rowNum) ->
                 new EvaluationRow(
@@ -76,8 +125,6 @@ public class MentorRubricAnalyticsService {
                 ),
             params.toArray()
         );
-
-        return aggregate(rows);
     }
 
     static MentorRubricAnalyticsDTO aggregate(List<EvaluationRow> rows) {
@@ -96,7 +143,7 @@ public class MentorRubricAnalyticsService {
                 new ScoreBucketDTO("70-84", 70, 84, 0),
                 new ScoreBucketDTO("85-100", 85, 100, 0)
             );
-            return new MentorRubricAnalyticsDTO(0, 0.0, 0.0, null, emptyCriteria, emptyBuckets, List.of());
+            return new MentorRubricAnalyticsDTO(0, 0.0, 0.0, null, emptyCriteria, emptyBuckets, List.of(), null, null);
         }
 
         double totalSum = 0.0;
@@ -164,7 +211,17 @@ public class MentorRubricAnalyticsService {
             )
             .toList();
 
-        return new MentorRubricAnalyticsDTO(count, avgTotal, medianTotal, lowestCriterion, criteria, buckets, categoryBreakdown);
+        return new MentorRubricAnalyticsDTO(
+            count,
+            avgTotal,
+            medianTotal,
+            lowestCriterion,
+            criteria,
+            buckets,
+            categoryBreakdown,
+            null,
+            null
+        );
     }
 
     private static RubricCriterionStatDTO emptyCriterion(RubricCriterionKey key) {

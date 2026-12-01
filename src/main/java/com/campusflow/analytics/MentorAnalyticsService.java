@@ -2,6 +2,7 @@ package com.campusflow.analytics;
 
 import com.campusflow.access.Actor;
 import com.campusflow.access.GlobalRoleResolver;
+import com.campusflow.analytics.AnalyticsComparisonDtos.PeriodComparisonDTO;
 import com.campusflow.analytics.AnalyticsDtos.MentorAnalyticsOverviewDTO;
 import com.campusflow.analytics.AnalyticsDtos.MentorPipelineAnalyticsDTO;
 import com.campusflow.analytics.AnalyticsDtos.MentorProjectHealthDTO;
@@ -59,10 +60,45 @@ public class MentorAnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorAnalyticsOverviewDTO overview(Actor actor) {
+        return overview(actor, AnalyticsPeriod.ALL_TIME);
+    }
+
+    /**
+     * Risk radar for a period: the projects whose planned span [start, deadline] intersects it, each with its current
+     * health. The comparison holds the same counters for the projects of the preceding period of equal length.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorAnalyticsOverviewDTO overview(Actor actor, AnalyticsPeriod period) {
         requireMentor(actor);
         Instant now = clock.instant();
         LocalDate today = LocalDate.ofInstant(now, DeadlinePolicy.ALMATY);
+        List<MentorProjectHealthDTO> projects = healthProjects(actor.userId(), period, now, today);
+        MentorAnalyticsOverviewDTO current = summarize(projects, period, null);
+        PeriodComparisonDTO comparison = null;
+        if (!period.isAll()) {
+            MentorAnalyticsOverviewDTO previous = summarize(healthProjects(actor.userId(), period.previous(), now, today), period, null);
+            comparison = AnalyticsComparisonDtos.comparison(
+                period,
+                List.of(
+                    AnalyticsComparisonDtos.metric("totalProjects", current.totalProjects(), previous.totalProjects()),
+                    AnalyticsComparisonDtos.metric("atRiskProjects", current.atRiskProjects(), previous.atRiskProjects()),
+                    AnalyticsComparisonDtos.metric("overdueProjects", current.overdueProjects(), previous.overdueProjects()),
+                    AnalyticsComparisonDtos.metric("problemProjects", current.problemProjects(), previous.problemProjects())
+                )
+            );
+        }
+        return summarize(projects, period, comparison);
+    }
+
+    private List<MentorProjectHealthDTO> healthProjects(long mentorId, AnalyticsPeriod period, Instant now, LocalDate today) {
         Timestamp reviewCutoff = Timestamp.from(now.minus(Duration.ofDays(REVIEW_BOTTLENECK_DAYS)));
+        List<Object> params = new ArrayList<>(List.of(today, reviewCutoff, mentorId));
+        String periodFilter = "";
+        if (!period.isAll()) {
+            periodFilter = " and p.start_date <= ? and p.deadline >= ?";
+            params.add(java.sql.Date.valueOf(period.to()));
+            params.add(java.sql.Date.valueOf(period.from()));
+        }
 
         List<ProjectHealthRow> rows = jdbc.query(
             """
@@ -81,16 +117,14 @@ public class MentorAnalyticsService {
             where p.deleted_at is null
               and te.deleted_at is null
               and te.closed_at is null
-              and p.mentor_id = ?
+              and p.mentor_id = ?%s
             order by p.id asc
-            """,
+            """.formatted(periodFilter),
             (rs, rowNum) -> mapHealthRow(rs),
-            today,
-            reviewCutoff,
-            actor.userId()
+            params.toArray()
         );
 
-        List<MentorProjectHealthDTO> projects = rows
+        return rows
             .stream()
             .map(row -> evaluateHealth(row, now, today))
             .sorted(
@@ -100,7 +134,13 @@ public class MentorAnalyticsService {
                     .thenComparingLong(MentorProjectHealthDTO::projectId)
             )
             .toList();
+    }
 
+    private static MentorAnalyticsOverviewDTO summarize(
+        List<MentorProjectHealthDTO> projects,
+        AnalyticsPeriod period,
+        PeriodComparisonDTO comparison
+    ) {
         long activeProjects = projects
             .stream()
             .filter(p -> p.status() == ProjectStatus.APPROVED || p.status() == ProjectStatus.IN_PROGRESS)
@@ -131,28 +171,89 @@ public class MentorAnalyticsService {
             inactiveTeams,
             reviewBottlenecks,
             problemProjects,
-            projects
+            projects,
+            period.toDto(),
+            comparison
         );
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MentorPipelineAnalyticsDTO velocity(Actor actor, int weeks) {
+        return velocity(actor, weeks, AnalyticsPeriod.ALL_TIME);
+    }
+
+    /**
+     * Pipeline and velocity for a period. With a period, {@code weeks} is ignored and the weekly series covers every
+     * week that intersects it (events are still counted only inside the period). Funnel: current status of the
+     * projects active in the period. Rejection/return rates and the review wait: decisions dated inside the period.
+     * Weekly points: tasks by creation date, done tasks by the DONE transition date, milestones by completion date.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MentorPipelineAnalyticsDTO velocity(Actor actor, int weeks, AnalyticsPeriod period) {
         requireMentor(actor);
-        if (weeks < MIN_WEEKS || weeks > MAX_WEEKS) {
+        if (period.isAll() && (weeks < MIN_WEEKS || weeks > MAX_WEEKS)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "analytics.invalidWeeks");
         }
 
-        ProjectStageFunnelDTO funnel = stageFunnel(actor.userId());
-        ReviewRates rates = reviewRates(actor.userId());
-        List<WeeklyVelocityPointDTO> weeklyVelocity = weeklyVelocity(actor.userId(), weeks);
+        ProjectStageFunnelDTO funnel = stageFunnel(actor.userId(), period);
+        ReviewRates rates = reviewRates(actor.userId(), period);
+        List<WeeklyVelocityPointDTO> weeklyVelocity = weeklyVelocity(actor.userId(), weeks, period);
+
+        PeriodComparisonDTO comparison = null;
+        if (!period.isAll()) {
+            AnalyticsPeriod previousPeriod = period.previous();
+            ReviewRates previousRates = reviewRates(actor.userId(), previousPeriod);
+            List<WeeklyVelocityPointDTO> previousWeekly = weeklyVelocity(actor.userId(), weeks, previousPeriod);
+            comparison = AnalyticsComparisonDtos.comparison(
+                period,
+                List.of(
+                    AnalyticsComparisonDtos.metric(
+                        "initialRejectionRate",
+                        percent(rates.initialRejectionRate()),
+                        percent(previousRates.initialRejectionRate())
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "reviewReturnRate",
+                        percent(rates.reviewReturnRate()),
+                        percent(previousRates.reviewReturnRate())
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "medianReviewWaitHours",
+                        rates.medianReviewWaitHours(),
+                        previousRates.medianReviewWaitHours()
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "tasksCreated",
+                        weeklyVelocity.stream().mapToLong(WeeklyVelocityPointDTO::tasksCreated).sum(),
+                        previousWeekly.stream().mapToLong(WeeklyVelocityPointDTO::tasksCreated).sum()
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "tasksDone",
+                        weeklyVelocity.stream().mapToLong(WeeklyVelocityPointDTO::tasksDone).sum(),
+                        previousWeekly.stream().mapToLong(WeeklyVelocityPointDTO::tasksDone).sum()
+                    ),
+                    AnalyticsComparisonDtos.metric(
+                        "milestonesCompleted",
+                        weeklyVelocity.stream().mapToLong(WeeklyVelocityPointDTO::milestonesCompleted).sum(),
+                        previousWeekly.stream().mapToLong(WeeklyVelocityPointDTO::milestonesCompleted).sum()
+                    )
+                )
+            );
+        }
 
         return new MentorPipelineAnalyticsDTO(
             funnel,
             rates.initialRejectionRate(),
             rates.reviewReturnRate(),
             rates.medianReviewWaitHours(),
-            weeklyVelocity
+            weeklyVelocity,
+            period.toDto(),
+            comparison
         );
+    }
+
+    private static Double percent(double rate) {
+        return Math.round(rate * 1000d) / 10d;
     }
 
     static MentorProjectHealthDTO evaluateHealth(ProjectHealthRow row, Instant now, LocalDate todayAlmaty) {
@@ -204,24 +305,32 @@ public class MentorAnalyticsService {
         );
     }
 
-    private ProjectStageFunnelDTO stageFunnel(long mentorId) {
+    private ProjectStageFunnelDTO stageFunnel(long mentorId, AnalyticsPeriod period) {
         Map<ProjectStatus, Long> counts = new EnumMap<>(ProjectStatus.class);
         for (ProjectStatus status : ProjectStatus.values()) {
             counts.put(status, 0L);
+        }
+        List<Object> params = new ArrayList<>();
+        params.add(mentorId);
+        String periodFilter = "";
+        if (!period.isAll()) {
+            periodFilter = " and p.start_date <= ? and p.deadline >= ?";
+            params.add(java.sql.Date.valueOf(period.to()));
+            params.add(java.sql.Date.valueOf(period.from()));
         }
         jdbc.query(
             """
             select p.status, count(*) as cnt
             from cf_project p
             join cf_team te on te.id = p.team_id
-            where p.deleted_at is null and te.deleted_at is null and p.mentor_id = ?
+            where p.deleted_at is null and te.deleted_at is null and p.mentor_id = ?%s
             group by p.status
-            """,
+            """.formatted(periodFilter),
             (RowCallbackHandler) rs -> {
                 ProjectStatus status = ProjectStatus.valueOf(rs.getString("status"));
                 counts.put(status, rs.getLong("cnt"));
             },
-            mentorId
+            params.toArray()
         );
         return new ProjectStageFunnelDTO(
             counts.get(ProjectStatus.DRAFT),
@@ -234,7 +343,7 @@ public class MentorAnalyticsService {
         );
     }
 
-    private ReviewRates reviewRates(long mentorId) {
+    private ReviewRates reviewRates(long mentorId, AnalyticsPeriod period) {
         List<ProjectHistoryRow> history = jdbc.query(
             """
             select ph.project_id, ph.event_type, ph.previous_status, ph.new_status, ph.occurred_at
@@ -263,20 +372,20 @@ public class MentorAnalyticsService {
 
         for (ProjectHistoryRow row : history) {
             switch (row.eventType()) {
-                case APPROVED -> approved++;
-                case REJECTED -> rejected++;
+                case APPROVED -> approved += period.contains(row.occurredAt()) ? 1 : 0;
+                case REJECTED -> rejected += period.contains(row.occurredAt()) ? 1 : 0;
                 case FINAL_SUBMITTED -> reviewEnteredAt.put(row.projectId(), row.occurredAt());
                 case RETURNED -> {
-                    returned++;
+                    returned += period.contains(row.occurredAt()) ? 1 : 0;
                     Instant entered = reviewEnteredAt.remove(row.projectId());
-                    if (entered != null && !row.occurredAt().isBefore(entered)) {
+                    if (entered != null && !row.occurredAt().isBefore(entered) && period.contains(row.occurredAt())) {
                         reviewWaitHours.add(Duration.between(entered, row.occurredAt()).toMinutes() / 60.0);
                     }
                 }
                 case COMPLETED -> {
-                    completed++;
+                    completed += period.contains(row.occurredAt()) ? 1 : 0;
                     Instant entered = reviewEnteredAt.remove(row.projectId());
-                    if (entered != null && !row.occurredAt().isBefore(entered)) {
+                    if (entered != null && !row.occurredAt().isBefore(entered) && period.contains(row.occurredAt())) {
                         reviewWaitHours.add(Duration.between(entered, row.occurredAt()).toMinutes() / 60.0);
                     }
                 }
@@ -303,12 +412,24 @@ public class MentorAnalyticsService {
         return (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2.0;
     }
 
-    private List<WeeklyVelocityPointDTO> weeklyVelocity(long mentorId, int weeks) {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), DeadlinePolicy.ALMATY);
-        LocalDate currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        LocalDate firstWeekStart = currentWeekStart.minusWeeks(weeks - 1L);
-        Instant rangeStart = firstWeekStart.atStartOfDay(DeadlinePolicy.ALMATY).toInstant();
-        Instant rangeEnd = currentWeekStart.plusWeeks(1).atStartOfDay(DeadlinePolicy.ALMATY).toInstant();
+    private List<WeeklyVelocityPointDTO> weeklyVelocity(long mentorId, int requestedWeeks, AnalyticsPeriod period) {
+        int weeks = requestedWeeks;
+        LocalDate firstWeekStart;
+        Instant rangeStart;
+        Instant rangeEnd;
+        if (period.isAll()) {
+            LocalDate today = LocalDate.ofInstant(clock.instant(), DeadlinePolicy.ALMATY);
+            LocalDate currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            firstWeekStart = currentWeekStart.minusWeeks(weeks - 1L);
+            rangeStart = firstWeekStart.atStartOfDay(DeadlinePolicy.ALMATY).toInstant();
+            rangeEnd = currentWeekStart.plusWeeks(1).atStartOfDay(DeadlinePolicy.ALMATY).toInstant();
+        } else {
+            firstWeekStart = period.from().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            LocalDate lastWeekStart = period.to().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            weeks = (int) ChronoUnit.WEEKS.between(firstWeekStart, lastWeekStart) + 1;
+            rangeStart = period.fromInstant();
+            rangeEnd = period.toExclusiveInstant();
+        }
 
         Map<LocalDate, int[]> buckets = new HashMap<>();
         for (int i = 0; i < weeks; i++) {
