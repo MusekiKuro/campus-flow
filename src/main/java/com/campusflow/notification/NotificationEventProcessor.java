@@ -272,8 +272,44 @@ public class NotificationEventProcessor {
                 recipients.addAll(projectAccess.effectiveParticipantIds(projectId));
             }
             case DEADLINE_APPROACHING -> recipients.addAll(deadlineRecipients(event, projectId));
+            case CONSULTATION_BOOKED, CONSULTATION_CANCELLED -> recipients.addAll(consultationRecipients(event, type, projectId));
+            default -> throw new IllegalStateException("Unsupported notification type for project recipients");
         }
         return new LinkedHashSet<>(recipients);
+    }
+
+    /**
+     * Slot events: a booking or a leader's cancellation notifies the project's mentor; a mentor's cancellation of a
+     * booked slot notifies the project's current participants. The slot must belong to the project's current mentor.
+     */
+    private Set<Long> consultationRecipients(OutboxRow event, NotificationType type, long projectId) {
+        String detail = event.detailCode();
+        boolean valid =
+            type == NotificationType.CONSULTATION_BOOKED
+                ? "BOOKED".equals(detail)
+                : "CANCELLED_BY_LEADER".equals(detail) || "CANCELLED_BY_MENTOR".equals(detail);
+        if (
+            !valid ||
+            !event.eventKey().startsWith("consultation-slot:" + event.objectId() + ":v") ||
+            !event.eventKey().endsWith(":" + detail)
+        ) {
+            throw new IllegalStateException("Consultation notification event does not match its committed slot transition");
+        }
+        List<Long> mentors = jdbc.query(
+            "select p.mentor_id from cf_project p join cf_consultation_slot s on s.mentor_id=p.mentor_id " +
+                "where p.id=? and s.id=? and p.deleted_at is null and p.mentor_id is not null",
+            (rs, row) -> rs.getLong(1),
+            projectId,
+            event.objectId()
+        );
+        if (mentors.isEmpty()) return Set.of();
+        Set<Long> recipients = new TreeSet<>();
+        if ("CANCELLED_BY_MENTOR".equals(detail)) {
+            recipients.addAll(projectAccess.effectiveParticipantIds(projectId));
+        } else {
+            recipients.add(mentors.get(0));
+        }
+        return recipients;
     }
 
     private Set<Long> deadlineRecipients(OutboxRow event, long projectId) {

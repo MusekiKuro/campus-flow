@@ -52,6 +52,10 @@ public class NotificationService {
             and exists (select 1 from cf_mentor_feedback f where f.id=n.object_id and f.project_id=n.project_id))
           or (n.template_key='EVALUATION_RECEIVED' and e.event_type='EVALUATION_RECEIVED'
             and exists (select 1 from cf_evaluation v where v.id=n.object_id and v.project_id=n.project_id))
+          or (n.template_key in ('CONSULTATION_BOOKED','CONSULTATION_CANCELLED') and e.event_type=n.template_key
+            and e.event_key like ('consultation-slot:'||n.object_id||':v%')
+            and e.payload_json->>'detailCode' in ('BOOKED','CANCELLED_BY_LEADER','CANCELLED_BY_MENTOR')
+            and exists (select 1 from cf_consultation_slot s where s.id=n.object_id and s.mentor_id=p.mentor_id))
           or (n.template_key='DEADLINE_APPROACHING' and exists (
             select 1 from cf_outbox_event e join cf_team t on t.id=p.team_id
             where e.id=n.outbox_event_id and e.event_type='DEADLINE_APPROACHING' and e.event_key=n.event_key

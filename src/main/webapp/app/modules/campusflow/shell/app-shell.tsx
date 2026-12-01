@@ -31,6 +31,7 @@ const navIcon = (label: MessageKey): CfIconName => {
   if (label === 'notifications') return 'bell';
   if (label === 'categories') return 'grid';
   if (label === 'mentorAnalytics') return 'chart';
+  if (label === 'calendarNav' || label === 'mentorScheduleNav') return 'calendar';
   return 'folder';
 };
 export const navigationFor = (role?: GlobalRole): Item[] => {
@@ -39,6 +40,7 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
       ...common,
       { to: '/projects', label: 'projects' },
       { to: '/my-tasks', label: 'myTasks' },
+      { to: '/calendar', label: 'calendarNav' },
       { to: '/leader/task-reviews', label: 'leaderTaskReviews' },
       { to: '/teams', label: 'teams' },
       { to: '/teams/find', label: 'findTeam' },
@@ -50,6 +52,8 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
       { to: '/mentor/reviews', label: 'mentorReviews' },
       { to: '/mentor/teams', label: 'mentorTeams' },
       { to: '/mentor/analytics', label: 'mentorAnalytics' },
+      { to: '/calendar', label: 'calendarNav' },
+      { to: '/mentor/schedule', label: 'mentorScheduleNav' },
     ];
   if (role === 'ADMIN')
     return [

@@ -36,6 +36,7 @@ tags:
   - name: Dashboard
   - name: Assistant
   - name: Analytics
+  - name: Calendar
 
 components:
   securitySchemes:
@@ -201,6 +202,8 @@ components:
           JOIN_REQUEST,
           INVITATION,
           MEMBERSHIP_DECIDED,
+          CONSULTATION_BOOKED,
+          CONSULTATION_CANCELLED,
         ]
     NotificationTargetType:
       type: string
@@ -1781,16 +1784,7 @@ components:
       type: object
       additionalProperties: false
       required:
-        [
-          totalProjects,
-          activeProjects,
-          atRiskProjects,
-          overdueProjects,
-          inactiveTeams,
-          reviewBottlenecks,
-          problemProjects,
-          projects,
-        ]
+        [totalProjects, activeProjects, atRiskProjects, overdueProjects, inactiveTeams, reviewBottlenecks, problemProjects, projects]
       properties:
         totalProjects:
           type: integer
@@ -2149,6 +2143,176 @@ components:
             $ref: '#/components/schemas/AttachmentDTO'
         evaluation:
           $ref: '#/components/schemas/EvaluationDTO'
+
+    CalendarEventType:
+      type: string
+      enum: [PROJECT_DEADLINE, MILESTONE_DEADLINE, TASK_DEADLINE, CONSULTATION, PREDEFENSE]
+    ConsultationSlotType:
+      type: string
+      enum: [CONSULTATION, PREDEFENSE]
+    ConsultationSlotStatus:
+      type: string
+      enum: [OPEN, BOOKED, CANCELLED]
+    CalendarEventDTO:
+      type: object
+      additionalProperties: false
+      description: One calendar entry. Deadlines are all-day on date; booked slots carry startsAt/endsAt.
+      required: [id, type, title, date, allDay, projectId, projectTitle, status, done, overdue]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/CalendarEventType'
+        title:
+          type: string
+        date:
+          $ref: '#/components/schemas/LocalDate'
+        allDay:
+          type: boolean
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        projectTitle:
+          type: string
+        status:
+          type: string
+        done:
+          type: boolean
+        overdue:
+          type: boolean
+        location:
+          type: string
+    CalendarEventsDTO:
+      type: object
+      additionalProperties: false
+      required: [from, to, events]
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEventDTO'
+    ConsultationSlotDTO:
+      type: object
+      additionalProperties: false
+      required: [id, mentorId, mentorName, slotType, startsAt, endsAt, location, status, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        mentorId:
+          $ref: '#/components/schemas/Id'
+        mentorName:
+          type: string
+        slotType:
+          $ref: '#/components/schemas/ConsultationSlotType'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        location:
+          type: string
+        status:
+          $ref: '#/components/schemas/ConsultationSlotStatus'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        projectTitle:
+          type: string
+        teamName:
+          type: string
+        bookedByName:
+          type: string
+        bookingNote:
+          type: string
+        cancelReason:
+          type: string
+        version:
+          $ref: '#/components/schemas/Version'
+    ConsultationSlotsPageDTO:
+      type: object
+      additionalProperties: false
+      required: [from, to, slots]
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsultationSlotDTO'
+    ProjectConsultationsDTO:
+      type: object
+      additionalProperties: false
+      required: [canBook, slots]
+      properties:
+        canBook:
+          type: boolean
+        mentorId:
+          $ref: '#/components/schemas/Id'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsultationSlotDTO'
+    CreateConsultationSlotsRequest:
+      type: object
+      additionalProperties: false
+      description: A single slot, or a series when repeatCount is above 1 (every repeatEveryDays days, default 7).
+      required: [slotType, startsAt, endsAt, location]
+      properties:
+        slotType:
+          $ref: '#/components/schemas/ConsultationSlotType'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        location:
+          type: string
+          minLength: 1
+          maxLength: 300
+        repeatCount:
+          type: integer
+          minimum: 1
+          maximum: 20
+        repeatEveryDays:
+          type: integer
+          minimum: 1
+          maximum: 31
+    BookConsultationSlotRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, projectId]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        projectId:
+          $ref: '#/components/schemas/Id'
+        note:
+          type: string
+          maxLength: 1000
+    CancelConsultationBookingRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    CancelConsultationSlotRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
 
 paths:
   /api/auth/register:
@@ -3760,4 +3924,166 @@ paths:
             description: Project defense sheet,
             content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDefenseSheetDTO' } } },
           }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /api/calendar/events:
+    get:
+      tags: [Calendar]
+      operationId: getCalendarEvents
+      summary: Deadlines of accessible projects, their milestones and own tasks, plus booked consultation slots (STUDENT, MENTOR; range up to 366 days).
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+      responses:
+        '200':
+          {
+            description: Calendar events in the requested range,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CalendarEventsDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/calendar/events.ics:
+    get:
+      tags: [Calendar]
+      operationId: exportCalendarIcs
+      summary: RFC 5545 iCalendar export (Asia/Almaty) of the same events; defaults to 30 days back and 366 days wide.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+        - name: to
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: iCalendar file with CRLF line ends and folded lines
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/calendar:
+              schema:
+                type: string
+        default: { $ref: '#/components/responses/Problem' }
+  /api/consultation-slots:
+    get:
+      tags: [Calendar]
+      operationId: listMentorConsultationSlots
+      summary: The current mentor's own slots in a date range (MENTOR; range up to 366 days).
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+      responses:
+        '200':
+          {
+            description: Mentor slots,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ConsultationSlotsPageDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Calendar]
+      operationId: createConsultationSlots
+      summary: Create one slot or a weekly series without overlaps with the mentor's other active slots (MENTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsultationSlotsRequest'
+      responses:
+        '201':
+          {
+            description: Created slots,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ConsultationSlotDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/consultation-slots:
+    get:
+      tags: [Calendar, Projects]
+      operationId: listProjectConsultationSlots
+      summary: Open upcoming slots of the project's mentor and this project's upcoming bookings; canBook is true only for the leader of an active project.
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          {
+            description: Project consultations,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectConsultationsDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/consultation-slots/{id}/actions/book:
+    post:
+      tags: [Calendar]
+      operationId: bookConsultationSlot
+      summary: Book an open slot (LEADER of an APPROVED, IN_PROGRESS or REVIEW project with this mentor). Row-locked; the loser of a race receives 409.
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookConsultationSlotRequest'
+      responses:
+        '200': { description: Booked slot, content: { application/json: { schema: { $ref: '#/components/schemas/ConsultationSlotDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/consultation-slots/{id}/actions/cancel-booking:
+    post:
+      tags: [Calendar]
+      operationId: cancelConsultationBooking
+      summary: The project leader releases a booking before the slot starts; the slot becomes OPEN again.
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelConsultationBookingRequest'
+      responses:
+        '200':
+          { description: Reopened slot, content: { application/json: { schema: { $ref: '#/components/schemas/ConsultationSlotDTO' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/consultation-slots/{id}/actions/cancel:
+    post:
+      tags: [Calendar]
+      operationId: cancelConsultationSlot
+      summary: The owning mentor cancels an open or booked slot with a reason before it starts.
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelConsultationSlotRequest'
+      responses:
+        '200':
+          { description: Cancelled slot, content: { application/json: { schema: { $ref: '#/components/schemas/ConsultationSlotDTO' } } } }
         default: { $ref: '#/components/responses/Problem' }

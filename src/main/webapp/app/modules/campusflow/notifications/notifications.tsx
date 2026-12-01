@@ -21,7 +21,15 @@ export const notificationTargetPath = (item: NotificationDTO): string | undefine
   }
   if (
     item.targetType === 'PROJECT' &&
-    ['MENTOR_ASSIGNED', 'PROJECT_APPROVED', 'PROJECT_REJECTED', 'NEW_FEEDBACK', 'EVALUATION_RECEIVED'].includes(item.type)
+    [
+      'MENTOR_ASSIGNED',
+      'PROJECT_APPROVED',
+      'PROJECT_REJECTED',
+      'NEW_FEEDBACK',
+      'EVALUATION_RECEIVED',
+      'CONSULTATION_BOOKED',
+      'CONSULTATION_CANCELLED',
+    ].includes(item.type)
   ) {
     return `/projects/${item.targetId}/overview`;
   }

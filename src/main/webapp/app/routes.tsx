@@ -29,6 +29,7 @@ import { ProjectList } from 'app/modules/campusflow/projects/project-list';
 import { DefenseSheetPage } from 'app/modules/campusflow/projects/defense-sheet';
 import { ProjectRedirect, ProjectWorkspace } from 'app/modules/campusflow/projects/project-workspace';
 import { MyTasks, LeaderTaskReviews } from 'app/modules/campusflow/tasks/my-tasks';
+import { CalendarPage, MentorSchedulePage } from 'app/modules/campusflow/calendar';
 
 const Access = ({ children, roles }: { children: React.ReactNode; roles?: GlobalRole[] }) => {
   const location = useLocation();
@@ -186,6 +187,22 @@ const AppRoutes = () => (
         element={
           <Access roles={['MENTOR']}>
             <MentorAnalyticsPage />
+          </Access>
+        }
+      />
+      <Route
+        path="mentor/schedule"
+        element={
+          <Access roles={['MENTOR']}>
+            <MentorSchedulePage />
+          </Access>
+        }
+      />
+      <Route
+        path="calendar"
+        element={
+          <Access roles={['STUDENT', 'MENTOR']}>
+            <CalendarPage />
           </Access>
         }
       />

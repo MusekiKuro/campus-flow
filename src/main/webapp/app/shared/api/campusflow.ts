@@ -73,7 +73,9 @@ export type NotificationType =
   | 'MENTOR_ASSIGNMENT_ENDED'
   | 'JOIN_REQUEST'
   | 'INVITATION'
-  | 'MEMBERSHIP_DECIDED';
+  | 'MEMBERSHIP_DECIDED'
+  | 'CONSULTATION_BOOKED'
+  | 'CONSULTATION_CANCELLED';
 
 export type NotificationTargetType = 'TEAM' | 'MEMBERSHIP_REQUEST' | 'PROJECT' | 'TASK' | 'MILESTONE';
 
@@ -925,6 +927,94 @@ export type ProjectDefenseSheetDTO = {
   completedMilestones: MilestoneDTO[];
   attachments: AttachmentDTO[];
   evaluation?: EvaluationDTO;
+};
+
+export type CalendarEventType = 'PROJECT_DEADLINE' | 'MILESTONE_DEADLINE' | 'TASK_DEADLINE' | 'CONSULTATION' | 'PREDEFENSE';
+
+export type ConsultationSlotType = 'CONSULTATION' | 'PREDEFENSE';
+
+export type ConsultationSlotStatus = 'OPEN' | 'BOOKED' | 'CANCELLED';
+
+/**
+ * One calendar entry. Deadlines are all-day on date; booked slots carry startsAt/endsAt.
+ */
+export type CalendarEventDTO = {
+  id: string;
+  type: CalendarEventType;
+  title: string;
+  date: LocalDate;
+  allDay: boolean;
+  startsAt?: Instant;
+  endsAt?: Instant;
+  projectId: Id;
+  projectTitle: string;
+  status: string;
+  done: boolean;
+  overdue: boolean;
+  location?: string;
+};
+
+export type CalendarEventsDTO = {
+  from: LocalDate;
+  to: LocalDate;
+  events: CalendarEventDTO[];
+};
+
+export type ConsultationSlotDTO = {
+  id: Id;
+  mentorId: Id;
+  mentorName: string;
+  slotType: ConsultationSlotType;
+  startsAt: Instant;
+  endsAt: Instant;
+  location: string;
+  status: ConsultationSlotStatus;
+  projectId?: Id;
+  projectTitle?: string;
+  teamName?: string;
+  bookedByName?: string;
+  bookingNote?: string;
+  cancelReason?: string;
+  version: Version;
+};
+
+export type ConsultationSlotsPageDTO = {
+  from: LocalDate;
+  to: LocalDate;
+  slots: ConsultationSlotDTO[];
+};
+
+export type ProjectConsultationsDTO = {
+  canBook: boolean;
+  mentorId?: Id;
+  slots: ConsultationSlotDTO[];
+};
+
+/**
+ * A single slot, or a series when repeatCount is above 1 (every repeatEveryDays days, default 7).
+ */
+export type CreateConsultationSlotsRequest = {
+  slotType: ConsultationSlotType;
+  startsAt: Instant;
+  endsAt: Instant;
+  location: string;
+  repeatCount?: number;
+  repeatEveryDays?: number;
+};
+
+export type BookConsultationSlotRequest = {
+  expectedVersion: Version;
+  projectId: Id;
+  note?: string;
+};
+
+export type CancelConsultationBookingRequest = {
+  expectedVersion: Version;
+};
+
+export type CancelConsultationSlotRequest = {
+  expectedVersion: Version;
+  reason: string;
 };
 
 export type ApiProblemWritable = {
@@ -3873,3 +3963,221 @@ export type GetProjectDefenseSheetResponses = {
 };
 
 export type GetProjectDefenseSheetResponse = GetProjectDefenseSheetResponses[keyof GetProjectDefenseSheetResponses];
+
+export type GetCalendarEventsData = {
+  body?: never;
+  path?: never;
+  query: {
+    from: LocalDate;
+    to: LocalDate;
+  };
+  url: '/api/calendar/events';
+};
+
+export type GetCalendarEventsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetCalendarEventsError = GetCalendarEventsErrors[keyof GetCalendarEventsErrors];
+
+export type GetCalendarEventsResponses = {
+  /**
+   * Calendar events in the requested range
+   */
+  200: CalendarEventsDTO;
+};
+
+export type GetCalendarEventsResponse = GetCalendarEventsResponses[keyof GetCalendarEventsResponses];
+
+export type ExportCalendarIcsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    from?: LocalDate;
+    to?: LocalDate;
+    lang?: Locale;
+  };
+  url: '/api/calendar/events.ics';
+};
+
+export type ExportCalendarIcsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportCalendarIcsError = ExportCalendarIcsErrors[keyof ExportCalendarIcsErrors];
+
+export type ExportCalendarIcsResponses = {
+  /**
+   * iCalendar file with CRLF line ends and folded lines
+   */
+  200: string;
+};
+
+export type ExportCalendarIcsResponse = ExportCalendarIcsResponses[keyof ExportCalendarIcsResponses];
+
+export type ListMentorConsultationSlotsData = {
+  body?: never;
+  path?: never;
+  query: {
+    from: LocalDate;
+    to: LocalDate;
+  };
+  url: '/api/consultation-slots';
+};
+
+export type ListMentorConsultationSlotsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListMentorConsultationSlotsError = ListMentorConsultationSlotsErrors[keyof ListMentorConsultationSlotsErrors];
+
+export type ListMentorConsultationSlotsResponses = {
+  /**
+   * Mentor slots
+   */
+  200: ConsultationSlotsPageDTO;
+};
+
+export type ListMentorConsultationSlotsResponse = ListMentorConsultationSlotsResponses[keyof ListMentorConsultationSlotsResponses];
+
+export type CreateConsultationSlotsData = {
+  body: CreateConsultationSlotsRequest;
+  path?: never;
+  query?: never;
+  url: '/api/consultation-slots';
+};
+
+export type CreateConsultationSlotsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CreateConsultationSlotsError = CreateConsultationSlotsErrors[keyof CreateConsultationSlotsErrors];
+
+export type CreateConsultationSlotsResponses = {
+  /**
+   * Created slots
+   */
+  201: ConsultationSlotDTO[];
+};
+
+export type CreateConsultationSlotsResponse = CreateConsultationSlotsResponses[keyof CreateConsultationSlotsResponses];
+
+export type ListProjectConsultationSlotsData = {
+  body?: never;
+  path: {
+    projectId: Id;
+  };
+  query?: never;
+  url: '/api/projects/{projectId}/consultation-slots';
+};
+
+export type ListProjectConsultationSlotsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListProjectConsultationSlotsError = ListProjectConsultationSlotsErrors[keyof ListProjectConsultationSlotsErrors];
+
+export type ListProjectConsultationSlotsResponses = {
+  /**
+   * Project consultations
+   */
+  200: ProjectConsultationsDTO;
+};
+
+export type ListProjectConsultationSlotsResponse = ListProjectConsultationSlotsResponses[keyof ListProjectConsultationSlotsResponses];
+
+export type BookConsultationSlotData = {
+  body: BookConsultationSlotRequest;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/consultation-slots/{id}/actions/book';
+};
+
+export type BookConsultationSlotErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type BookConsultationSlotError = BookConsultationSlotErrors[keyof BookConsultationSlotErrors];
+
+export type BookConsultationSlotResponses = {
+  /**
+   * Booked slot
+   */
+  200: ConsultationSlotDTO;
+};
+
+export type BookConsultationSlotResponse = BookConsultationSlotResponses[keyof BookConsultationSlotResponses];
+
+export type CancelConsultationBookingData = {
+  body: CancelConsultationBookingRequest;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/consultation-slots/{id}/actions/cancel-booking';
+};
+
+export type CancelConsultationBookingErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CancelConsultationBookingError = CancelConsultationBookingErrors[keyof CancelConsultationBookingErrors];
+
+export type CancelConsultationBookingResponses = {
+  /**
+   * Reopened slot
+   */
+  200: ConsultationSlotDTO;
+};
+
+export type CancelConsultationBookingResponse = CancelConsultationBookingResponses[keyof CancelConsultationBookingResponses];
+
+export type CancelConsultationSlotData = {
+  body: CancelConsultationSlotRequest;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/consultation-slots/{id}/actions/cancel';
+};
+
+export type CancelConsultationSlotErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CancelConsultationSlotError = CancelConsultationSlotErrors[keyof CancelConsultationSlotErrors];
+
+export type CancelConsultationSlotResponses = {
+  /**
+   * Cancelled slot
+   */
+  200: ConsultationSlotDTO;
+};
+
+export type CancelConsultationSlotResponse = CancelConsultationSlotResponses[keyof CancelConsultationSlotResponses];
