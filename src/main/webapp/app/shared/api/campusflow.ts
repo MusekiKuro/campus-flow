@@ -1090,6 +1090,161 @@ export type ShowcaseVersionRequest = {
   expectedVersion: Version;
 };
 
+export type MilestoneTemplateItemRequest = {
+  titleKk: string;
+  titleRu: string;
+  titleEn: string;
+  descriptionKk?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
+  /**
+   * Share of the time from today to the project deadline at which the stage falls due.
+   */
+  relativePercent: number;
+};
+
+export type MilestoneTemplateDraft = {
+  categoryId?: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  descriptionKk?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
+  active: boolean;
+  items: MilestoneTemplateItemRequest[];
+};
+
+export type MilestoneTemplateUpdateRequest = {
+  categoryId?: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  descriptionKk?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
+  active: boolean;
+  items: MilestoneTemplateItemRequest[];
+  expectedVersion: number;
+};
+
+export type MilestoneTemplateItemDTO = {
+  id: Id;
+  sortOrder: number;
+  titleKk: string;
+  titleRu: string;
+  titleEn: string;
+  descriptionKk?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
+  relativePercent: number;
+};
+
+export type MilestoneTemplateDTO = {
+  id: Id;
+  categoryId?: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  descriptionKk?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
+  active: boolean;
+  items: MilestoneTemplateItemDTO[];
+  version: number;
+  createdAt: Instant;
+  updatedAt: Instant;
+};
+
+export type ApplyMilestoneTemplateRequest = {
+  templateId: Id;
+  locale: Locale;
+};
+
+export type MilestoneTemplatePreviewItemDTO = {
+  sortOrder: number;
+  title: string;
+  description: string;
+  relativePercent: number;
+  deadline: LocalDate;
+};
+
+export type MilestoneTemplatePreviewDTO = {
+  templateId: Id;
+  locale: Locale;
+  today: LocalDate;
+  projectDeadline: LocalDate;
+  items: MilestoneTemplatePreviewItemDTO[];
+};
+
+/**
+ * Waiting time between a submission and the mentor decision, taken from project history. Averages are absent without samples.
+ */
+export type ReactionTimeDTO = {
+  sampleCount: number;
+  medianHours?: number;
+  averageHours?: number;
+};
+
+export type EvaluationCalibrationDTO = {
+  evaluatedCount: number;
+  /**
+   * True when evaluatedCount reaches calibrationMinSample.
+   */
+  sufficientSample: boolean;
+  averageTotalScore?: number;
+  ideaPercent?: number;
+  implementationPercent?: number;
+  taskPercent?: number;
+  technicalPercent?: number;
+  presentationPercent?: number;
+};
+
+export type AdminMentorLoadDTO = {
+  userId: Id;
+  firstName: string;
+  lastName: string;
+  assignedCount: number;
+  /**
+   * APPROVED plus IN_PROGRESS projects.
+   */
+  activeCount: number;
+  /**
+   * SUBMITTED plus REVIEW projects waiting for the mentor.
+   */
+  pendingReviewCount: number;
+  completedCount: number;
+  /**
+   * Open (SUBMITTED, APPROVED, IN_PROGRESS, REVIEW) projects whose deadline is before today in Asia/Almaty.
+   */
+  overdueCount: number;
+  problemCount: number;
+  initialReview: ReactionTimeDTO;
+  finalReview: ReactionTimeDTO;
+  calibration: EvaluationCalibrationDTO;
+};
+
+export type AdminCategorySummaryDTO = {
+  categoryId: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  submittedCount: number;
+  inProgressCount: number;
+  completedCount: number;
+};
+
+export type AdminMentorAnalyticsDTO = {
+  generatedAt: Instant;
+  calibrationMinSample: number;
+  /**
+   * Average total score over all evaluations by active mentors; absent without evaluations.
+   */
+  departmentAverageScore?: number;
+  mentors: AdminMentorLoadDTO[];
+  categories: AdminCategorySummaryDTO[];
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -4487,3 +4642,224 @@ export type HideProjectShowcaseResponses = {
 };
 
 export type HideProjectShowcaseResponse = HideProjectShowcaseResponses[keyof HideProjectShowcaseResponses];
+
+export type ListMilestoneTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: {
+    categoryId?: Id;
+    active?: boolean;
+  };
+  url: '/api/milestone-templates';
+};
+
+export type ListMilestoneTemplatesErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListMilestoneTemplatesError = ListMilestoneTemplatesErrors[keyof ListMilestoneTemplatesErrors];
+
+export type ListMilestoneTemplatesResponses = {
+  /**
+   * Milestone templates
+   */
+  200: MilestoneTemplateDTO[];
+};
+
+export type ListMilestoneTemplatesResponse = ListMilestoneTemplatesResponses[keyof ListMilestoneTemplatesResponses];
+
+export type CreateMilestoneTemplateData = {
+  body: MilestoneTemplateDraft;
+  path?: never;
+  query?: never;
+  url: '/api/milestone-templates';
+};
+
+export type CreateMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CreateMilestoneTemplateError = CreateMilestoneTemplateErrors[keyof CreateMilestoneTemplateErrors];
+
+export type CreateMilestoneTemplateResponses = {
+  /**
+   * Created template
+   */
+  201: MilestoneTemplateDTO;
+};
+
+export type CreateMilestoneTemplateResponse = CreateMilestoneTemplateResponses[keyof CreateMilestoneTemplateResponses];
+
+export type DeleteMilestoneTemplateData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query: {
+    /**
+     * Version of the resource read before this mutation.
+     */
+    expectedVersion: Version;
+  };
+  url: '/api/milestone-templates/{id}';
+};
+
+export type DeleteMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type DeleteMilestoneTemplateError = DeleteMilestoneTemplateErrors[keyof DeleteMilestoneTemplateErrors];
+
+export type DeleteMilestoneTemplateResponses = {
+  /**
+   * Deleted
+   */
+  204: void;
+};
+
+export type DeleteMilestoneTemplateResponse = DeleteMilestoneTemplateResponses[keyof DeleteMilestoneTemplateResponses];
+
+export type GetMilestoneTemplateData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/milestone-templates/{id}';
+};
+
+export type GetMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetMilestoneTemplateError = GetMilestoneTemplateErrors[keyof GetMilestoneTemplateErrors];
+
+export type GetMilestoneTemplateResponses = {
+  /**
+   * Milestone template
+   */
+  200: MilestoneTemplateDTO;
+};
+
+export type GetMilestoneTemplateResponse = GetMilestoneTemplateResponses[keyof GetMilestoneTemplateResponses];
+
+export type UpdateMilestoneTemplateData = {
+  body: MilestoneTemplateUpdateRequest;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/milestone-templates/{id}';
+};
+
+export type UpdateMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type UpdateMilestoneTemplateError = UpdateMilestoneTemplateErrors[keyof UpdateMilestoneTemplateErrors];
+
+export type UpdateMilestoneTemplateResponses = {
+  /**
+   * Updated template
+   */
+  200: MilestoneTemplateDTO;
+};
+
+export type UpdateMilestoneTemplateResponse = UpdateMilestoneTemplateResponses[keyof UpdateMilestoneTemplateResponses];
+
+export type PreviewMilestoneTemplateData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query: {
+    templateId: Id;
+    locale: Locale;
+  };
+  url: '/api/projects/{id}/milestones/template-preview';
+};
+
+export type PreviewMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type PreviewMilestoneTemplateError = PreviewMilestoneTemplateErrors[keyof PreviewMilestoneTemplateErrors];
+
+export type PreviewMilestoneTemplateResponses = {
+  /**
+   * Date preview
+   */
+  200: MilestoneTemplatePreviewDTO;
+};
+
+export type PreviewMilestoneTemplateResponse = PreviewMilestoneTemplateResponses[keyof PreviewMilestoneTemplateResponses];
+
+export type ApplyMilestoneTemplateData = {
+  body: ApplyMilestoneTemplateRequest;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/projects/{id}/milestones/apply-template';
+};
+
+export type ApplyMilestoneTemplateErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ApplyMilestoneTemplateError = ApplyMilestoneTemplateErrors[keyof ApplyMilestoneTemplateErrors];
+
+export type ApplyMilestoneTemplateResponses = {
+  /**
+   * Created milestones
+   */
+  201: MilestoneDTO[];
+};
+
+export type ApplyMilestoneTemplateResponse = ApplyMilestoneTemplateResponses[keyof ApplyMilestoneTemplateResponses];
+
+export type GetAdminMentorAnalyticsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/admin/analytics/mentors';
+};
+
+export type GetAdminMentorAnalyticsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetAdminMentorAnalyticsError = GetAdminMentorAnalyticsErrors[keyof GetAdminMentorAnalyticsErrors];
+
+export type GetAdminMentorAnalyticsResponses = {
+  /**
+   * Department mentor analytics
+   */
+  200: AdminMentorAnalyticsDTO;
+};
+
+export type GetAdminMentorAnalyticsResponse = GetAdminMentorAnalyticsResponses[keyof GetAdminMentorAnalyticsResponses];

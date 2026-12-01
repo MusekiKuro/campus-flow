@@ -32,6 +32,8 @@
     "mentorTeams": "Project teams",
     "adminProjects": "All projects",
     "adminTeams": "Teams",
+    "milestoneTemplates": "Milestone templates",
+    "adminAnalytics": "Department analytics",
     "adminTeamSearch": "Search teams",
     "adminTeamNoResults": "No teams match this search.",
     "adminTeamName": "Team",

@@ -498,3 +498,19 @@
     padding: 16px;
   }
 }
+
+.cf-milestone-template {
+  margin: 12px 0;
+}
+
+.cf-milestone-template-panel {
+  border: 1px solid #002fa7;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.cf-milestone-template-panel select {
+  display: block;
+  margin: 4px 0 12px;
+  min-height: 44px;
+}
