@@ -67,7 +67,7 @@ class InvitationRegistrationIT {
 
     @AfterEach
     void cleanup() {
-        jdbc.update("delete from cf_invitation where email like ?", tag + "%");
+        transactions.executeWithoutResult(status -> jdbc.update("delete from cf_invitation where email like ?", tag + "%"));
         AccountTestSupport.disableUsers(jdbc, transactions, userIds);
     }
 
@@ -194,28 +194,14 @@ class InvitationRegistrationIT {
             .andExpect(jsonPath("$.code").value("invitation.invalid"));
 
         JsonNode second = invite(admin, email("expired"), GlobalRole.STUDENT);
+        // The pool runs with auto-commit off (JHipster default), so plain JdbcTemplate writes must use a transaction.
         org.assertj.core.api.Assertions.assertThat(
-            jdbc.update("update cf_invitation set expires_at=now() - interval '1 minute' where email=?", email("expired"))
+            transactions.execute(status ->
+                jdbc.update("update cf_invitation set expires_at=now() - interval '1 minute' where email=?", email("expired"))
+            )
         )
             .as("expired invitation rows")
             .isEqualTo(1);
-        System.out.println(
-            "DIAG-INV " +
-                jdbc.queryForList(
-                    "select now() as db_now, expires_at, status, email, current_setting('TimeZone') as tz from cf_invitation where email=?",
-                    email("expired")
-                ) +
-                " jvm=" +
-                java.time.Instant.now() +
-                " tz=" +
-                java.util.TimeZone.getDefault().getID() +
-                " cmp=" +
-                jdbc.queryForList(
-                    "select id, expires_at > ? as later from cf_invitation where email=?",
-                    java.sql.Timestamp.from(java.time.Instant.now()),
-                    email("expired")
-                )
-        );
         mvc.perform(
             post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)

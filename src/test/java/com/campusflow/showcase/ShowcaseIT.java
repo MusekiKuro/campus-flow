@@ -297,12 +297,20 @@ class ShowcaseIT {
     // --- helpers -----------------------------------------------------------------------------------
 
     private int status(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) throws Exception {
-        return mvc.perform(builder).andReturn().getResponse().getStatus();
+        var r = mvc.perform(builder).andReturn();
+        if (r.getResponse().getStatus() >= 500) System.out.println(
+            "DIAG-SC " + r.getResponse().getContentAsString() + " ex=" + r.getResolvedException()
+        );
+        return r.getResponse().getStatus();
     }
 
     private int status(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder, String content)
         throws Exception {
-        return mvc.perform(builder.contentType(MediaType.APPLICATION_JSON).content(content)).andReturn().getResponse().getStatus();
+        var r = mvc.perform(builder.contentType(MediaType.APPLICATION_JSON).content(content)).andReturn();
+        if (r.getResponse().getStatus() >= 500) System.out.println(
+            "DIAG-SC " + r.getResponse().getContentAsString() + " ex=" + r.getResolvedException()
+        );
+        return r.getResponse().getStatus();
     }
 
     private JsonNode body(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) throws Exception {

@@ -218,22 +218,13 @@ class MilestoneTemplateIT {
                 Map.of("templateId", own, "locale", "en")
             ).getStatus()
         ).isEqualTo(201);
-        long otherCategory = jdbc.queryForObject(
-            "insert into cf_category(name_kk,name_ru,name_en,active) " +
-                "values ('o-kk-'||gen_random_uuid(),'o-ru-'||gen_random_uuid(),'o-en-'||gen_random_uuid(),true) returning id",
-            Long.class
-        );
-        System.out.println(
-            "DIAG-TPL cat=" +
-                otherCategory +
-                " exists=" +
-                jdbc.queryForObject(
-                    "select exists(select 1 from cf_category where id=? and deleted_at is null)",
-                    Boolean.class,
-                    otherCategory
-                ) +
-                " payload=" +
-                json.writeValueAsString(template(otherCategory, true))
+        // The pool runs with auto-commit off (JHipster default), so plain JdbcTemplate writes must use a transaction.
+        long otherCategory = tx.execute(status ->
+            jdbc.queryForObject(
+                "insert into cf_category(name_kk,name_ru,name_en,active) " +
+                    "values ('o-kk-'||gen_random_uuid(),'o-ru-'||gen_random_uuid(),'o-en-'||gen_random_uuid(),true) returning id",
+                Long.class
+            )
         );
         long other = body(send(admin, "POST", "/api/milestone-templates", template(otherCategory, true)), 201)
             .path("id")
