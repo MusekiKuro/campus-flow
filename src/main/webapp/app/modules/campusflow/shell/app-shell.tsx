@@ -27,7 +27,8 @@ const navIcon = (label: MessageKey): CfIconName => {
   if (label === 'myTasks') return 'tasks';
   if (label === 'leaderTaskReviews' || label === 'mentorReviews') return 'review';
   if (label === 'findTeam') return 'search';
-  if (label === 'teams' || label === 'mentorTeams' || label === 'adminTeams' || label === 'users') return 'users';
+  if (label === 'teams' || label === 'mentorTeams' || label === 'adminTeams' || label === 'users' || label === 'invitations')
+    return 'users';
   if (label === 'notifications') return 'bell';
   if (label === 'categories') return 'grid';
   if (label === 'mentorAnalytics') return 'chart';
@@ -55,6 +56,7 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
     return [
       ...common,
       { to: '/admin/users', label: 'users' },
+      { to: '/admin/invitations', label: 'invitations' },
       { to: '/admin/projects', label: 'adminProjects' },
       { to: '/admin/teams', label: 'adminTeams' },
       { to: '/admin/categories', label: 'categories' },

@@ -56,6 +56,9 @@ server:
 # The shared integration suite creates many users from a single mock IP.
 # AuthRateLimitIT explicitly overrides these values to exercise real limits.
 campusflow:
+  registration:
+    # Legacy integration suites register through the open endpoint; InvitationRegistrationIT re-enables the guard.
+    invite-required: false
   auth:
     rate-limit:
       login: 100000

@@ -95,15 +95,23 @@ export function dateAfter(days: number): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-async function registerStudent(request: APIRequestContext, tag: string, kind: string): Promise<AccountFixture> {
+async function registerStudent(request: APIRequestContext, adminToken: string, tag: string, kind: string): Promise<AccountFixture> {
   const email = `${tag}-${kind.toLowerCase()}@example.test`;
   const password = newPassword();
+  // Registration is invitation-only: an administrator issues a one-time link and the student registers through it.
+  const invitation = await api<{ inviteUrl: string }>(request, adminToken, 'POST', '/api/admin/invitations', 201, {
+    email,
+    role: 'STUDENT',
+    preferredLocale: 'en',
+  });
+  const inviteToken = new URL(invitation.inviteUrl).searchParams.get('invite');
+  if (!inviteToken) throw new Error('e2e_invitation_link_missing_token');
   const account = await api<AccountFixture>(request, undefined, 'POST', '/api/auth/register', 201, {
     firstName: kind,
     lastName: `E2E ${tag}`,
-    email,
     password,
     preferredLocale: 'en',
+    inviteToken,
   });
   return { ...account, email, password };
 }
@@ -114,9 +122,9 @@ export async function createFullDefenseFixture(request: APIRequestContext): Prom
   const adminSession = await apiLogin(request, admin);
   if (adminSession.account.role !== 'ADMIN' || !adminSession.account.enabled) throw new Error('e2e_seed_account_must_be_enabled_admin');
 
-  const leader = await registerStudent(request, tag, 'Leader');
-  const member = await registerStudent(request, tag, 'Member');
-  const outsider = await registerStudent(request, tag, 'Outsider');
+  const leader = await registerStudent(request, adminSession.token, tag, 'Leader');
+  const member = await registerStudent(request, adminSession.token, tag, 'Member');
+  const outsider = await registerStudent(request, adminSession.token, tag, 'Outsider');
   const mentorPassword = newPassword();
   const mentor = await api<AccountFixture>(request, adminSession.token, 'POST', '/api/admin/users', 201, {
     firstName: 'Mentor',
@@ -187,7 +195,8 @@ export async function createFullDefenseFixture(request: APIRequestContext): Prom
 }
 
 export async function createStudentAccount(request: APIRequestContext, kind: string): Promise<AccountFixture> {
-  return registerStudent(request, uniqueTag(), kind);
+  const adminSession = await apiLogin(request, await readAdminCredentials());
+  return registerStudent(request, adminSession.token, uniqueTag(), kind);
 }
 
 export async function signInUi(page: Page, credentials: AdminCredentials): Promise<void> {

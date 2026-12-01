@@ -122,11 +122,84 @@ export type UserSummaryDTO = {
   lastName: string;
 };
 
+/**
+ * With an invitation the e-mail and role come from the invitation and any e-mail in the request is ignored.
+ */
 export type RegisterRequest = {
   firstName: string;
   lastName: string;
-  email: string;
+  email?: string;
   preferredLocale: Locale;
+};
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+
+export type InvitationDTO = {
+  id: number;
+  email: string;
+  role: GlobalRole;
+  preferredLocale: Locale;
+  status: InvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+  createdByUserId?: number;
+  acceptedAt?: string;
+  revokedAt?: string;
+  version: number;
+};
+
+export type InvitationIssuedDTO = {
+  invitation: InvitationDTO;
+  /**
+   * One-time registration link, returned only by create and resend. It is never stored or listed.
+   */
+  inviteUrl: string;
+  /**
+   * True when the email gateway accepted the invitation message.
+   */
+  emailSent: boolean;
+};
+
+export type InvitationCreateRequest = {
+  email: string;
+  role: GlobalRole;
+  preferredLocale: Locale;
+};
+
+export type InvitationBatchRequest = {
+  emails: string[];
+  role: GlobalRole;
+  preferredLocale: Locale;
+};
+
+export type InvitationBatchItemDTO = {
+  email: string;
+  created: boolean;
+  /**
+   * invitation.emailInvalid, invitation.duplicateInBatch, invitation.duplicate or invitation.alreadyRegistered.
+   */
+  reason?: string;
+  issued?: InvitationIssuedDTO;
+};
+
+export type InvitationBatchResult = {
+  items: InvitationBatchItemDTO[];
+  created: number;
+  rejected: number;
+};
+
+export type InvitationPreviewDTO = {
+  email: string;
+  role: GlobalRole;
+  preferredLocale: Locale;
+};
+
+export type PageInvitationDTO = {
+  content: InvitationDTO[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 };
 
 export type LoginRequest = {
@@ -931,10 +1004,17 @@ export type ApiProblemWritable = {
   [key: string]: never;
 };
 
+/**
+ * With an invitation the e-mail and role come from the invitation and any e-mail in the request is ignored.
+ */
 export type RegisterRequestWritable = {
+  /**
+   * One-time invitation token from the invitation link. Required unless the server allows open registration.
+   */
+  inviteToken?: string;
   firstName: string;
   lastName: string;
-  email: string;
+  email?: string;
   /**
    * Password is not trimmed; UTF-8 encoding must be at most 72 bytes for the configured BCrypt encoder.
    */
@@ -1098,6 +1178,10 @@ export type RegisterStudentData = {
 
 export type RegisterStudentErrors = {
   /**
+   * A valid, unused invitation token is required (registration.inviteRequired).
+   */
+  403: ApiProblem;
+  /**
    * Too many registration attempts from this client.
    */
   429: ApiProblem;
@@ -1117,6 +1201,42 @@ export type RegisterStudentResponses = {
 };
 
 export type RegisterStudentResponse = RegisterStudentResponses[keyof RegisterStudentResponses];
+
+export type PreviewInvitationData = {
+  body?: never;
+  headers: {
+    'X-Invitation-Token': string;
+  };
+  path?: never;
+  query?: never;
+  url: '/api/auth/invitation';
+};
+
+export type PreviewInvitationErrors = {
+  /**
+   * Unknown, expired, used or revoked token (single answer invitation.invalid).
+   */
+  404: ApiProblem;
+  /**
+   * Too many checks from this client.
+   */
+  429: ApiProblem;
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type PreviewInvitationError = PreviewInvitationErrors[keyof PreviewInvitationErrors];
+
+export type PreviewInvitationResponses = {
+  /**
+   * Valid invitation
+   */
+  200: InvitationPreviewDTO;
+};
+
+export type PreviewInvitationResponse = PreviewInvitationResponses[keyof PreviewInvitationResponses];
 
 export type LoginData = {
   body: LoginRequestWritable;
@@ -1221,6 +1341,139 @@ export type UpdateAccountResponses = {
 };
 
 export type UpdateAccountResponse = UpdateAccountResponses[keyof UpdateAccountResponses];
+
+export type ListInvitationsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    page?: number;
+    size?: number;
+    status?: InvitationStatus;
+  };
+  url: '/api/admin/invitations';
+};
+
+export type ListInvitationsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ListInvitationsError = ListInvitationsErrors[keyof ListInvitationsErrors];
+
+export type ListInvitationsResponses = {
+  /**
+   * Invitations, newest first; links are never included.
+   */
+  200: PageInvitationDTO;
+};
+
+export type ListInvitationsResponse = ListInvitationsResponses[keyof ListInvitationsResponses];
+
+export type CreateInvitationData = {
+  body: InvitationCreateRequest;
+  path?: never;
+  query?: never;
+  url: '/api/admin/invitations';
+};
+
+export type CreateInvitationErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CreateInvitationError = CreateInvitationErrors[keyof CreateInvitationErrors];
+
+export type CreateInvitationResponses = {
+  /**
+   * Invitation created; the link is returned only once.
+   */
+  201: InvitationIssuedDTO;
+};
+
+export type CreateInvitationResponse = CreateInvitationResponses[keyof CreateInvitationResponses];
+
+export type CreateInvitationBatchData = {
+  body: InvitationBatchRequest;
+  path?: never;
+  query?: never;
+  url: '/api/admin/invitations/batch';
+};
+
+export type CreateInvitationBatchErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type CreateInvitationBatchError = CreateInvitationBatchErrors[keyof CreateInvitationBatchErrors];
+
+export type CreateInvitationBatchResponses = {
+  /**
+   * Per-row result; rejected rows carry a reason.
+   */
+  200: InvitationBatchResult;
+};
+
+export type CreateInvitationBatchResponse = CreateInvitationBatchResponses[keyof CreateInvitationBatchResponses];
+
+export type RevokeInvitationData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/admin/invitations/{id}/revoke';
+};
+
+export type RevokeInvitationErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type RevokeInvitationError = RevokeInvitationErrors[keyof RevokeInvitationErrors];
+
+export type RevokeInvitationResponses = {
+  /**
+   * Revoked invitation
+   */
+  200: InvitationDTO;
+};
+
+export type RevokeInvitationResponse = RevokeInvitationResponses[keyof RevokeInvitationResponses];
+
+export type ResendInvitationData = {
+  body?: never;
+  path: {
+    id: Id;
+  };
+  query?: never;
+  url: '/api/admin/invitations/{id}/resend';
+};
+
+export type ResendInvitationErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ResendInvitationError = ResendInvitationErrors[keyof ResendInvitationErrors];
+
+export type ResendInvitationResponses = {
+  /**
+   * Re-issued invitation
+   */
+  200: InvitationIssuedDTO;
+};
+
+export type ResendInvitationResponse = ResendInvitationResponses[keyof ResendInvitationResponses];
 
 export type ListAdminUsersData = {
   body?: never;

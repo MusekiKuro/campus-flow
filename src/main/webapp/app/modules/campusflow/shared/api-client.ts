@@ -6,7 +6,7 @@ import type {
   NotificationDTO,
   PageNotificationDTO,
   ProfileRequest,
-  RegisterRequest,
+  RegisterRequestWritable,
 } from 'app/shared/api/campusflow';
 
 export type RequestState = 'loading' | 'empty' | 'ready' | 'error' | 'denied' | 'conflict' | 'expired' | 'unknown';
@@ -24,7 +24,7 @@ export const requestState = (error: unknown, writing = false): RequestState => {
 export const campusApi = {
   login: async (request: LoginRequest & { password: string }): Promise<LoginResult> =>
     (await axios.post<LoginResult>('api/auth/login', request)).data,
-  register: async (request: RegisterRequest & { password: string }): Promise<AccountDTO> =>
+  register: async (request: RegisterRequestWritable): Promise<AccountDTO> =>
     (await axios.post<AccountDTO>('api/auth/register', request)).data,
   async logout(): Promise<void> {
     await axios.post('api/auth/logout');

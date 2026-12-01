@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Mutates the existing JHipster user and authority relation. */
 @Service
 public class UserAdministrationService {
+
     private final UserRepository users;
     private final AuthorityRepository authorities;
     private final GlobalRoleResolver roles;
@@ -30,27 +31,56 @@ public class UserAdministrationService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final EntityManager entityManager;
+    private final InvitationService invitations;
 
-    public UserAdministrationService(UserRepository users, AuthorityRepository authorities, GlobalRoleResolver roles,
-            PasswordEncoder passwords, JdbcTemplate jdbc, Clock clock, EntityManager entityManager) {
-        this.users = users; this.authorities = authorities; this.roles = roles;
-        this.passwords = passwords; this.jdbc = jdbc; this.clock = clock; this.entityManager = entityManager;
+    public UserAdministrationService(
+        UserRepository users,
+        AuthorityRepository authorities,
+        GlobalRoleResolver roles,
+        PasswordEncoder passwords,
+        JdbcTemplate jdbc,
+        Clock clock,
+        EntityManager entityManager,
+        InvitationService invitations
+    ) {
+        this.invitations = invitations;
+        this.users = users;
+        this.authorities = authorities;
+        this.roles = roles;
+        this.passwords = passwords;
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.entityManager = entityManager;
     }
 
     @Transactional
     public AccountDTO register(RegisterRequest request) {
+        boolean hasToken = request.inviteToken() != null && !request.inviteToken().isBlank();
+        InvitationService.Pending invitation = null;
+        if (hasToken || invitations.inviteRequired()) {
+            invitation = hasToken ? invitations.lockPending(request.inviteToken().strip()).orElse(null) : null;
+            if (invitation == null) throw new ApiException(HttpStatus.FORBIDDEN, "registration.inviteRequired");
+        } else if (request.email() == null || request.email().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "request.invalid");
+        }
         PasswordPolicy.check(request.password());
         User user = new User();
         user.setLogin("cf-" + UUID.randomUUID().toString().replace("-", ""));
         user.setPassword(passwords.encode(request.password()));
-        fill(user, request.firstName(), request.lastName(), request.email(), request.preferredLocale());
+        // With an invitation the e-mail, role and default locale come from the invitation, never from the request.
+        String email = invitation != null ? invitation.email() : request.email();
+        fill(user, request.firstName(), request.lastName(), email, request.preferredLocale());
         user.setActivated(true);
-        user.setAuthorities(Set.of(authority(GlobalRole.STUDENT)));
-        return account(users.saveAndFlush(user));
+        user.setAuthorities(Set.of(authority(invitation != null ? invitation.role() : GlobalRole.STUDENT)));
+        User saved = users.saveAndFlush(user);
+        if (invitation != null) invitations.markAccepted(invitation, saved.getId());
+        return account(saved);
     }
 
     @Transactional(readOnly = true)
-    public AccountDTO profile(Actor actor) { return account(roles.requireCurrent(actor)); }
+    public AccountDTO profile(Actor actor) {
+        return account(roles.requireCurrent(actor));
+    }
 
     @Transactional
     public AccountDTO updateProfile(Actor actor, ProfileRequest request) {
@@ -61,18 +91,23 @@ public class UserAdministrationService {
     }
 
     @Transactional(readOnly = true)
-    public AdminUserDTO get(long id) { return admin(existing(id)); }
+    public AdminUserDTO get(long id) {
+        return admin(existing(id));
+    }
 
     @Transactional(readOnly = true)
     public PageAdminUserDTO list(int page, int size, GlobalRole role, Boolean enabled, String sort) {
         if (page < 0 || size < 1 || size > 100) throw new ApiException(HttpStatus.BAD_REQUEST, "request.invalid");
         SortSpec ordering = SortSpec.parse(sort);
-        List<AdminUserDTO> all = users.findAll(org.springframework.data.domain.Sort.by("id")).stream()
+        List<AdminUserDTO> all = users
+            .findAll(org.springframework.data.domain.Sort.by("id"))
+            .stream()
             .filter(user -> user.getDeletedAt() == null)
             .filter(user -> enabled == null || user.isActivated() == enabled)
             .filter(user -> role == null || roles.fromAuthorities(user.getAuthorities()) == role)
             .sorted(ordering.comparator(roles))
-            .map(this::admin).toList();
+            .map(this::admin)
+            .toList();
         int from = (int) Math.min((long) page * size, all.size());
         int to = Math.min(from + size, all.size());
         return new PageAdminUserDTO(all.subList(from, to), page, size, all.size(), (all.size() + size - 1) / size);
@@ -99,8 +134,8 @@ public class UserAdministrationService {
         User user = refreshExisting(id);
         version(user, request.expectedVersion());
         GlobalRole oldRole = roles.fromAuthorities(user.getAuthorities());
-        boolean losesAvailableAdmin = oldRole == GlobalRole.ADMIN && user.isActivated() &&
-            (request.role() != GlobalRole.ADMIN || !request.enabled());
+        boolean losesAvailableAdmin =
+            oldRole == GlobalRole.ADMIN && user.isActivated() && (request.role() != GlobalRole.ADMIN || !request.enabled());
         if (losesAvailableAdmin) protectLastAdmin();
         if (oldRole != request.role()) {
             ensureUnlinked(user, oldRole);
@@ -130,7 +165,10 @@ public class UserAdministrationService {
 
     private void protectLastAdmin() {
         // lockAdministrationAndUser already serialized all admin mutations before reading this count.
-        Integer count = jdbc.queryForObject("select count(*) from jhi_user u join jhi_user_authority a on a.user_id=u.id where a.authority_name='ROLE_ADMIN' and u.activated and u.deleted_at is null", Integer.class);
+        Integer count = jdbc.queryForObject(
+            "select count(*) from jhi_user u join jhi_user_authority a on a.user_id=u.id where a.authority_name='ROLE_ADMIN' and u.activated and u.deleted_at is null",
+            Integer.class
+        );
         if (count == null || count <= 1) throw ApiException.conflict("admin.lastAvailable");
     }
 
@@ -157,10 +195,20 @@ public class UserAdministrationService {
     private void ensureUnlinked(User user, GlobalRole role) {
         Long id = user.getId();
         if (role == GlobalRole.STUDENT) {
-            Boolean linked = jdbc.queryForObject("select exists(select 1 from cf_team_member where user_id=? and left_at is null union all select 1 from cf_project_member where user_id=? and left_at is null union all select 1 from cf_task t join cf_project p on p.id=t.project_id where t.assignee_id=? and t.status<>'DONE' and t.deleted_at is null and p.deleted_at is null and p.status<>'COMPLETED')", Boolean.class, id, id, id);
+            Boolean linked = jdbc.queryForObject(
+                "select exists(select 1 from cf_team_member where user_id=? and left_at is null union all select 1 from cf_project_member where user_id=? and left_at is null union all select 1 from cf_task t join cf_project p on p.id=t.project_id where t.assignee_id=? and t.status<>'DONE' and t.deleted_at is null and p.deleted_at is null and p.status<>'COMPLETED')",
+                Boolean.class,
+                id,
+                id,
+                id
+            );
             if (Boolean.TRUE.equals(linked)) throw ApiException.conflict("user.linkedStudent");
         } else if (role == GlobalRole.MENTOR) {
-            Boolean linked = jdbc.queryForObject("select exists(select 1 from cf_project where mentor_id=? and deleted_at is null and status<>'COMPLETED')", Boolean.class, id);
+            Boolean linked = jdbc.queryForObject(
+                "select exists(select 1 from cf_project where mentor_id=? and deleted_at is null and status<>'COMPLETED')",
+                Boolean.class,
+                id
+            );
             if (Boolean.TRUE.equals(linked)) throw ApiException.conflict("user.linkedMentor");
         }
     }
@@ -171,7 +219,10 @@ public class UserAdministrationService {
     }
 
     private User existing(long id) {
-        return users.findOneWithAuthoritiesById(id).filter(user -> user.getDeletedAt() == null).orElseThrow(ApiException::notFound);
+        return users
+            .findOneWithAuthoritiesById(id)
+            .filter(user -> user.getDeletedAt() == null)
+            .orElseThrow(ApiException::notFound);
     }
 
     private User refreshExisting(long id) {
@@ -191,27 +242,58 @@ public class UserAdministrationService {
     }
 
     private static void fill(User user, String first, String last, String email, String locale) {
-        user.setFirstName(first.strip()); user.setLastName(last.strip());
-        user.setEmail(email.strip().toLowerCase(Locale.ROOT)); user.setLangKey(locale);
+        user.setFirstName(first.strip());
+        user.setLastName(last.strip());
+        user.setEmail(email.strip().toLowerCase(Locale.ROOT));
+        user.setLangKey(locale);
     }
 
     private AccountDTO account(User user) {
-        return new AccountDTO(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-            roles.fromAuthorities(user.getAuthorities()), user.getLangKey(), user.isActivated(), user.getVersion());
+        return new AccountDTO(
+            user.getId(),
+            user.getFirstName(),
+            user.getLastName(),
+            user.getEmail(),
+            roles.fromAuthorities(user.getAuthorities()),
+            user.getLangKey(),
+            user.isActivated(),
+            user.getVersion()
+        );
     }
 
     private AdminUserDTO admin(User user) {
-        return new AdminUserDTO(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-            roles.fromAuthorities(user.getAuthorities()), user.getLangKey(), user.isActivated(), user.getVersion(), user.getCreatedDate());
+        return new AdminUserDTO(
+            user.getId(),
+            user.getFirstName(),
+            user.getLastName(),
+            user.getEmail(),
+            roles.fromAuthorities(user.getAuthorities()),
+            user.getLangKey(),
+            user.isActivated(),
+            user.getVersion(),
+            user.getCreatedDate()
+        );
     }
 
     private record SortSpec(String field, boolean descending) {
-        private static final Set<String> ALLOWED = Set.of("id", "firstName", "lastName", "email", "role", "preferredLocale", "enabled", "version", "createdAt");
+        private static final Set<String> ALLOWED = Set.of(
+            "id",
+            "firstName",
+            "lastName",
+            "email",
+            "role",
+            "preferredLocale",
+            "enabled",
+            "version",
+            "createdAt"
+        );
 
         static SortSpec parse(String raw) {
             if (raw == null || raw.isBlank()) return new SortSpec("id", false);
             String[] parts = raw.split(",", -1);
-            if (parts.length != 2 || !ALLOWED.contains(parts[0]) || !(parts[1].equalsIgnoreCase("asc") || parts[1].equalsIgnoreCase("desc"))) {
+            if (
+                parts.length != 2 || !ALLOWED.contains(parts[0]) || !(parts[1].equalsIgnoreCase("asc") || parts[1].equalsIgnoreCase("desc"))
+            ) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "request.invalid");
             }
             return new SortSpec(parts[0], parts[1].equalsIgnoreCase("desc"));

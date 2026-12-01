@@ -39,7 +39,7 @@ class TechnicalStructureTest {
         .whereLayer("Web").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Service").mayOnlyBeAccessedByLayers("Web", "Config")
         .whereLayer("Access").mayOnlyBeAccessedByLayers("Web", "Service", "Security", "Config", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant")
-        .whereLayer("Notification").mayOnlyBeAccessedByLayers("Web", "Service", "Config", "Project", "Task", "Discussion", "Team")
+        .whereLayer("Notification").mayOnlyBeAccessedByLayers("Web", "Service", "Config", "Project", "Task", "Discussion", "Team", "Account")
         .whereLayer("Security").mayOnlyBeAccessedByLayers("Config", "Service", "Web", "Account")
         .whereLayer("Persistence").mayOnlyBeAccessedByLayers("Service", "Security", "Web", "Config", "Access", "Notification", "Account", "Team", "Task", "Milestone", "Assistant")
         .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config", "Access", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant")
