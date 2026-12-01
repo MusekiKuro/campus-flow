@@ -114,7 +114,10 @@ class HeadRoleIT {
         assertThat(status(get(project + "/summary"), g.head())).isEqualTo(200);
         assertThat(status(get(project + "/history"), g.head())).isEqualTo(200);
         assertThat(status(get(project + "/members"), g.head())).isEqualTo(200);
-        assertThat(status(get(project + "/evaluation"), g.head())).isEqualTo(200);
+        // No evaluation exists yet: HEAD must get exactly what ADMIN gets (404), not 403.
+        assertThat(status(get(project + "/evaluation"), g.head()))
+            .isEqualTo(status(get(project + "/evaluation"), g.admin()))
+            .isEqualTo(404);
         assertThat(status(get(project + "/readiness"), g.head())).isEqualTo(200);
         assertThat(status(get(project + "/defense-sheet"), g.head())).isEqualTo(200);
         assertThat(status(get(project + "/analytics/contributions"), g.head())).isEqualTo(200);
