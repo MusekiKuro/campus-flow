@@ -1,5 +1,11 @@
 # CampusFlow — текущее состояние
 
+## Поручение 02.12.2026 — роль заведующего, периоды и выгрузки аналитики, BACKUP-02
+
+Исполнители — субагенты Sonnet, координатор — root-сессия Claude. BACKUP-02: ежедневное зашифрованное копирование Oracle → этот Windows-компьютер (Планировщик «CampusFlow Oracle Backup», 02:30, проверка восстановления в одноразовом контейнере на VM); [отчёт](docs/implementation/BACKUP-02_REPORT_2026-12-01.md). Ключ `%USERPROFILE%\.config\campusflow-backup\encryption-key` пользователь должен сохранить отдельно. HEAD-01: роль HEAD «Заведующий кафедрой», только чтение ([отчёт](docs/implementation/HEAD-01_REPORT_2026-12-02.md)). ANALYTICS-02: периоды/сравнение для аналитики кафедры и наставника, выгрузка CSV/PDF ([отчёт](docs/implementation/ANALYTICS-02_REPORT_2026-12-02.md)). При слиянии найдена и исправлена ошибка SQL `?in(` в проверке видимости HEAD.
+
+Проверки на 350192e: Linux verify 223 unit + 372 IT (последний тест HeadRoleIT поправлен и перепрогнан отдельно вместе с AnalyticsPeriodExportIT, 12/12), Windows UI vitest 786 (2 нестабильных теста shell.spec под нагрузкой проходят отдельно), typecheck. Перед выкладкой создана копия `cfbackup-20261201T185413Z-e193935d`; выкладка `/home/ubuntu/campusflow/release-350192e`, Liquibase добавил ROLE_HEAD, приложение healthy, публичный сайт 200. Браузерная проверка новых экранов не выполнялась.
+
 ## Поручение 01.12.2026 — приглашения, FEAT-06…10, DEP-04, новая выкладка
 
 Ветка `integrate/2026-12-01` (из `codex/campusflow-oracle-deployment` b369665), координатор — root-сессия Claude, исполнители — субагенты Sonnet по [общим правилам](docs/superpowers/plans/2026-12-01-subagent-common-brief.md). Реализованы INVITE-01 (регистрация только по приглашению ADMIN, `/admin/invitations`; у вуза нет общего домена почты), FEAT-06 (AI-сводка наставника), FEAT-07 (шаблоны этапов), FEAT-08 (календарь, .ics, слоты консультаций), FEAT-09 (аналитика кафедры), FEAT-10 (публичная витрина), DEP-04 (critical npm audit 0 через overrides), CF-PWA-ICONS. Отчёты — `docs/implementation/*_2026-12-01.md`.
