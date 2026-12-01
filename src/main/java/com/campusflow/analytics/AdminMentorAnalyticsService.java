@@ -15,7 +15,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -295,7 +294,7 @@ public class AdminMentorAnalyticsService {
             return new ReactionTimeDTO(0, null, null);
         }
         List<Long> sorted = new ArrayList<>(millis);
-        Collections.sort(sorted);
+        sorted.sort(null);
         int size = sorted.size();
         double median = size % 2 == 1 ? sorted.get(size / 2) : (sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2d;
         double average = sorted.stream().mapToLong(Long::longValue).average().orElse(0);

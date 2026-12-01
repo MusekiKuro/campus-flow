@@ -106,7 +106,7 @@ public class CalendarService {
         Map<Long, Project> byId = new HashMap<>();
         for (Project p : visible) byId.put(p.getId(), p);
         List<Long> ids = new ArrayList<>(byId.keySet());
-        Collections.sort(ids);
+        ids.sort(null);
         String in = String.join(",", Collections.nCopies(ids.size(), "?"));
         Instant now = clock.instant();
 
