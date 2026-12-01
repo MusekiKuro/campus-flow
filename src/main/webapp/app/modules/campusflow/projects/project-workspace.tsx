@@ -20,6 +20,7 @@ import { ProjectLifecycle } from './project-lifecycle';
 import { ProjectDelete } from './project-delete';
 import { ProjectMembers, effectiveProjectMembers } from './project-members';
 import { ProjectOverview } from './project-overview';
+import { ShowcasePanel } from '../showcase/showcase-panel';
 import { TeamContributionPanel } from './team-contribution-panel';
 import './projects.scss';
 
@@ -245,6 +246,7 @@ export const ProjectWorkspace = () => {
             <span>{message(locale, 'projectProgressValue').replace('{value}', String(summary.progressPercent))}</span>
           </div>
           <TeamContributionPanel projectId={project.id} role={role} isLeader={isLeader} />
+          <ShowcasePanel projectId={project.id} status={project.status} role={role} isLeader={role === 'STUDENT' && isLeader} />
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
           <ProjectDelete
             key={`${accountId}:${project.id}:${authSessionIdentity.epoch}`}

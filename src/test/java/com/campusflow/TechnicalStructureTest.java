@@ -34,16 +34,17 @@ class TechnicalStructureTest {
         .layer("Dashboard").definedBy("..dashboard..")
         .layer("Analytics").definedBy("..analytics..")
         .layer("Assistant").definedBy("..assistant..")
+        .layer("Showcase").definedBy("..showcase..")
 
         .whereLayer("Config").mayNotBeAccessedByAnyLayer()
         .whereLayer("Web").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Service").mayOnlyBeAccessedByLayers("Web", "Config")
-        .whereLayer("Access").mayOnlyBeAccessedByLayers("Web", "Service", "Security", "Config", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant")
+        .whereLayer("Access").mayOnlyBeAccessedByLayers("Web", "Service", "Security", "Config", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant", "Showcase")
         .whereLayer("Notification").mayOnlyBeAccessedByLayers("Web", "Service", "Config", "Project", "Task", "Discussion", "Team")
         .whereLayer("Security").mayOnlyBeAccessedByLayers("Config", "Service", "Web", "Account")
         .whereLayer("Persistence").mayOnlyBeAccessedByLayers("Service", "Security", "Web", "Config", "Access", "Notification", "Account", "Team", "Task", "Milestone", "Assistant")
-        .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config", "Access", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant")
-        .whereLayer("Account").mayOnlyBeAccessedByLayers("Config", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Notification", "Dashboard", "Analytics", "Assistant")
+        .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config", "Access", "Notification", "Account", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Dashboard", "Analytics", "Assistant", "Showcase")
+        .whereLayer("Account").mayOnlyBeAccessedByLayers("Config", "Team", "Project", "Task", "Milestone", "Discussion", "Attachment", "Notification", "Dashboard", "Analytics", "Assistant", "Showcase")
         .whereLayer("Team").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Project").mayOnlyBeAccessedByLayers("Config", "Task", "Milestone", "Team", "Discussion", "Attachment", "Dashboard")
         .whereLayer("Task").mayOnlyBeAccessedByLayers("Config")
@@ -51,6 +52,7 @@ class TechnicalStructureTest {
         .whereLayer("Dashboard").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Analytics").mayOnlyBeAccessedByLayers("Config")
         .whereLayer("Assistant").mayOnlyBeAccessedByLayers("Config")
+        .whereLayer("Showcase").mayNotBeAccessedByAnyLayer()
 
         .ignoreDependency(belongToAnyOf(CampusflowApp.class), alwaysTrue())
         .ignoreDependency(alwaysTrue(), belongToAnyOf(

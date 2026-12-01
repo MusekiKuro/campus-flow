@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+  <changeSet id="20261201030000-project-showcase" author="campusflow" dbms="postgresql">
+    <sql splitStatements="true" stripComments="true"><![CDATA[
+CREATE TABLE cf_project_showcase (
+    project_id bigint PRIMARY KEY REFERENCES cf_project(id),
+    state varchar(32) NOT NULL,
+    public_summary varchar(2000) NOT NULL,
+    external_demo_url varchar(500),
+    recommended_by_user_id bigint NOT NULL REFERENCES jhi_user(id),
+    recommended_at timestamptz NOT NULL,
+    leader_consented_by_user_id bigint REFERENCES jhi_user(id),
+    leader_consented_at timestamptz,
+    published_by_user_id bigint REFERENCES jhi_user(id),
+    published_at timestamptz,
+    hidden_by_user_id bigint REFERENCES jhi_user(id),
+    hidden_at timestamptz,
+    version bigint NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_cf_project_showcase_state CHECK (state IN ('RECOMMENDED','PUBLISHED','HIDDEN')),
+    CONSTRAINT ck_cf_project_showcase_summary CHECK (char_length(btrim(public_summary)) BETWEEN 1 AND 2000),
+    CONSTRAINT ck_cf_project_showcase_demo_url CHECK (
+        external_demo_url IS NULL OR (
+            external_demo_url LIKE 'https://%'
+            AND char_length(external_demo_url) <= 500
+            AND external_demo_url !~ '[[:space:][:cntrl:]<>"'']'
+            AND strpos(external_demo_url, chr(92)) = 0
+        )
+    ),
+    CONSTRAINT ck_cf_project_showcase_consent CHECK ((leader_consented_at IS NULL) = (leader_consented_by_user_id IS NULL)),
+    CONSTRAINT ck_cf_project_showcase_published CHECK (
+        state <> 'PUBLISHED' OR (leader_consented_at IS NOT NULL AND published_at IS NOT NULL AND published_by_user_id IS NOT NULL)
+    ),
+    CONSTRAINT ck_cf_project_showcase_hidden CHECK (state <> 'HIDDEN' OR (hidden_at IS NOT NULL AND hidden_by_user_id IS NOT NULL))
+);
+
+CREATE INDEX ix_cf_project_showcase_state_published ON cf_project_showcase(state, published_at DESC);
+]]></sql>
+    <rollback>
+      <sql>DROP TABLE cf_project_showcase;</sql>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

@@ -36,6 +36,7 @@ tags:
   - name: Dashboard
   - name: Assistant
   - name: Analytics
+  - name: Showcase
 
 components:
   securitySchemes:
@@ -2150,6 +2151,146 @@ components:
         evaluation:
           $ref: '#/components/schemas/EvaluationDTO'
 
+    ShowcaseState:
+      type: string
+      enum: [RECOMMENDED, PUBLISHED, HIDDEN]
+    ShowcaseCategoryDTO:
+      type: object
+      additionalProperties: false
+      required: [id, nameKk, nameRu, nameEn]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        nameKk:
+          type: string
+        nameRu:
+          type: string
+        nameEn:
+          type: string
+    ShowcaseProjectDTO:
+      type: object
+      description: Complete public projection of a published project; contains no scores, tasks, comments, files or contact data.
+      additionalProperties: false
+      required: [projectId, title, publicSummary, category, teamName, members, completedOn]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        publicSummary:
+          type: string
+          maxLength: 2000
+        category:
+          $ref: '#/components/schemas/ShowcaseCategoryDTO'
+        teamName:
+          type: string
+        members:
+          type: array
+          description: Names from the frozen submission snapshot.
+          items:
+            type: string
+        mentorName:
+          type: string
+        completedOn:
+          $ref: '#/components/schemas/LocalDate'
+        externalDemoUrl:
+          type: string
+          maxLength: 500
+          pattern: '^https://'
+    PageShowcaseProjectDTO:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShowcaseProjectDTO'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 24
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    ShowcaseManagementDTO:
+      type: object
+      additionalProperties: false
+      required: [projectId, projectCompleted, canRecommend, canConsent, canPublish, canHide]
+      properties:
+        projectId:
+          $ref: '#/components/schemas/Id'
+        projectCompleted:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/ShowcaseState'
+        publicSummary:
+          type: string
+        externalDemoUrl:
+          type: string
+        recommendedAt:
+          type: string
+          format: date-time
+        leaderConsentedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        version:
+          $ref: '#/components/schemas/Version'
+        canRecommend:
+          type: boolean
+        canConsent:
+          type: boolean
+        canPublish:
+          type: boolean
+        canHide:
+          type: boolean
+    ShowcaseRecommendRequest:
+      type: object
+      additionalProperties: false
+      required: [publicSummary]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        publicSummary:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        externalDemoUrl:
+          type: string
+          maxLength: 500
+          description: Optional absolute https:// link; any other scheme is rejected.
+    ShowcaseConsentRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, publicSummary]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+        publicSummary:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        externalDemoUrl:
+          type: string
+          maxLength: 500
+    ShowcaseVersionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+
 paths:
   /api/auth/register:
     post:
@@ -3759,5 +3900,152 @@ paths:
           {
             description: Project defense sheet,
             content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDefenseSheetDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/public/showcase:
+    get:
+      tags: [Showcase]
+      operationId: listPublicShowcase
+      security: []
+      summary: Anonymous catalog of published, completed projects (size at most 24, rate limited per client).
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 12
+        - name: categoryId
+          in: query
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: q
+          in: query
+          description: Case-insensitive title search.
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          {
+            description: Published projects,
+            content: { application/json: { schema: { $ref: '#/components/schemas/PageShowcaseProjectDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/public/showcase/categories:
+    get:
+      tags: [Showcase]
+      operationId: listPublicShowcaseCategories
+      security: []
+      summary: Categories that currently have at least one published project.
+      responses:
+        '200':
+          {
+            description: Category labels,
+            content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ShowcaseCategoryDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/public/showcase/{projectId}:
+    get:
+      tags: [Showcase]
+      operationId: getPublicShowcaseProject
+      security: []
+      summary: One published project; unpublished, hidden, non-completed and unknown projects are indistinguishable (404).
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          {
+            description: Public project card,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseProjectDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/showcase:
+    get:
+      tags: [Showcase, Projects]
+      operationId: getProjectShowcase
+      summary: Publication state and allowed actions for the leader, assigned mentor and ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          {
+            description: Showcase management view,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseManagementDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/showcase/recommend:
+    post:
+      tags: [Showcase, Projects]
+      operationId: recommendProjectShowcase
+      summary: Assigned MENTOR or ADMIN recommends a COMPLETED project (also re-recommends a HIDDEN one).
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseRecommendRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated showcase state,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseManagementDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/showcase/consent:
+    post:
+      tags: [Showcase, Projects]
+      operationId: consentProjectShowcase
+      summary: Team leader consents to publication and may refine the public summary and demo link.
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseConsentRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated showcase state,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseManagementDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/showcase/publish:
+    post:
+      tags: [Showcase, Projects]
+      operationId: publishProjectShowcase
+      summary: ADMIN publishes a recommended, leader-consented project.
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseVersionRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated showcase state,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseManagementDTO' } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/projects/{projectId}/showcase/hide:
+    post:
+      tags: [Showcase, Projects]
+      operationId: hideProjectShowcase
+      summary: ADMIN withdraws a recommended or published project from the showcase at any time.
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseVersionRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated showcase state,
+            content: { application/json: { schema: { $ref: '#/components/schemas/ShowcaseManagementDTO' } } },
           }
         default: { $ref: '#/components/responses/Problem' }

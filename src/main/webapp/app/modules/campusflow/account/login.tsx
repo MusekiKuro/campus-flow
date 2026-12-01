@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { login, type LoginOutcome } from 'app/shared/reducers/authentication';
 import { message, safeReturnUrl, type MessageKey } from '../shared/locale';
 import type { Locale } from 'app/shared/api/campusflow';
+import { showcaseText } from '../showcase/showcase-copy';
 
 type LoginErrorKey = Exclude<LoginOutcome, 'authenticated'> | 'required' | 'invalidEmail';
 
@@ -126,6 +127,7 @@ export const Login = () => {
         </button>
       </form>
       <Link to="/account/register">{message(locale, 'register')}</Link>
+      <Link to="/showcase">{showcaseText(locale, 'showcaseLink')}</Link>
     </section>
   );
 };
