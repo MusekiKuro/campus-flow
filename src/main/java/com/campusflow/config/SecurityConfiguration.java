@@ -2,8 +2,8 @@ package com.campusflow.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
-import com.campusflow.security.*;
 import com.campusflow.account.SessionGuard;
+import com.campusflow.security.*;
 import com.campusflow.shared.ApiProblem;
 import com.campusflow.web.filter.SpaWebFilter;
 import java.io.IOException;
@@ -70,7 +70,7 @@ public class SecurityConfiguration {
                 authz
                     .requestMatchers("/index.html", "/*.js", "/*.txt", "/*.json", "/*.map", "/*.css").permitAll()
                     .requestMatchers("/*.ico", "/*.png", "/*.svg", "/*.webapp").permitAll()
-                    .requestMatchers("/assets/**").permitAll()
+                    .requestMatchers("/assets/**", "/content/**").permitAll()
                     .requestMatchers("/swagger-ui/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
@@ -83,32 +83,40 @@ public class SecurityConfiguration {
                     .requestMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN)
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(this::unauthorized)
-                .accessDeniedHandler(this::forbidden))
-            .oauth2ResourceServer(oauth2 -> oauth2
-                .authenticationEntryPoint(this::unauthorized)
-                .accessDeniedHandler(this::forbidden)
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(sessionGuard)));
+            .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(this::unauthorized).accessDeniedHandler(this::forbidden))
+            .oauth2ResourceServer(oauth2 ->
+                oauth2
+                    .authenticationEntryPoint(this::unauthorized)
+                    .accessDeniedHandler(this::forbidden)
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(sessionGuard))
+            );
         return http.build();
     }
 
-    private void unauthorized(jakarta.servlet.http.HttpServletRequest request,
-            jakarta.servlet.http.HttpServletResponse response, org.springframework.security.core.AuthenticationException error)
-            throws IOException, jakarta.servlet.ServletException {
+    private void unauthorized(
+        jakarta.servlet.http.HttpServletRequest request,
+        jakarta.servlet.http.HttpServletResponse response,
+        org.springframework.security.core.AuthenticationException error
+    ) throws IOException, jakarta.servlet.ServletException {
         new BearerTokenAuthenticationEntryPoint().commence(request, response, error);
         writeProblem(request, response, HttpStatus.UNAUTHORIZED, "session.invalid");
     }
 
-    private void forbidden(jakarta.servlet.http.HttpServletRequest request,
-            jakarta.servlet.http.HttpServletResponse response, org.springframework.security.access.AccessDeniedException error)
-            throws IOException, jakarta.servlet.ServletException {
+    private void forbidden(
+        jakarta.servlet.http.HttpServletRequest request,
+        jakarta.servlet.http.HttpServletResponse response,
+        org.springframework.security.access.AccessDeniedException error
+    ) throws IOException, jakarta.servlet.ServletException {
         new BearerTokenAccessDeniedHandler().handle(request, response, error);
         writeProblem(request, response, HttpStatus.FORBIDDEN, "action.forbidden");
     }
 
-    private void writeProblem(jakarta.servlet.http.HttpServletRequest request,
-            jakarta.servlet.http.HttpServletResponse response, HttpStatus status, String code) throws IOException {
+    private void writeProblem(
+        jakarta.servlet.http.HttpServletRequest request,
+        jakarta.servlet.http.HttpServletResponse response,
+        HttpStatus status,
+        String code
+    ) throws IOException {
         String correlationId = request.getHeader("X-Correlation-ID");
         try {
             correlationId = UUID.fromString(correlationId).toString();

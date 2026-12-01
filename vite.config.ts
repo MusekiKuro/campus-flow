@@ -29,6 +29,14 @@ const config = defineConfig({
             return `${'../'.repeat(rel === '.' ? 0 : rel.split('/').length)}${name}.${ext}`;
           },
         },
+        {
+          // Web app manifest icons are referenced by absolute URL (/content/images/...) and must not be hashed.
+          src: normalizePath(
+            fileURLToPath(new URL('./src/main/webapp/content/images/jhipster_family_member_3_head-*.png', import.meta.url)),
+          ),
+          dest: 'content/images',
+          rename: { stripBase: true },
+        },
       ],
     }),
   ],
