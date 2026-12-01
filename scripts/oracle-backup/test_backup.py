@@ -1,5 +1,4 @@
 import hashlib
-import fcntl
 import json
 import os
 import subprocess
@@ -10,6 +9,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import backup
+
+WINDOWS = os.name == 'nt'
+if WINDOWS:
+    import msvcrt
+else:
+    import fcntl
 
 
 class FakeBackend:
@@ -48,8 +53,10 @@ class BackupTests(unittest.TestCase):
         self.assertTrue(manifest['verification']['database_restored'])
         for name, digest in manifest['sha256'].items():
             self.assertEqual(hashlib.sha256((result / name).read_bytes()).hexdigest(), digest)
-            self.assertEqual((result / name).stat().st_mode & 0o777, 0o600)
-        self.assertEqual(result.stat().st_mode & 0o777, 0o700)
+            if not WINDOWS:
+                self.assertEqual((result / name).stat().st_mode & 0o777, 0o600)
+        if not WINDOWS:
+            self.assertEqual(result.stat().st_mode & 0o777, 0o700)
 
     def test_failed_capture_preserves_previous_backup_and_never_publishes_partial(self):
         previous = backup.run_backup(self.config, FakeBackend())
@@ -115,12 +122,16 @@ class BackupTests(unittest.TestCase):
     def test_concurrent_backup_cannot_publish_or_prune(self):
         previous = backup.run_backup(self.config, FakeBackend())
         with (self.root / '.lock').open('a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if WINDOWS:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with self.assertRaisesRegex(RuntimeError, 'already running'):
                 backup.run_backup(self.config, FakeBackend())
         self.assertTrue(previous.exists())
         self.assertEqual(len(list(self.root.glob('cfbackup-*'))), 1)
 
+    @unittest.skipIf(WINDOWS, 'uses a POSIX shell stub for sudo')
     def test_remote_volume_validation_runs_with_same_privilege_as_tar(self):
         bindir = Path(self.temp.name) / 'bin'
         bindir.mkdir()
@@ -139,10 +150,11 @@ class BackupTests(unittest.TestCase):
         cfg = SimpleNamespace(database_container='db', attachments_volume='vol', ssh_key='key', known_hosts='hosts',
                               remote_user='ubuntu', remote_host='127.0.0.1')
         command = backup.PipelineBackend.source_command('database', cfg)
-        self.assertIn('GlobalKnownHostsFile=/dev/null', command)
+        null = 'NUL' if WINDOWS else '/dev/null'
+        self.assertIn('GlobalKnownHostsFile=' + null, command)
         self.assertIn('StrictHostKeyChecking=yes', command)
         self.assertIn('UserKnownHostsFile=hosts', command)
-        self.assertEqual(command[command.index('-F') + 1], '/dev/null')
+        self.assertEqual(command[command.index('-F') + 1], null)
 
     def test_directory_sync_failure_preserves_previous_and_does_not_prune(self):
         previous = backup.run_backup(self.config, FakeBackend())

@@ -2,7 +2,6 @@
 """Create and verify encrypted off-VM CampusFlow backup sets."""
 
 import argparse
-import fcntl
 import hashlib
 import json
 import os
@@ -18,12 +17,40 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+IS_WINDOWS = os.name == 'nt'
+if IS_WINDOWS:
+    import msvcrt
+else:
+    import fcntl
+
 
 FILES = ('database.gpg', 'attachments.gpg')
 BACKUP_NAME = re.compile(r'^cfbackup-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$')
 SAFE_IDENTIFIER = re.compile(r'^[a-zA-Z0-9_.-]+$')
 BLOB_NAME = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
 POSTGRES_IMAGE = 'postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336'
+
+
+# Well-known SIDs that would let other local users read a private file.
+BROAD_SIDS = {'S-1-1-0': 'Everyone', 'S-1-5-32-545': 'Users', 'S-1-5-11': 'Authenticated Users',
+              'S-1-5-4': 'Interactive', 'S-1-5-2': 'Network'}
+
+
+def windows_acl_violations(sids):
+    """Names of broad groups present in a list of SIDs taken from a file's access list."""
+    return [BROAD_SIDS[sid] for sid in sids if sid in BROAD_SIDS]
+
+
+def windows_assert_private(path):
+    quoted = str(path).replace("'", "''")
+    script = ("(Get-Acl -LiteralPath '" + quoted + "').Access | ForEach-Object { "
+              "$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value }")
+    result = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', script],
+                            capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        raise ValueError('could not read access list of a private file')
+    if windows_acl_violations(result.stdout.split()):
+        raise ValueError('required private file must be inaccessible to other users')
 
 
 def digest(path):
@@ -35,6 +62,8 @@ def digest(path):
 
 
 def sync_directory(path):
+    if IS_WINDOWS:
+        return  # directories cannot be opened for fsync on Windows; NTFS journals the rename
     descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(descriptor)
@@ -44,9 +73,12 @@ def sync_directory(path):
 
 def private_directory(path):
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if path.is_symlink() or not path.is_dir() or path.stat().st_uid != os.getuid():
+    if path.is_symlink() or not path.is_dir():
         raise ValueError('backup directory must be owned by the current user')
-    path.chmod(0o700)
+    if not IS_WINDOWS:
+        if path.stat().st_uid != os.getuid():
+            raise ValueError('backup directory must be owned by the current user')
+        path.chmod(0o700)
 
 
 def backup_manifest(directory):
@@ -98,8 +130,12 @@ def run_backup(config, backend):
     with lock_path.open('a', encoding='utf-8') as lock:
         lock_path.chmod(0o600)
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
+            if IS_WINDOWS:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, OSError) as error:
             raise RuntimeError('another backup is already running') from error
         now = datetime.now(timezone.utc)
         suffix = secrets.token_hex(4)
@@ -139,6 +175,9 @@ def protected_file(path):
     path = Path(path)
     if path.is_symlink() or not path.is_file():
         raise ValueError('required private file is missing')
+    if IS_WINDOWS:
+        windows_assert_private(path)
+        return str(path)
     info = path.stat()
     if info.st_uid != os.getuid() or (info.st_mode & 0o077):
         raise ValueError('required private file must be owned by user and inaccessible to others')
@@ -164,6 +203,9 @@ def load_config(path):
         if not value.is_absolute():
             raise ValueError('backup paths must be absolute')
         raw[key] = value
+    for key in ['gpg_path', 'ssh_path', 'restore_image']:
+        if key in raw and not isinstance(raw[key], str):
+            raise ValueError('invalid ' + key)
     private_directory(raw['gpg_home'])
     return SimpleNamespace(**raw)
 
@@ -171,7 +213,7 @@ def load_config(path):
 class PipelineBackend:
     @staticmethod
     def gpg(config, *arguments):
-        return ['gpg', '--homedir', str(config.gpg_home), '--no-options', '--batch', '--yes',
+        return [getattr(config, 'gpg_path', 'gpg'), '--homedir', str(config.gpg_home), '--no-options', '--batch', '--yes',
                 '--pinentry-mode', 'loopback', '--passphrase-file', config.encryption_key, *arguments]
 
     @staticmethod
@@ -185,8 +227,10 @@ class PipelineBackend:
                       ' ' + volume + '); sudo -n test -d "$p"; sudo -n tar --one-file-system -C "$p" -cf - .')
         else:
             raise ValueError('unknown backup component')
-        return ['ssh', '-F', '/dev/null', '-i', config.ssh_key, '-o', 'UserKnownHostsFile=' + config.known_hosts,
-                '-o', 'GlobalKnownHostsFile=/dev/null',
+        null = 'NUL' if IS_WINDOWS else '/dev/null'
+        return [getattr(config, 'ssh_path', 'ssh'), '-F', null, '-i', config.ssh_key,
+                '-o', 'UserKnownHostsFile=' + config.known_hosts,
+                '-o', 'GlobalKnownHostsFile=' + null,
                 '-o', 'StrictHostKeyChecking=yes', '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
                 '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
                 config.remote_user + '@' + config.remote_host, remote]
@@ -202,7 +246,7 @@ class PipelineBackend:
             if encrypt.wait(timeout=1800) != 0 or source.wait(timeout=60) != 0:
                 raise RuntimeError('backup source or encryption failed for ' + kind)
             destination.chmod(0o600)
-            with destination.open('rb') as stream:
+            with destination.open('r+b' if IS_WINDOWS else 'rb') as stream:
                 os.fsync(stream.fileno())
         finally:
             for process in (encrypt, source):
@@ -299,6 +343,126 @@ class PipelineBackend:
                 raise RuntimeError('could not verify isolated restore container ownership')
 
 
+COUNT_SQL = ("SELECT table_name || ',' || (xpath('/row/c/text()', query_to_xml(format("
+             "'select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text "
+             "FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
+             "ORDER BY table_name;\n")
+REQUIRED_TABLES = ('jhi_user', 'cf_invitation', 'databasechangelog', 'cf_file_attachment')
+
+
+def parse_counts(text):
+    counts = {}
+    for line in text.splitlines():
+        name, _, value = line.strip().partition(',')
+        if name and value.isdigit():
+            counts[name] = int(value)
+    return counts
+
+
+def compare_counts(restored, before, after):
+    """Check restored row counts against source counts read just before and after the dump.
+
+    Returns True when a comparison with the source was made.
+    """
+    missing = [table for table in REQUIRED_TABLES if table not in restored]
+    if missing:
+        raise ValueError('restored database lacks expected tables: ' + ', '.join(missing))
+    if before is None or after is None:
+        return False
+    if set(restored) != set(before):
+        raise ValueError('restored tables differ from the source')
+    mismatched = [table for table in before if restored[table] not in (before[table], after.get(table))]
+    if mismatched:
+        raise ValueError('restored row counts differ from the source: ' + ', '.join(sorted(mismatched)))
+    return True
+
+
+class WindowsBackend(PipelineBackend):
+    """Same streamed, encrypted capture; restore verification runs in a throw-away container on the VM.
+
+    The computer has no Docker, so the decrypted dump is streamed over SSH into an isolated
+    postgres container (no network, tmpfs data directory, unique name); no plaintext touches any disk
+    on this computer, and the VM data directory for the check is a tmpfs.
+    """
+
+    def __init__(self):
+        self.source_counts = None
+
+    @staticmethod
+    def ssh_command(config, remote):
+        return PipelineBackend.source_command('database', config)[:-1] + [remote]
+
+    def remote(self, config, remote, data=None, timeout=120, check=True):
+        result = subprocess.run(self.ssh_command(config, remote), input=data, capture_output=True,
+                                text=True, timeout=timeout)
+        if check and result.returncode:
+            raise RuntimeError('remote command failed (' + str(result.returncode) + '): ' + remote[:60])
+        return result
+
+    def source_counts_now(self, config):
+        container = shlex.quote(config.database_container)
+        sql_shell = "sh -c 'exec psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -At -f -'"
+        result = self.remote(config, 'sudo -n docker exec -i ' + container + ' ' + sql_shell, data=COUNT_SQL)
+        return parse_counts(result.stdout)
+
+    def capture(self, kind, destination, config):
+        if kind == 'database':
+            before = self.source_counts_now(config)
+            super().capture(kind, destination, config)
+            self.source_counts = (before, self.source_counts_now(config))
+        else:
+            super().capture(kind, destination, config)
+
+    def verify(self, database, attachments, config):
+        names = self.archive_names(attachments, config)
+        image = getattr(config, 'restore_image', POSTGRES_IMAGE)
+        name = 'campusflow-backup-restore-' + secrets.token_hex(8)
+        started = False
+        try:
+            start = ' '.join(['sudo -n docker run -d --name', name, '--label', 'com.campusflow.backup.restore=' + name,
+                              '--network none --memory 2g --memory-swap 2g --tmpfs',
+                              shlex.quote('/var/lib/postgresql:rw,nosuid,size=1g'),
+                              '-e POSTGRES_PASSWORD=temporary-backup-verification', shlex.quote(image)])
+            if self.remote(config, start, check=False).returncode:
+                raise RuntimeError('could not start isolated restore database on the VM')
+            started = True
+            wait = ('i=0; until sudo -n docker exec ' + name + ' pg_isready -U postgres -d postgres >/dev/null 2>&1; '
+                    'do i=$((i+1)); [ $i -lt 90 ] || exit 1; sleep 1; done')
+            if self.remote(config, wait, timeout=150, check=False).returncode:
+                raise RuntimeError('isolated restore database did not become ready')
+            decrypt = subprocess.Popen(self.gpg(config, '--decrypt', str(database)), stdout=subprocess.PIPE,
+                                       stderr=subprocess.DEVNULL)
+            restore = None
+            try:
+                restore = subprocess.Popen(
+                    self.ssh_command(config, 'sudo -n docker exec -i ' + name +
+                                     ' pg_restore --exit-on-error --no-owner --no-acl -U postgres -d postgres'),
+                    stdin=decrypt.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                decrypt.stdout.close()
+                if restore.wait(timeout=1800) != 0 or decrypt.wait(timeout=60) != 0:
+                    raise RuntimeError('database restore or decryption failed')
+            finally:
+                for process in (restore, decrypt):
+                    if process is not None and process.poll() is None:
+                        process.kill()
+                        process.wait()
+            psql = 'sudo -n docker exec -i ' + name + ' psql -U postgres -d postgres -At -f -'
+            counts = parse_counts(self.remote(config, psql, data=COUNT_SQL).stdout)
+            before, after = self.source_counts or (None, None)
+            compared = compare_counts(counts, before, after)
+            keys = set(self.remote(config, psql, data='SELECT storage_key FROM cf_file_attachment;\n').stdout.split())
+            if any(not BLOB_NAME.fullmatch(key) for key in keys):
+                raise ValueError('invalid restored attachment key')
+            if keys - names:
+                raise ValueError('backup is missing referenced attachments')
+            return {'database_restored': True, 'referenced_attachments': len(keys), 'missing_attachments': 0,
+                    'row_counts': counts, 'compared_with_source': compared,
+                    'restore_location': 'isolated container on VM'}
+        finally:
+            if started:
+                self.remote(config, 'sudo -n docker rm -f ' + name + ' >/dev/null', check=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
@@ -307,7 +471,7 @@ def main():
     args = parser.parse_args()
     try:
         config = load_config(args.config)
-        backend = PipelineBackend()
+        backend = WindowsBackend() if IS_WINDOWS else PipelineBackend()
         if args.action == 'run':
             if args.backup:
                 raise ValueError('unexpected backup path')

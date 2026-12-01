@@ -78,3 +78,50 @@ systemctl --user enable --now campusflow-backup.timer
 ```
 
 Не запускайте установку без защищённого `config.json` и ключа шифрования; не генерируйте новый ключ поверх старого. Настройка и ключи не входят в Git и Docker-образы.
+
+## Windows (компьютер пользователя, с 01.12.2026, BACKUP-02)
+
+На Windows 11 копирование выполняет тот же `backup.py` (на Windows автоматически выбирается `WindowsBackend`), расписание задаёт Планировщик заданий. Linux/systemd-схема выше не менялась по поведению.
+
+Что делает запуск: `pg_dump` (custom) в контейнере `campusflow-oracle-postgresql-1` и tar тома `campusflow-oracle_attachments` передаются по SSH потоком и сразу шифруются GnuPG (AES256, симметрично, ключ из файла) — открытые данные на диск компьютера не пишутся. Docker на компьютере не нужен: проверка восстановления идёт на VM в одноразовом контейнере `postgres:18.6` (уникальное имя `campusflow-backup-restore-*`, `--network none`, без опубликованных портов, данные на tmpfs, лимит 2 GiB), куда расшифрованный на компьютере поток подаётся через SSH в `pg_restore` из stdin (на диск VM открытый dump не пишется). Затем сравниваются число строк всех таблиц `public` (в т. ч. `jhi_user`, `cf_invitation`, `databasechangelog`, `cf_file_attachment`) с источником, снятым до и после дампа (значение должно совпасть с одним из двух), и проверяется наличие всех referenced-вложений. Контейнер удаляется после проверки; production не останавливается и не меняется. Набор публикуется атомарным переименованием, хранятся 30 последних.
+
+Пути (все в профиле пользователя, доступ только текущему пользователю — `icacls`, без наследования):
+
+| Что | Где |
+|---|---|
+| Копии | `%USERPROFILE%\.local\share\campusflow-backup\oracle-v1\cfbackup-*` |
+| Конфигурация, `encryption-key`, закреплённый `known_hosts`, `gnupg\` | `%USERPROFILE%\.config\campusflow-backup\` |
+| Журнал запусков | `%USERPROFILE%\.config\campusflow-backup\logs\backup.log` |
+| Установленные скрипты | `%USERPROFILE%\.local\lib\campusflow-backup\` |
+| SSH-ключ VM | `%USERPROFILE%\.ssh\oracle.key` (используется существующий) |
+
+**Сохраните копию `encryption-key` в другом защищённом месте** (менеджер паролей, внешний носитель): без него копии не расшифровать. Не храните его в Git, не отправляйте в чат. Установщик никогда не заменяет существующий ключ.
+
+Установка (без прав администратора, из репозитория): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\oracle-backup\windows\install-backup.ps1`. Скрипт создаёт каталоги и права, ключ (если его нет), закрепляет host key VM из `~/.ssh/known_hosts`, пишет `config.json`, копирует `backup.py` и `run-backup.ps1` и регистрирует задачу **CampusFlow Oracle Backup** (справочный экспорт с обезличенными значениями — `windows/campusflow-backup-task.xml`; живая задача создаётся установщиком). После изменения `backup.py` в репозитории запустите установщик ещё раз: задача использует копию из `.local\lib`.
+
+Задача: ежедневно 02:30 по местному времени; запуск при пропуске (`StartWhenAvailable`); при ошибке 3 повтора с интервалом 10 минут; только при доступной сети; запуск разрешён на батарее; один экземпляр одновременно; лимит выполнения 2 часа; вход `Interactive`, уровень `Limited`. **Ограничения:** задача выполняется только когда пользователь выполнил вход в Windows (пароль не сохраняется, права администратора не нужны); компьютер должен быть включён (сон/выключение откладывают запуск до пробуждения/входа) и иметь сеть и доступ к VM. Дополнительный запуск при входе может создать более одного набора в день.
+
+Проверка и управление:
+
+```powershell
+Get-ScheduledTaskInfo -TaskName 'CampusFlow Oracle Backup' | Format-List LastRunTime,LastTaskResult,NextRunTime
+Get-Content $env:USERPROFILE\.config\campusflow-backup\logs\backup.log -Tail 20
+Start-ScheduledTask -TaskName 'CampusFlow Oracle Backup'      # запуск вручную
+Get-ChildItem $env:USERPROFILE\.local\share\campusflow-backup\oracle-v1
+# проверка существующего набора (подставьте имя каталога):
+python -I $env:USERPROFILE\.local\lib\campusflow-backup\backup.py --config $env:USERPROFILE\.config\campusflow-backup\config.json check $env:USERPROFILE\.local\share\campusflow-backup\oracle-v1\cfbackup-ЗАМЕНИТЬ
+```
+
+Восстановление на Windows (в **новую пустую** PostgreSQL 18 на целевом сервере; не поверх рабочей базы): расшифровать `database.gpg` и подать в `pg_restore --exit-on-error --no-owner --no-acl` через SSH, не сохраняя открытый dump. Пример для пустой БД в контейнере `ИМЯ` на VM (Git Bash):
+
+```bash
+gpg --homedir ~/.config/campusflow-backup/gnupg --batch --pinentry-mode loopback \
+    --passphrase-file ~/.config/campusflow-backup/encryption-key --decrypt "$SET/database.gpg" \
+  | ssh oracle "sudo -n docker exec -i ИМЯ pg_restore --exit-on-error --no-owner --no-acl -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\""
+# вложения — в пустой том/каталог:
+gpg ... --decrypt "$SET/attachments.gpg" | ssh oracle "tar --no-same-owner -xf - -C /ПУТЬ/К/ПУСТОМУ/КАТАЛОГУ"
+```
+
+Используйте `gpg.exe` из GnuPG (`C:\Program Files\GnuPG\bin`), а не из Git. Перед переключением приложения сверьте данные и health, как в разделе выше.
+
+Тесты: `python -m unittest test_backup test_windows` из `scripts/oracle-backup` (systemd- и Docker-тесты на Windows пропускаются по платформе).
