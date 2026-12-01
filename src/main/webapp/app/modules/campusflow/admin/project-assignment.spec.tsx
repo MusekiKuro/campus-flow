@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import type { AccountDTO, AdminUserDTO, PageAdminUserDTO, PageProjectSummaryDTO, ProjectSummaryDTO } from 'app/shared/api/campusflow';
 import authentication, { initialState } from 'app/shared/reducers/authentication';
 import locale from 'app/shared/reducers/locale';
+import { adminAnalyticsApi } from './admin-analytics-api';
 import { projectAssignmentApi } from './project-assignment-api';
 import { AdminProjectAssignments } from './project-assignments';
 
@@ -73,6 +74,7 @@ const setup = () =>
   );
 
 beforeEach(() => {
+  vi.spyOn(adminAnalyticsApi, 'mentors').mockRejectedValue(new Error('hints are optional'));
   vi.spyOn(projectAssignmentApi, 'listProjects').mockResolvedValue(projectsPage([summary]));
   vi.spyOn(projectAssignmentApi, 'listMentors').mockResolvedValue(mentorPage([mentor, otherMentor]));
   vi.spyOn(projectAssignmentApi, 'summary').mockResolvedValue(summary);
@@ -97,6 +99,42 @@ describe('admin project mentor assignment', () => {
         expect.any(AbortSignal),
       ),
     );
+  });
+
+  it('shows each mentor workload next to the name in the dropdown', async () => {
+    const load = (userId: number, activeCount: number, pendingReviewCount: number) => ({
+      userId,
+      firstName: '',
+      lastName: '',
+      assignedCount: 0,
+      activeCount,
+      pendingReviewCount,
+      completedCount: 0,
+      overdueCount: 0,
+      problemCount: 0,
+      initialReview: { sampleCount: 0 },
+      finalReview: { sampleCount: 0 },
+      calibration: { evaluatedCount: 0, sufficientSample: false },
+    });
+    vi.mocked(adminAnalyticsApi.mentors).mockResolvedValue({
+      generatedAt: '2026-12-01T10:00:00Z',
+      calibrationMinSample: 3,
+      mentors: [load(22, 4, 1)],
+      categories: [],
+    });
+    setup();
+    const select = (await screen.findByLabelText('Assign mentor for Water quality')) as HTMLSelectElement;
+    await waitFor(() =>
+      expect(Array.from(select.options).map(option => option.textContent)).toContain('Dana Mentor (active: 4 · in review: 1)'),
+    );
+    // A mentor without a load row keeps the plain name.
+    expect(Array.from(select.options).map(option => option.textContent)).toContain('Aliya Mentor');
+  });
+
+  it('keeps the plain names when the workload cannot be read', async () => {
+    setup();
+    const select = (await screen.findByLabelText('Assign mentor for Water quality')) as HTMLSelectElement;
+    expect(Array.from(select.options).map(option => option.textContent)).toEqual(['Select a mentor', 'Dana Mentor', 'Aliya Mentor']);
   });
 
   it('confirms a successful assignment from server data after a lost response', async () => {

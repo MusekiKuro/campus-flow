@@ -15,6 +15,8 @@ import { CfIcon } from '../shared/cf-icon';
 import { draftState } from '../shared/draft-state';
 import { message } from '../shared/locale';
 import { useTeamSession } from '../teams/team-session';
+import { adminAnalyticsApi } from './admin-analytics-api';
+import { analyticsText } from './admin-analytics-copy';
 import { assignmentText, projectStatusText } from './project-assignment-copy';
 import { projectAssignmentApi } from './project-assignment-api';
 import './project-assignment.scss';
@@ -48,6 +50,7 @@ export const AdminProjectAssignments = () => {
   const [mentorPage, setMentorPage] = useState(0);
   const [mentors, setMentors] = useState<PageAdminUserDTO>();
   const [mentorState, setMentorState] = useState<State>('loading');
+  const [mentorLoad, setMentorLoad] = useState<Record<number, { active: number; pending: number }>>({});
   const [loadedMentorKey, setLoadedMentorKey] = useState('');
   const [selections, setSelections] = useState<Record<number, string>>({});
   const [selectedMentors, setSelectedMentors] = useState<Record<number, AdminUserDTO>>({});
@@ -142,6 +145,20 @@ export const AdminProjectAssignments = () => {
     void loadProjects();
     return () => projectAbortRef.current?.abort();
   }, [loadProjects]);
+  useEffect(() => {
+    if (role !== 'ADMIN' || !accountId) return undefined;
+    // The workload hint is optional: a failed analytics read must never block assignment.
+    const controller = new AbortController();
+    adminAnalyticsApi
+      .mentors(controller.signal)
+      .then(result =>
+        setMentorLoad(
+          Object.fromEntries(result.mentors.map(row => [row.userId, { active: row.activeCount, pending: row.pendingReviewCount }])),
+        ),
+      )
+      .catch(() => setMentorLoad({}));
+    return () => controller.abort();
+  }, [accountId, role]);
   useEffect(() => {
     void loadMentors();
     return () => mentorAbortRef.current?.abort();
@@ -468,6 +485,11 @@ export const AdminProjectAssignments = () => {
                           {options.map(candidate => (
                             <option key={candidate.id} value={candidate.id}>
                               {candidate.firstName} {candidate.lastName}
+                              {mentorLoad[candidate.id] &&
+                                ` (${analyticsText(locale, 'loadHint', {
+                                  active: mentorLoad[candidate.id].active,
+                                  pending: mentorLoad[candidate.id].pending,
+                                })})`}
                             </option>
                           ))}
                         </select>

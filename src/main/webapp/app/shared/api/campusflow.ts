@@ -1014,6 +1014,74 @@ export type MilestoneTemplatePreviewDTO = {
   items: MilestoneTemplatePreviewItemDTO[];
 };
 
+/**
+ * Waiting time between a submission and the mentor decision, taken from project history. Averages are absent without samples.
+ */
+export type ReactionTimeDTO = {
+  sampleCount: number;
+  medianHours?: number;
+  averageHours?: number;
+};
+
+export type EvaluationCalibrationDTO = {
+  evaluatedCount: number;
+  /**
+   * True when evaluatedCount reaches calibrationMinSample.
+   */
+  sufficientSample: boolean;
+  averageTotalScore?: number;
+  ideaPercent?: number;
+  implementationPercent?: number;
+  taskPercent?: number;
+  technicalPercent?: number;
+  presentationPercent?: number;
+};
+
+export type AdminMentorLoadDTO = {
+  userId: Id;
+  firstName: string;
+  lastName: string;
+  assignedCount: number;
+  /**
+   * APPROVED plus IN_PROGRESS projects.
+   */
+  activeCount: number;
+  /**
+   * SUBMITTED plus REVIEW projects waiting for the mentor.
+   */
+  pendingReviewCount: number;
+  completedCount: number;
+  /**
+   * Open (SUBMITTED, APPROVED, IN_PROGRESS, REVIEW) projects whose deadline is before today in Asia/Almaty.
+   */
+  overdueCount: number;
+  problemCount: number;
+  initialReview: ReactionTimeDTO;
+  finalReview: ReactionTimeDTO;
+  calibration: EvaluationCalibrationDTO;
+};
+
+export type AdminCategorySummaryDTO = {
+  categoryId: Id;
+  nameKk: string;
+  nameRu: string;
+  nameEn: string;
+  submittedCount: number;
+  inProgressCount: number;
+  completedCount: number;
+};
+
+export type AdminMentorAnalyticsDTO = {
+  generatedAt: Instant;
+  calibrationMinSample: number;
+  /**
+   * Average total score over all evaluations by active mentors; absent without evaluations.
+   */
+  departmentAverageScore?: number;
+  mentors: AdminMentorLoadDTO[];
+  categories: AdminCategorySummaryDTO[];
+};
+
 export type ApiProblemWritable = {
   [key: string]: never;
 };
@@ -4156,3 +4224,28 @@ export type ApplyMilestoneTemplateResponses = {
 };
 
 export type ApplyMilestoneTemplateResponse = ApplyMilestoneTemplateResponses[keyof ApplyMilestoneTemplateResponses];
+
+export type GetAdminMentorAnalyticsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/admin/analytics/mentors';
+};
+
+export type GetAdminMentorAnalyticsErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type GetAdminMentorAnalyticsError = GetAdminMentorAnalyticsErrors[keyof GetAdminMentorAnalyticsErrors];
+
+export type GetAdminMentorAnalyticsResponses = {
+  /**
+   * Department mentor analytics
+   */
+  200: AdminMentorAnalyticsDTO;
+};
+
+export type GetAdminMentorAnalyticsResponse = GetAdminMentorAnalyticsResponses[keyof GetAdminMentorAnalyticsResponses];

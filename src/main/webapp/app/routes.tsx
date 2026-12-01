@@ -22,6 +22,7 @@ import { TeamDetail } from 'app/modules/campusflow/teams/team-detail';
 import { Users } from 'app/modules/campusflow/admin/users';
 import { Categories } from 'app/modules/campusflow/admin/categories';
 import { MilestoneTemplates } from 'app/modules/campusflow/admin/templates';
+import { AdminAnalytics } from 'app/modules/campusflow/admin/admin-analytics';
 import { AdminProjectAssignments } from 'app/modules/campusflow/admin/project-assignments';
 import { AdminTeams } from 'app/modules/campusflow/admin/admin-teams';
 import { MentorAnalyticsPage, MentorProjects, MentorTeamsPage } from 'app/modules/campusflow/mentor';
@@ -259,6 +260,14 @@ const AppRoutes = () => (
         element={
           <Access roles={['ADMIN']}>
             <MilestoneTemplates />
+          </Access>
+        }
+      />
+      <Route
+        path="admin/analytics"
+        element={
+          <Access roles={['ADMIN']}>
+            <AdminAnalytics />
           </Access>
         }
       />

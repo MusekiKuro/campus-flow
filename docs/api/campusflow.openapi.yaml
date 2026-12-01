@@ -2289,6 +2289,107 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MilestoneTemplatePreviewItemDTO'
+    ReactionTimeDTO:
+      type: object
+      additionalProperties: false
+      required: [sampleCount]
+      description: Waiting time between a submission and the mentor decision, taken from project history. Averages are absent without samples.
+      properties:
+        sampleCount: { type: integer, minimum: 0 }
+        medianHours: { type: number, format: double, minimum: 0 }
+        averageHours: { type: number, format: double, minimum: 0 }
+    EvaluationCalibrationDTO:
+      type: object
+      additionalProperties: false
+      required: [evaluatedCount, sufficientSample]
+      properties:
+        evaluatedCount: { type: integer, minimum: 0 }
+        sufficientSample:
+          type: boolean
+          description: True when evaluatedCount reaches calibrationMinSample.
+        averageTotalScore: { type: number, format: double, minimum: 0, maximum: 100 }
+        ideaPercent: { type: number, format: double, minimum: 0, maximum: 100 }
+        implementationPercent: { type: number, format: double, minimum: 0, maximum: 100 }
+        taskPercent: { type: number, format: double, minimum: 0, maximum: 100 }
+        technicalPercent: { type: number, format: double, minimum: 0, maximum: 100 }
+        presentationPercent: { type: number, format: double, minimum: 0, maximum: 100 }
+    AdminMentorLoadDTO:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          userId,
+          firstName,
+          lastName,
+          assignedCount,
+          activeCount,
+          pendingReviewCount,
+          completedCount,
+          overdueCount,
+          problemCount,
+          initialReview,
+          finalReview,
+          calibration,
+        ]
+      properties:
+        userId:
+          $ref: '#/components/schemas/Id'
+        firstName: { type: string }
+        lastName: { type: string }
+        assignedCount: { type: integer, minimum: 0 }
+        activeCount:
+          type: integer
+          minimum: 0
+          description: APPROVED plus IN_PROGRESS projects.
+        pendingReviewCount:
+          type: integer
+          minimum: 0
+          description: SUBMITTED plus REVIEW projects waiting for the mentor.
+        completedCount: { type: integer, minimum: 0 }
+        overdueCount:
+          type: integer
+          minimum: 0
+          description: Open (SUBMITTED, APPROVED, IN_PROGRESS, REVIEW) projects whose deadline is before today in Asia/Almaty.
+        problemCount: { type: integer, minimum: 0 }
+        initialReview:
+          $ref: '#/components/schemas/ReactionTimeDTO'
+        finalReview:
+          $ref: '#/components/schemas/ReactionTimeDTO'
+        calibration:
+          $ref: '#/components/schemas/EvaluationCalibrationDTO'
+    AdminCategorySummaryDTO:
+      type: object
+      additionalProperties: false
+      required: [categoryId, nameKk, nameRu, nameEn, submittedCount, inProgressCount, completedCount]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/Id'
+        nameKk: { type: string }
+        nameRu: { type: string }
+        nameEn: { type: string }
+        submittedCount: { type: integer, minimum: 0 }
+        inProgressCount: { type: integer, minimum: 0 }
+        completedCount: { type: integer, minimum: 0 }
+    AdminMentorAnalyticsDTO:
+      type: object
+      additionalProperties: false
+      required: [generatedAt, calibrationMinSample, mentors, categories]
+      properties:
+        generatedAt:
+          $ref: '#/components/schemas/Instant'
+        calibrationMinSample: { type: integer, minimum: 1 }
+        departmentAverageScore:
+          type: number
+          format: double
+          description: Average total score over all evaluations by active mentors; absent without evaluations.
+        mentors:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMentorLoadDTO'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCategorySummaryDTO'
 paths:
   /api/auth/register:
     post:
@@ -4012,5 +4113,17 @@ paths:
           {
             description: Created milestones,
             content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MilestoneDTO' } } } },
+          }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/analytics/mentors:
+    get:
+      tags: [Analytics, Administration]
+      operationId: getAdminMentorAnalytics
+      summary: ADMIN department view of mentor workload, review reaction time, rubric calibration and category totals.
+      responses:
+        '200':
+          {
+            description: Department mentor analytics,
+            content: { application/json: { schema: { $ref: '#/components/schemas/AdminMentorAnalyticsDTO' } } },
           }
         default: { $ref: '#/components/responses/Problem' }

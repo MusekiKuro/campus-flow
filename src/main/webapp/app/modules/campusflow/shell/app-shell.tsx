@@ -59,6 +59,7 @@ export const navigationFor = (role?: GlobalRole): Item[] => {
       { to: '/admin/teams', label: 'adminTeams' },
       { to: '/admin/categories', label: 'categories' },
       { to: '/admin/templates', label: 'milestoneTemplates' },
+      { to: '/admin/analytics', label: 'adminAnalytics' },
     ];
   return [];
 };
