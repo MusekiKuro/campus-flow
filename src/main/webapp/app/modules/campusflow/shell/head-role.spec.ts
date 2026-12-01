@@ -34,9 +34,9 @@ describe('head of department (HEAD-01)', () => {
 
   it('asks the server for the chosen mentor and keeps the mentor calls unchanged otherwise', async () => {
     const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: {} });
-    await mentorApi.analyticsOverview(undefined, 7);
-    await mentorApi.analyticsVelocity(8, undefined, 7);
-    await mentorApi.analyticsEvaluations(3, undefined, 7);
+    await mentorApi.analyticsOverview(undefined, undefined, 7);
+    await mentorApi.analyticsVelocity(8, undefined, undefined, 7);
+    await mentorApi.analyticsEvaluations(3, undefined, undefined, 7);
     expect(get).toHaveBeenNthCalledWith(1, 'api/mentor/analytics/overview', { params: { mentorId: 7 }, signal: undefined });
     expect(get).toHaveBeenNthCalledWith(2, 'api/mentor/analytics/velocity', { params: { weeks: 8, mentorId: 7 }, signal: undefined });
     expect(get).toHaveBeenNthCalledWith(3, 'api/mentor/analytics/evaluations', {

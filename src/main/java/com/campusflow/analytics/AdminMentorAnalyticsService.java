@@ -7,10 +7,13 @@ import com.campusflow.analytics.AdminAnalyticsDtos.AdminMentorAnalyticsDTO;
 import com.campusflow.analytics.AdminAnalyticsDtos.AdminMentorLoadDTO;
 import com.campusflow.analytics.AdminAnalyticsDtos.EvaluationCalibrationDTO;
 import com.campusflow.analytics.AdminAnalyticsDtos.ReactionTimeDTO;
+import com.campusflow.analytics.AnalyticsComparisonDtos.MetricComparisonDTO;
+import com.campusflow.analytics.AnalyticsComparisonDtos.PeriodComparisonDTO;
 import com.campusflow.domain.enumeration.GlobalRole;
 import com.campusflow.domain.enumeration.ProjectEventType;
 import com.campusflow.shared.ApiException;
 import com.campusflow.shared.DeadlinePolicy;
+import java.sql.Date;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,6 +38,18 @@ public class AdminMentorAnalyticsService {
 
     private static final double MILLIS_PER_HOUR = 3_600_000d;
 
+    /** Live projects with their completion instant; the optional period filter is appended after this derived table. */
+    private static final String PROJECT_BASE = """
+    select b.id, b.mentor_id, b.category_id, b.status, b.deadline, b.problem_flag, b.submission_number, b.completed_at
+    from (
+        select pr.id, pr.mentor_id, pr.category_id, pr.status, pr.deadline, pr.problem_flag, pr.submission_number, pr.start_date,
+               (select max(ph.occurred_at) from cf_project_history ph where ph.project_id = pr.id and ph.event_type = 'COMPLETED') as completed_at
+        from cf_project pr
+        join cf_team te on te.id = pr.team_id
+        where pr.deleted_at is null and te.deleted_at is null
+    ) b
+    """;
+
     private final JdbcTemplate jdbc;
     private final GlobalRoleResolver roles;
     private final Clock clock;
@@ -45,35 +60,87 @@ public class AdminMentorAnalyticsService {
         this.clock = clock;
     }
 
+    /** All-time department analytics (the behaviour before ANALYTICS-02). */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AdminMentorAnalyticsDTO mentors(Actor actor) {
+        return mentors(actor, AnalyticsPeriod.ALL_TIME);
+    }
+
+    /**
+     * Department analytics for a period. Attribution: a project belongs to the period when its planned span
+     * [start, deadline] intersects it or it was completed inside it; the "completed" counter follows the date of the
+     * COMPLETED event, review reaction times follow the date of the mentor's decision, evaluation figures follow the
+     * date the evaluation was recorded. The other status counters describe the current state of the projects that
+     * belong to the period. The comparison block holds the key metrics for the preceding period of equal length and is
+     * absent for all time.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public AdminMentorAnalyticsDTO mentors(Actor actor, AnalyticsPeriod period) {
+        requireAccess(actor);
+        Instant now = clock.instant();
+        LocalDate today = LocalDate.ofInstant(now, DeadlinePolicy.ALMATY);
+
+        List<DatedReaction> reactions = datedReactions(historyEvents());
+        Computed current = compute(period, today, reactions);
+        PeriodComparisonDTO comparison = null;
+        if (!period.isAll()) {
+            Computed previous = compute(period.previous(), today, reactions);
+            comparison = AnalyticsComparisonDtos.comparison(period, summaryMetrics(current, previous));
+        }
+        return new AdminMentorAnalyticsDTO(
+            now,
+            CALIBRATION_MIN_SAMPLE,
+            current.departmentAverage(),
+            current.mentors(),
+            current.categories(),
+            period.toDto(),
+            comparison
+        );
+    }
+
+    /** The single access check shared by the analytics read and its exports. */
+    void requireAccess(Actor actor) {
         roles.requireCurrent(actor);
         if (!actor.role().isDepartmentViewer()) {
             throw ApiException.forbidden();
         }
-        Instant now = clock.instant();
-        LocalDate today = LocalDate.ofInstant(now, DeadlinePolicy.ALMATY);
+    }
 
+    private static List<MetricComparisonDTO> summaryMetrics(Computed current, Computed previous) {
+        return List.of(
+            AnalyticsComparisonDtos.metric("assignedProjects", current.assigned(), previous.assigned()),
+            AnalyticsComparisonDtos.metric("completedProjects", current.completed(), previous.completed()),
+            AnalyticsComparisonDtos.metric("initialReviewMedianHours", current.initial().medianHours(), previous.initial().medianHours()),
+            AnalyticsComparisonDtos.metric(
+                "finalReviewMedianHours",
+                current.finalReview().medianHours(),
+                previous.finalReview().medianHours()
+            ),
+            AnalyticsComparisonDtos.metric("evaluatedCount", current.evaluated(), previous.evaluated()),
+            AnalyticsComparisonDtos.metric("averageScore", current.departmentAverage(), previous.departmentAverage())
+        );
+    }
+
+    private Computed compute(AnalyticsPeriod period, LocalDate today, List<DatedReaction> allReactions) {
+        List<Object> loadParams = new ArrayList<>();
+        String completedPredicate = completedPredicate(period, loadParams);
+        loadParams.add(today);
+        String projectFilter = projectFilter(period, loadParams);
         List<LoadRow> loads = jdbc.query(
             """
             select u.id, coalesce(u.first_name, '') as first_name, coalesce(u.last_name, '') as last_name,
                    count(p.id) as assigned,
                    count(p.id) filter (where p.status in ('APPROVED', 'IN_PROGRESS')) as active,
                    count(p.id) filter (where p.status in ('SUBMITTED', 'REVIEW')) as pending_review,
-                   count(p.id) filter (where p.status = 'COMPLETED') as completed,
+                   count(p.id) filter (where %s) as completed,
                    count(p.id) filter (where p.status in ('SUBMITTED', 'APPROVED', 'IN_PROGRESS', 'REVIEW') and p.deadline < ?) as overdue,
                    count(p.id) filter (where p.problem_flag and p.status <> 'COMPLETED') as problems
             from jhi_user u
-            left join (
-                select pr.id, pr.mentor_id, pr.status, pr.deadline, pr.problem_flag
-                from cf_project pr
-                join cf_team te on te.id = pr.team_id
-                where pr.deleted_at is null and te.deleted_at is null
-            ) p on p.mentor_id = u.id
+            left join (%s%s) p on p.mentor_id = u.id
             where u.activated and u.deleted_at is null and cf_is_mentor(u.id)
             group by u.id, u.first_name, u.last_name
             order by lower(coalesce(u.last_name, '')), lower(coalesce(u.first_name, '')), u.id
-            """,
+            """.formatted(completedPredicate, PROJECT_BASE, projectFilter),
             (rs, rowNum) ->
                 new LoadRow(
                     rs.getLong("id"),
@@ -86,18 +153,31 @@ public class AdminMentorAnalyticsService {
                     rs.getInt("overdue"),
                     rs.getInt("problems")
                 ),
-            today
+            loadParams.toArray()
         );
 
         Map<Long, List<Long>> initialWaits = new HashMap<>();
         Map<Long, List<Long>> finalWaits = new HashMap<>();
-        for (Reaction reaction : reactions(historyEvents())) {
-            (reaction.kind() == ReactionKind.INITIAL ? initialWaits : finalWaits)
-                .computeIfAbsent(reaction.mentorId(), id -> new ArrayList<>())
-                .add(reaction.millis());
+        List<Long> allInitial = new ArrayList<>();
+        List<Long> allFinal = new ArrayList<>();
+        for (DatedReaction dated : allReactions) {
+            if (!period.contains(dated.decidedAt())) {
+                continue;
+            }
+            Reaction reaction = dated.reaction();
+            boolean initial = reaction.kind() == ReactionKind.INITIAL;
+            (initial ? initialWaits : finalWaits).computeIfAbsent(reaction.mentorId(), id -> new ArrayList<>()).add(reaction.millis());
+            (initial ? allInitial : allFinal).add(reaction.millis());
         }
 
         Map<Long, EvaluationAggregate> evaluations = new HashMap<>();
+        List<Object> evaluationParams = new ArrayList<>();
+        String evaluationPeriod = "";
+        if (!period.isAll()) {
+            evaluationPeriod = " and e.created_at >= ? and e.created_at < ?";
+            evaluationParams.add(period.fromTimestamp());
+            evaluationParams.add(period.toExclusiveTimestamp());
+        }
         jdbc.query(
             """
             select e.mentor_id, count(*) as cnt, avg(e.total_score) as total, avg(e.idea_score) as idea,
@@ -106,9 +186,9 @@ public class AdminMentorAnalyticsService {
             from cf_evaluation e
             join cf_project p on p.id = e.project_id
             join cf_team te on te.id = p.team_id
-            where p.deleted_at is null and te.deleted_at is null
+            where p.deleted_at is null and te.deleted_at is null%s
             group by e.mentor_id
-            """,
+            """.formatted(evaluationPeriod),
             rs -> {
                 evaluations.put(
                     rs.getLong("mentor_id"),
@@ -122,18 +202,23 @@ public class AdminMentorAnalyticsService {
                         rs.getDouble("pres")
                     )
                 );
-            }
+            },
+            evaluationParams.toArray()
         );
 
         List<AdminMentorLoadDTO> mentors = new ArrayList<>();
         double weightedTotal = 0;
         int weightedCount = 0;
+        int assigned = 0;
+        int completed = 0;
         for (LoadRow row : loads) {
             EvaluationAggregate evaluation = evaluations.get(row.userId());
             if (evaluation != null) {
                 weightedTotal += evaluation.total() * evaluation.count();
                 weightedCount += evaluation.count();
             }
+            assigned += row.assigned();
+            completed += row.completed();
             mentors.add(
                 new AdminMentorLoadDTO(
                     row.userId(),
@@ -152,33 +237,56 @@ public class AdminMentorAnalyticsService {
             );
         }
 
-        return new AdminMentorAnalyticsDTO(
-            now,
-            CALIBRATION_MIN_SAMPLE,
-            weightedCount == 0 ? null : round1(weightedTotal / weightedCount),
+        return new Computed(
             mentors,
-            categories()
+            categories(period),
+            weightedCount == 0 ? null : round1(weightedTotal / weightedCount),
+            weightedCount,
+            assigned,
+            completed,
+            reactionTime(allInitial),
+            reactionTime(allFinal)
         );
     }
 
-    private List<AdminCategorySummaryDTO> categories() {
+    /** Predicate for "completed": the current status for all time, otherwise completed inside the period. */
+    private static String completedPredicate(AnalyticsPeriod period, List<Object> params) {
+        if (period.isAll()) {
+            return "p.status = 'COMPLETED'";
+        }
+        params.add(period.fromTimestamp());
+        params.add(period.toExclusiveTimestamp());
+        return "p.status = 'COMPLETED' and p.completed_at >= ? and p.completed_at < ?";
+    }
+
+    /** Projects belonging to the period: planned span intersects it, or completed inside it. */
+    private static String projectFilter(AnalyticsPeriod period, List<Object> params) {
+        if (period.isAll()) {
+            return "";
+        }
+        params.add(Date.valueOf(period.to()));
+        params.add(Date.valueOf(period.from()));
+        params.add(period.fromTimestamp());
+        params.add(period.toExclusiveTimestamp());
+        return " where (b.start_date <= ? and b.deadline >= ?) or (b.status = 'COMPLETED' and b.completed_at >= ? and b.completed_at < ?)";
+    }
+
+    private List<AdminCategorySummaryDTO> categories(AnalyticsPeriod period) {
+        List<Object> params = new ArrayList<>();
+        String completedPredicate = completedPredicate(period, params);
+        String projectFilter = projectFilter(period, params);
         return jdbc.query(
             """
             select c.id, c.name_kk, c.name_ru, c.name_en,
                    count(p.id) filter (where p.status <> 'DRAFT' or p.submission_number > 0) as submitted,
                    count(p.id) filter (where p.status in ('APPROVED', 'IN_PROGRESS')) as in_progress,
-                   count(p.id) filter (where p.status = 'COMPLETED') as completed
+                   count(p.id) filter (where %s) as completed
             from cf_category c
-            left join (
-                select pr.category_id, pr.id, pr.status, pr.submission_number
-                from cf_project pr
-                join cf_team te on te.id = pr.team_id
-                where pr.deleted_at is null and te.deleted_at is null
-            ) p on p.category_id = c.id
+            left join (%s%s) p on p.category_id = c.id
             where c.deleted_at is null
             group by c.id, c.name_kk, c.name_ru, c.name_en
             order by c.id
-            """,
+            """.formatted(completedPredicate, PROJECT_BASE, projectFilter),
             (rs, rowNum) ->
                 new AdminCategorySummaryDTO(
                     rs.getLong("id"),
@@ -188,7 +296,8 @@ public class AdminMentorAnalyticsService {
                     rs.getInt("submitted"),
                     rs.getInt("in_progress"),
                     rs.getInt("completed")
-                )
+                ),
+            params.toArray()
         );
     }
 
@@ -224,6 +333,9 @@ public class AdminMentorAnalyticsService {
 
     record Reaction(ReactionKind kind, long mentorId, long millis) {}
 
+    /** A reaction together with the instant of the closing decision, which decides the period it belongs to. */
+    record DatedReaction(Reaction reaction, Instant decidedAt) {}
+
     record LoadRow(
         long userId,
         String firstName,
@@ -246,13 +358,28 @@ public class AdminMentorAnalyticsService {
         double presentation
     ) {}
 
+    private record Computed(
+        List<AdminMentorLoadDTO> mentors,
+        List<AdminCategorySummaryDTO> categories,
+        Double departmentAverage,
+        int evaluated,
+        int assigned,
+        int completed,
+        ReactionTimeDTO initial,
+        ReactionTimeDTO finalReview
+    ) {}
+
     /**
      * Pairs every submission with the decision that closes it. Events must be ordered by project, then time. SUBMITTED
      * waits for APPROVED/REJECTED; FINAL_SUBMITTED waits for COMPLETED/RETURNED. A withdrawal or a newer submission
      * drops the unanswered one, so only answered submissions contribute, attributed to the deciding mentor.
      */
     static List<Reaction> reactions(List<HistoryEvent> events) {
-        List<Reaction> result = new ArrayList<>();
+        return datedReactions(events).stream().map(DatedReaction::reaction).toList();
+    }
+
+    static List<DatedReaction> datedReactions(List<HistoryEvent> events) {
+        List<DatedReaction> result = new ArrayList<>();
         long currentProject = Long.MIN_VALUE;
         Instant pendingInitial = null;
         Instant pendingFinal = null;
@@ -267,14 +394,21 @@ public class AdminMentorAnalyticsService {
                 case WITHDRAWN -> pendingInitial = null;
                 case APPROVED, REJECTED -> {
                     if (pendingInitial != null) {
-                        result.add(new Reaction(ReactionKind.INITIAL, event.actorId(), wait(pendingInitial, event.at())));
+                        result.add(
+                            new DatedReaction(
+                                new Reaction(ReactionKind.INITIAL, event.actorId(), wait(pendingInitial, event.at())),
+                                event.at()
+                            )
+                        );
                         pendingInitial = null;
                     }
                 }
                 case FINAL_SUBMITTED -> pendingFinal = event.at();
                 case COMPLETED, RETURNED -> {
                     if (pendingFinal != null) {
-                        result.add(new Reaction(ReactionKind.FINAL, event.actorId(), wait(pendingFinal, event.at())));
+                        result.add(
+                            new DatedReaction(new Reaction(ReactionKind.FINAL, event.actorId(), wait(pendingFinal, event.at())), event.at())
+                        );
                         pendingFinal = null;
                     }
                 }

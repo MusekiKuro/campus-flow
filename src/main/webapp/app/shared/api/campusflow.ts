@@ -912,6 +912,26 @@ export type MentorProjectHealthDTO = {
   problemFlag: boolean;
 };
 
+export type AnalyticsPeriodDTO = {
+  from: string;
+  to: string;
+};
+
+/**
+ * One key metric for the selected and the previous period; delta = current - previous, absent when either side has no value.
+ */
+export type MetricComparisonDTO = {
+  key: string;
+  current?: number;
+  previous?: number;
+  delta?: number;
+};
+
+export type PeriodComparisonDTO = {
+  previousPeriod: AnalyticsPeriodDTO;
+  metrics: MetricComparisonDTO[];
+};
+
 export type MentorAnalyticsOverviewDTO = {
   totalProjects: number;
   activeProjects: number;
@@ -921,6 +941,8 @@ export type MentorAnalyticsOverviewDTO = {
   reviewBottlenecks: number;
   problemProjects: number;
   projects: MentorProjectHealthDTO[];
+  period?: AnalyticsPeriodDTO;
+  comparison?: PeriodComparisonDTO;
 };
 
 export type ContributionFlag = 'ZERO_ACTIVITY' | 'WORKLOAD_SKEW';
@@ -970,6 +992,8 @@ export type MentorPipelineAnalyticsDTO = {
   reviewReturnRate: number;
   medianReviewWaitHours?: number;
   weeklyVelocity: WeeklyVelocityPointDTO[];
+  period?: AnalyticsPeriodDTO;
+  comparison?: PeriodComparisonDTO;
 };
 
 export type RubricCriterionKey = 'IDEA' | 'IMPLEMENTATION' | 'TASK' | 'TECHNICAL' | 'PRESENTATION';
@@ -1007,6 +1031,8 @@ export type MentorRubricAnalyticsDTO = {
   criteria: RubricCriterionStatDTO[];
   scoreBuckets: ScoreBucketDTO[];
   categoryBreakdown: CategoryEvaluationSummaryDTO[];
+  period?: AnalyticsPeriodDTO;
+  comparison?: PeriodComparisonDTO;
 };
 
 export type DefenseSheetMemberDTO = {
@@ -1346,6 +1372,8 @@ export type AdminMentorAnalyticsDTO = {
   departmentAverageScore?: number;
   mentors: AdminMentorLoadDTO[];
   categories: AdminCategorySummaryDTO[];
+  period?: AnalyticsPeriodDTO;
+  comparison?: PeriodComparisonDTO;
 };
 
 export type CancelConsultationSlotRequest = {
@@ -1500,6 +1528,16 @@ export type ProjectDefenseSheetDTOWritable = {
   attachments: AttachmentDTO[];
   evaluation?: EvaluationDTOWritable;
 };
+
+/**
+ * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+ */
+export type periodFrom = string;
+
+/**
+ * Last day (inclusive) of the reporting period, see `from`.
+ */
+export type periodTo = string;
 
 export type id = Id;
 
@@ -4352,6 +4390,14 @@ export type GetMentorAnalyticsOverviewData = {
      * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
      */
     mentorId?: Id;
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
   };
   url: '/api/mentor/analytics/overview';
 };
@@ -4410,6 +4456,14 @@ export type GetMentorAnalyticsVelocityData = {
      * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
      */
     mentorId?: Id;
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
   };
   url: '/api/mentor/analytics/velocity';
 };
@@ -4441,6 +4495,14 @@ export type GetMentorAnalyticsEvaluationsData = {
      * Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
      */
     mentorId?: Id;
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
   };
   url: '/api/mentor/analytics/evaluations';
 };
@@ -4462,6 +4524,45 @@ export type GetMentorAnalyticsEvaluationsResponses = {
 };
 
 export type GetMentorAnalyticsEvaluationsResponse = GetMentorAnalyticsEvaluationsResponses[keyof GetMentorAnalyticsEvaluationsResponses];
+
+export type ExportMentorAnalyticsCsvData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Mentor to export. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+     */
+    mentorId?: Id;
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
+    lang?: Locale;
+  };
+  url: '/api/mentor/exports/analytics.csv';
+};
+
+export type ExportMentorAnalyticsCsvErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportMentorAnalyticsCsvError = ExportMentorAnalyticsCsvErrors[keyof ExportMentorAnalyticsCsvErrors];
+
+export type ExportMentorAnalyticsCsvResponses = {
+  /**
+   * CSV file
+   */
+  200: string;
+};
+
+export type ExportMentorAnalyticsCsvResponse = ExportMentorAnalyticsCsvResponses[keyof ExportMentorAnalyticsCsvResponses];
 
 export type ExportMentorGradesCsvData = {
   body?: never;
@@ -4966,7 +5067,16 @@ export type ApplyMilestoneTemplateResponse = ApplyMilestoneTemplateResponses[key
 export type GetAdminMentorAnalyticsData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
+  };
   url: '/api/admin/analytics/mentors';
 };
 
@@ -4987,6 +5097,76 @@ export type GetAdminMentorAnalyticsResponses = {
 };
 
 export type GetAdminMentorAnalyticsResponse = GetAdminMentorAnalyticsResponses[keyof GetAdminMentorAnalyticsResponses];
+
+export type ExportAdminMentorAnalyticsCsvData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
+    lang?: Locale;
+  };
+  url: '/api/admin/analytics/mentors.csv';
+};
+
+export type ExportAdminMentorAnalyticsCsvErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportAdminMentorAnalyticsCsvError = ExportAdminMentorAnalyticsCsvErrors[keyof ExportAdminMentorAnalyticsCsvErrors];
+
+export type ExportAdminMentorAnalyticsCsvResponses = {
+  /**
+   * CSV file
+   */
+  200: string;
+};
+
+export type ExportAdminMentorAnalyticsCsvResponse = ExportAdminMentorAnalyticsCsvResponses[keyof ExportAdminMentorAnalyticsCsvResponses];
+
+export type ExportAdminMentorAnalyticsPdfData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+     */
+    from?: string;
+    /**
+     * Last day (inclusive) of the reporting period, see `from`.
+     */
+    to?: string;
+    lang?: Locale;
+  };
+  url: '/api/admin/analytics/mentors.pdf';
+};
+
+export type ExportAdminMentorAnalyticsPdfErrors = {
+  /**
+   * Stable application error; status/code distinguish validation, session, permission, hidden resource and conflict.
+   */
+  default: ApiProblem;
+};
+
+export type ExportAdminMentorAnalyticsPdfError = ExportAdminMentorAnalyticsPdfErrors[keyof ExportAdminMentorAnalyticsPdfErrors];
+
+export type ExportAdminMentorAnalyticsPdfResponses = {
+  /**
+   * PDF file
+   */
+  200: Blob | File;
+};
+
+export type ExportAdminMentorAnalyticsPdfResponse = ExportAdminMentorAnalyticsPdfResponses[keyof ExportAdminMentorAnalyticsPdfResponses];
 
 export type GetCalendarEventsData = {
   body?: never;

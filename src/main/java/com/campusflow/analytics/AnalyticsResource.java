@@ -8,6 +8,8 @@ import com.campusflow.analytics.AnalyticsDtos.ProjectContributionsDTO;
 import com.campusflow.analytics.AnalyticsDtos.ProjectDefenseSheetDTO;
 import com.campusflow.domain.enumeration.ProjectStatus;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -27,6 +29,7 @@ public class AnalyticsResource {
     private final MentorRubricAnalyticsService rubricAnalytics;
     private final GradeExportService gradeExport;
     private final ProjectDefenseSheetService defenseSheet;
+    private final AnalyticsExportService analyticsExport;
     private final SessionGuard sessions;
 
     public AnalyticsResource(
@@ -35,6 +38,7 @@ public class AnalyticsResource {
         MentorRubricAnalyticsService rubricAnalytics,
         GradeExportService gradeExport,
         ProjectDefenseSheetService defenseSheet,
+        AnalyticsExportService analyticsExport,
         SessionGuard sessions
     ) {
         this.mentorAnalytics = mentorAnalytics;
@@ -42,12 +46,17 @@ public class AnalyticsResource {
         this.rubricAnalytics = rubricAnalytics;
         this.gradeExport = gradeExport;
         this.defenseSheet = defenseSheet;
+        this.analyticsExport = analyticsExport;
         this.sessions = sessions;
     }
 
     @GetMapping("/api/mentor/analytics/overview")
-    public MentorAnalyticsOverviewDTO getMentorAnalyticsOverview(@RequestParam(required = false) Long mentorId) {
-        return mentorAnalytics.overview(sessions.currentActor(), mentorId);
+    public MentorAnalyticsOverviewDTO getMentorAnalyticsOverview(
+        @RequestParam(required = false) Long mentorId,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        return mentorAnalytics.overview(sessions.currentActor(), mentorId, AnalyticsPeriod.of(from, to));
     }
 
     @GetMapping("/api/projects/{id}/analytics/contributions")
@@ -58,23 +67,39 @@ public class AnalyticsResource {
     @GetMapping("/api/mentor/analytics/velocity")
     public MentorPipelineAnalyticsDTO getMentorAnalyticsVelocity(
         @RequestParam(defaultValue = "8") int weeks,
-        @RequestParam(required = false) Long mentorId
+        @RequestParam(required = false) Long mentorId,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
-        return mentorAnalytics.velocity(sessions.currentActor(), weeks, mentorId);
+        return mentorAnalytics.velocity(sessions.currentActor(), weeks, mentorId, AnalyticsPeriod.of(from, to));
     }
 
     @GetMapping("/api/mentor/analytics/evaluations")
     public MentorRubricAnalyticsDTO getMentorAnalyticsEvaluations(
         @RequestParam(required = false) Long categoryId,
-        @RequestParam(required = false) Long mentorId
+        @RequestParam(required = false) Long mentorId,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
-        return rubricAnalytics.evaluations(sessions.currentActor(), categoryId, mentorId);
+        return rubricAnalytics.evaluations(sessions.currentActor(), categoryId, mentorId, AnalyticsPeriod.of(from, to));
     }
 
     @GetMapping("/api/mentor/exports/grades.csv")
     public ResponseEntity<byte[]> exportMentorGradesCsv(@RequestParam(defaultValue = "en") String lang) {
         byte[] csv = gradeExport.exportMentorGradesCsv(sessions.currentActor(), lang);
         return csvResponse("mentor-grades.csv", csv);
+    }
+
+    @GetMapping("/api/mentor/exports/analytics.csv")
+    public ResponseEntity<byte[]> exportMentorAnalyticsCsv(
+        @RequestParam(required = false) Long mentorId,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+        @RequestParam(defaultValue = "en") String lang
+    ) {
+        AnalyticsPeriod period = AnalyticsPeriod.of(from, to);
+        byte[] csv = analyticsExport.mentorCsv(sessions.currentActor(), mentorId, period, GradeExportService.normalizeLang(lang));
+        return csvResponse(AdminAnalyticsResource.filename("mentor-analytics", period, "csv"), csv);
     }
 
     @GetMapping("/api/admin/exports/grades.csv")

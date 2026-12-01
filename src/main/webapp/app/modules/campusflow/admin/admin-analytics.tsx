@@ -4,7 +4,9 @@ import { useAppSelector } from 'app/config/store';
 import type { AdminMentorAnalyticsDTO, AdminMentorLoadDTO, Locale } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { CfIcon } from '../shared/cf-icon';
+import { ALL_TIME, periodText, type PeriodSelection } from '../shared/analytics-period';
 import { formatDate, message } from '../shared/locale';
+import { ComparisonStrip, PeriodSelector } from '../shared/period-controls';
 import { adminAnalyticsApi, sortMentors, type MentorSortKey, type SortDirection } from './admin-analytics-api';
 import { analyticsText, type AnalyticsCopyKey } from './admin-analytics-copy';
 import './admin.scss';
@@ -36,22 +38,38 @@ export const AdminAnalytics = () => {
   const [exportError, setExportError] = useState(false);
   const [data, setData] = useState<AdminMentorAnalyticsDTO>();
   const [state, setState] = useState<State>('loading');
+  const [selection, setSelection] = useState<PeriodSelection>(ALL_TIME);
+  const [exporting, setExporting] = useState<'csv' | 'pdf'>();
+  const [exportFailed, setExportFailed] = useState(false);
   const [sort, setSort] = useState<{ key: MentorSortKey; direction: SortDirection }>({ key: 'name', direction: 'asc' });
   const t = (key: AnalyticsCopyKey, values?: Record<string, string | number>) => analyticsText(locale, key, values);
 
   const load = useCallback(async () => {
     setState('loading');
     try {
-      setData(await adminAnalyticsApi.mentors());
+      setData(await adminAnalyticsApi.mentors(undefined, selection));
       setState('ready');
     } catch (error) {
       setData(undefined);
       setState(requestState(error));
     }
-  }, []);
+  }, [selection]);
   useEffect(() => {
     void load();
   }, [load, accountId]);
+
+  const download = async (kind: 'csv' | 'pdf') => {
+    if (exporting) return;
+    setExporting(kind);
+    setExportFailed(false);
+    try {
+      await (kind === 'csv' ? adminAnalyticsApi.exportCsv(selection, locale) : adminAnalyticsApi.exportPdf(selection, locale));
+    } catch {
+      setExportFailed(true);
+    } finally {
+      setExporting(undefined);
+    }
+  };
 
   const rows = useMemo(() => (data ? sortMentors(data.mentors, sort.key, sort.direction) : []), [data, sort]);
   const toggleSort = (key: MentorSortKey) =>
@@ -105,6 +123,18 @@ export const AdminAnalytics = () => {
       )}
       {exportError && <p role="alert">{message(locale, 'exportGradesError')}</p>}
       <p>{t('intro')}</p>
+      <div className="cf-admin-period-bar">
+        <PeriodSelector locale={locale} value={selection} onApply={setSelection} />
+        <div className="cf-period-exports">
+          <button type="button" disabled={exporting !== undefined} onClick={() => void download('csv')}>
+            {exporting === 'csv' ? periodText(locale).exporting : periodText(locale).csv}
+          </button>
+          <button type="button" disabled={exporting !== undefined} onClick={() => void download('pdf')}>
+            {exporting === 'pdf' ? periodText(locale).exporting : periodText(locale).pdf}
+          </button>
+        </div>
+      </div>
+      {exportFailed && <p role="alert">{periodText(locale).exportError}</p>}
       {state === 'loading' && <p role="status">{t('loading')}</p>}
       {(state === 'error' || state === 'denied' || state === 'expired' || state === 'conflict' || state === 'unknown') && (
         <p role="alert">
@@ -119,6 +149,7 @@ export const AdminAnalytics = () => {
       {state === 'ready' && data && (
         <>
           <p>{t('generated', { date: formatDate(data.generatedAt, locale) })}</p>
+          <ComparisonStrip locale={locale} comparison={data.comparison} />
           {data.departmentAverageScore !== undefined && (
             <p>{t('departmentAverage', { score: number(data.departmentAverageScore, locale) })}</p>
           )}

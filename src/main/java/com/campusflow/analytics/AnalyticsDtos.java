@@ -49,7 +49,9 @@ public final class AnalyticsDtos {
         long inactiveTeams,
         long reviewBottlenecks,
         long problemProjects,
-        List<MentorProjectHealthDTO> projects
+        List<MentorProjectHealthDTO> projects,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.AnalyticsPeriodDTO period,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.PeriodComparisonDTO comparison
     ) {}
 
     public record AnalyticsUserSummaryDTO(long id, String firstName, String lastName) {}
@@ -89,7 +91,9 @@ public final class AnalyticsDtos {
         double initialRejectionRate,
         double reviewReturnRate,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double medianReviewWaitHours,
-        List<WeeklyVelocityPointDTO> weeklyVelocity
+        List<WeeklyVelocityPointDTO> weeklyVelocity,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.AnalyticsPeriodDTO period,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.PeriodComparisonDTO comparison
     ) {}
 
     public enum RubricCriterionKey {
@@ -137,7 +141,9 @@ public final class AnalyticsDtos {
         @JsonInclude(JsonInclude.Include.NON_NULL) RubricCriterionKey lowestCriterion,
         List<RubricCriterionStatDTO> criteria,
         List<ScoreBucketDTO> scoreBuckets,
-        List<CategoryEvaluationSummaryDTO> categoryBreakdown
+        List<CategoryEvaluationSummaryDTO> categoryBreakdown,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.AnalyticsPeriodDTO period,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AnalyticsComparisonDtos.PeriodComparisonDTO comparison
     ) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

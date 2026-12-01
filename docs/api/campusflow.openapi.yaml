@@ -47,6 +47,18 @@ components:
       bearerFormat: JWT
 
   parameters:
+    periodFrom:
+      name: from
+      in: query
+      required: false
+      description: First day of the reporting period (Asia/Almaty). Must be sent together with `to`; from <= to and at most 5 years, otherwise 400. Omit both for all time.
+      schema: { type: string, format: date }
+    periodTo:
+      name: to
+      in: query
+      required: false
+      description: Last day (inclusive) of the reporting period, see `from`.
+      schema: { type: string, format: date }
     id:
       name: id
       in: path
@@ -1972,6 +1984,34 @@ components:
           minimum: 0
         problemFlag:
           type: boolean
+    AnalyticsPeriodDTO:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    MetricComparisonDTO:
+      type: object
+      additionalProperties: false
+      required: [key]
+      description: One key metric for the selected and the previous period; delta = current - previous, absent when either side has no value.
+      properties:
+        key: { type: string }
+        current: { type: number, format: double }
+        previous: { type: number, format: double }
+        delta: { type: number, format: double }
+    PeriodComparisonDTO:
+      type: object
+      additionalProperties: false
+      required: [previousPeriod, metrics]
+      properties:
+        previousPeriod:
+          $ref: '#/components/schemas/AnalyticsPeriodDTO'
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricComparisonDTO'
     MentorAnalyticsOverviewDTO:
       type: object
       additionalProperties: false
@@ -2004,6 +2044,10 @@ components:
           items:
             $ref: '#/components/schemas/MentorProjectHealthDTO'
 
+        period:
+          $ref: '#/components/schemas/AnalyticsPeriodDTO'
+        comparison:
+          $ref: '#/components/schemas/PeriodComparisonDTO'
     ContributionFlag:
       type: string
       enum: [ZERO_ACTIVITY, WORKLOAD_SKEW]
@@ -2145,6 +2189,10 @@ components:
           items:
             $ref: '#/components/schemas/WeeklyVelocityPointDTO'
 
+        period:
+          $ref: '#/components/schemas/AnalyticsPeriodDTO'
+        comparison:
+          $ref: '#/components/schemas/PeriodComparisonDTO'
     RubricCriterionKey:
       type: string
       enum: [IDEA, IMPLEMENTATION, TASK, TECHNICAL, PRESENTATION]
@@ -2244,6 +2292,10 @@ components:
           items:
             $ref: '#/components/schemas/CategoryEvaluationSummaryDTO'
 
+        period:
+          $ref: '#/components/schemas/AnalyticsPeriodDTO'
+        comparison:
+          $ref: '#/components/schemas/PeriodComparisonDTO'
     DefenseSheetMemberDTO:
       type: object
       additionalProperties: false
@@ -2874,6 +2926,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminCategorySummaryDTO'
+        period:
+          $ref: '#/components/schemas/AnalyticsPeriodDTO'
+        comparison:
+          $ref: '#/components/schemas/PeriodComparisonDTO'
     CancelConsultationSlotRequest:
       type: object
       additionalProperties: false
@@ -4531,6 +4587,8 @@ paths:
           description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
           schema:
             $ref: '#/components/schemas/Id'
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
       responses:
         '200':
           {
@@ -4571,6 +4629,8 @@ paths:
           description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
           schema:
             $ref: '#/components/schemas/Id'
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
       responses:
         '200':
           {
@@ -4595,12 +4655,42 @@ paths:
           description: Mentor to inspect. Required for the read-only HEAD role; a MENTOR may only pass their own id.
           schema:
             $ref: '#/components/schemas/Id'
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
       responses:
         '200':
           {
             description: Mentor rubric evaluation analytics,
             content: { application/json: { schema: { $ref: '#/components/schemas/MentorRubricAnalyticsDTO' } } },
           }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/mentor/exports/analytics.csv:
+    get:
+      tags: [Analytics]
+      operationId: exportMentorAnalyticsCsv
+      summary: The current mentor's analytics (key metrics, funnel, weekly velocity, rubric) for the selected period as UTF-8 BOM CSV with previous-period comparison (HEAD picks a mentor with mentorId).
+      parameters:
+        - name: mentorId
+          in: query
+          required: false
+          description: Mentor to export. Required for the read-only HEAD role; a MENTOR may only pass their own id.
+          schema:
+            $ref: '#/components/schemas/Id'
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: CSV file
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            text/csv: { schema: { type: string } }
         default: { $ref: '#/components/responses/Problem' }
   /api/mentor/exports/grades.csv:
     get:
@@ -4944,13 +5034,60 @@ paths:
     get:
       tags: [Analytics, Administration]
       operationId: getAdminMentorAnalytics
-      summary: ADMIN and read-only HEAD department view of mentor workload, review reaction time, rubric calibration and category totals.
+      summary: ADMIN and read-only HEAD department view of mentor workload, review reaction time, rubric calibration and category totals, optionally for a period with a previous-period comparison.
+      parameters:
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
       responses:
         '200':
           {
             description: Department mentor analytics,
             content: { application/json: { schema: { $ref: '#/components/schemas/AdminMentorAnalyticsDTO' } } },
           }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/analytics/mentors.csv:
+    get:
+      tags: [Analytics, Administration]
+      operationId: exportAdminMentorAnalyticsCsv
+      summary: ADMIN and read-only HEAD department analytics as UTF-8 BOM CSV (semicolon separated, formula-neutralised, localized) for the selected period.
+      parameters:
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: CSV file
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            text/csv: { schema: { type: string } }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/analytics/mentors.pdf:
+    get:
+      tags: [Analytics, Administration]
+      operationId: exportAdminMentorAnalyticsPdf
+      summary: Department analytics as a PDF (embedded DejaVu Sans, kk/ru/en) for the selected period.
+      parameters:
+        - $ref: '#/components/parameters/periodFrom'
+        - $ref: '#/components/parameters/periodTo'
+        - name: lang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+            default: en
+      responses:
+        '200':
+          description: PDF file
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
         default: { $ref: '#/components/responses/Problem' }
 
   /api/calendar/events:

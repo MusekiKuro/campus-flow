@@ -106,6 +106,8 @@ class HeadRoleIT {
         String project = "/api/projects/" + g.projectId();
 
         assertThat(status(get("/api/admin/analytics/mentors"), g.head())).isEqualTo(200);
+        assertThat(status(get("/api/admin/analytics/mentors.csv"), g.head())).isEqualTo(200);
+        assertThat(status(get("/api/admin/analytics/mentors.pdf"), g.head())).isEqualTo(200);
         assertThat(status(get("/api/admin/exports/grades.csv"), g.head())).isEqualTo(200);
         assertThat(status(get("/api/projects"), g.head())).isEqualTo(200);
         assertThat(status(get(project), g.head())).isEqualTo(200);
@@ -170,6 +172,12 @@ class HeadRoleIT {
                 .isEqualTo(403);
         }
         assertThat(status(get("/api/mentor/exports/grades.csv"), g.head())).isEqualTo(403);
+        // the mentor analytics CSV follows the same subject rule as the JSON reads
+        String analyticsCsv = "/api/mentor/exports/analytics.csv";
+        assertThat(status(get(analyticsCsv).param("mentorId", mentorId), g.head())).isEqualTo(200);
+        assertThat(status(get(analyticsCsv), g.head())).isEqualTo(400);
+        assertThat(status(get(analyticsCsv), g.mentor())).isEqualTo(200);
+        assertThat(status(get(analyticsCsv).param("mentorId", mentorId), g.admin())).isEqualTo(403);
     }
 
     @Test

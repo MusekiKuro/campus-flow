@@ -57,6 +57,8 @@ public final class AdminAnalyticsDtos {
         int calibrationMinSample,
         Double departmentAverageScore,
         List<AdminMentorLoadDTO> mentors,
-        List<AdminCategorySummaryDTO> categories
+        List<AdminCategorySummaryDTO> categories,
+        AnalyticsComparisonDtos.AnalyticsPeriodDTO period,
+        AnalyticsComparisonDtos.PeriodComparisonDTO comparison
     ) {}
 }

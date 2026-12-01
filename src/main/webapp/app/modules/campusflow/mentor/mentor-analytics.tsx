@@ -12,7 +12,9 @@ import type {
 } from 'app/shared/api/campusflow';
 import { requestState, type RequestState as State } from '../shared/api-client';
 import { CfIcon } from '../shared/cf-icon';
+import { ALL_TIME, periodKey, periodText, type PeriodSelection } from '../shared/analytics-period';
 import { formatDate, formatLocalDate, formatNumber, message, type MessageKey } from '../shared/locale';
+import { ComparisonStrip, PeriodSelector } from '../shared/period-controls';
 import { RequestState } from '../shell/request-state';
 import { useTeamSession } from '../teams/team-session';
 import { mentorApi } from './mentor-api';
@@ -120,13 +122,19 @@ const analyticsCopy = {
   },
 } as const;
 
+/** The period argument is passed only when a period is chosen, so all-time calls stay exactly as before. */
+// Trailing defaults are dropped so a mentor's all-time request keeps the original (signal-only) call shape.
+const apiArgs = (selection: PeriodSelection, subjectId: number | undefined): [selection?: PeriodSelection, mentorId?: number] => {
+  if (subjectId !== undefined) return [selection, subjectId];
+  return selection.preset === 'ALL' ? [] : [selection];
+};
+
 export const MentorAnalyticsPage = () => {
   const accountId = useAppSelector(state => state.authentication.account.id);
   const role = useAppSelector(state => state.authentication.account.role);
   const locale = useAppSelector(state => (state.locale.currentLocale || 'kk') as Locale);
   const { mentorId: rawMentorId } = useParams();
   const subjectId = role === 'HEAD' && /^\d+$/.test(rawMentorId ?? '') ? Number(rawMentorId) : undefined;
-  const subject: [number] | [] = subjectId === undefined ? [] : [subjectId];
   const mayView = role === 'MENTOR' || (role === 'HEAD' && subjectId !== undefined && subjectId > 0);
   const session = useTeamSession(accountId, -310);
   const rubricSession = useTeamSession(accountId, -311);
@@ -136,6 +144,8 @@ export const MentorAnalyticsPage = () => {
   rubricSessionRef.current = rubricSession;
 
   const [weeks, setWeeks] = useState<8 | 12>(8);
+  const [selection, setSelection] = useState<PeriodSelection>(ALL_TIME);
+  const [analyticsExportBusy, setAnalyticsExportBusy] = useState(false);
   const [riskFilter, setRiskFilter] = useState<RiskFilter>('ALL');
   const [overview, setOverview] = useState<MentorAnalyticsOverviewDTO>();
   const [velocity, setVelocity] = useState<MentorPipelineAnalyticsDTO>();
@@ -151,7 +161,7 @@ export const MentorAnalyticsPage = () => {
   const [exportError, setExportError] = useState(false);
   const abortRef = useRef<AbortController | undefined>(undefined);
   const rubricAbortRef = useRef<AbortController | undefined>(undefined);
-  const requestKey = `${accountId}:${role}:${subjectId}:${weeks}:${retry}`;
+  const requestKey = `${accountId}:${role}:${subjectId}:${weeks}:${retry}:${periodKey(selection)}`;
   const visibleState = loadedKey === requestKey ? state : 'loading';
   const t = analyticsCopy[locale];
 
@@ -170,8 +180,8 @@ export const MentorAnalyticsPage = () => {
     }
     try {
       const [nextOverview, nextVelocity] = await Promise.all([
-        mentorApi.analyticsOverview(controller.signal, ...subject),
-        mentorApi.analyticsVelocity(weeks, controller.signal, ...subject),
+        mentorApi.analyticsOverview(controller.signal, ...apiArgs(selection, subjectId)),
+        mentorApi.analyticsVelocity(weeks, controller.signal, ...apiArgs(selection, subjectId)),
       ]);
       if (!current() || controller.signal.aborted) return;
       setOverview(nextOverview);
@@ -185,7 +195,7 @@ export const MentorAnalyticsPage = () => {
       setLoadedKey(requestKey);
       setState(requestState(error));
     }
-  }, [accountId, role, subjectId, mayView, weeks, requestKey]);
+  }, [accountId, role, subjectId, mayView, weeks, requestKey, selection]);
 
   useEffect(() => {
     void load();
@@ -205,7 +215,7 @@ export const MentorAnalyticsPage = () => {
     setRubricLoading(true);
     setRubricError(false);
     void Promise.allSettled([
-      mentorApi.analyticsEvaluations(selectedCategoryId, controller.signal, ...subject),
+      mentorApi.analyticsEvaluations(selectedCategoryId, controller.signal, ...apiArgs(selection, subjectId)),
       mentorApi.categories(controller.signal),
     ]).then(([evalResult, catResult]) => {
       if (!current() || controller.signal.aborted) return;
@@ -220,7 +230,7 @@ export const MentorAnalyticsPage = () => {
       setRubricLoading(false);
     });
     return () => controller.abort();
-  }, [accountId, role, subjectId, mayView, selectedCategoryId, retry]);
+  }, [accountId, role, subjectId, mayView, selectedCategoryId, retry, selection]);
 
   const handleExportCsv = async () => {
     if (exportBusy) return;
@@ -234,6 +244,26 @@ export const MentorAnalyticsPage = () => {
       setExportBusy(false);
     }
   };
+
+  const handleExportAnalyticsCsv = async () => {
+    if (analyticsExportBusy) return;
+    setAnalyticsExportBusy(true);
+    setExportError(false);
+    try {
+      await (subjectId === undefined
+        ? mentorApi.exportAnalyticsCsv(selection, locale)
+        : mentorApi.exportAnalyticsCsv(selection, locale, subjectId));
+    } catch {
+      setExportError(true);
+    } finally {
+      setAnalyticsExportBusy(false);
+    }
+  };
+
+  const comparison = useMemo(() => {
+    const parts = [overview?.comparison, velocity?.comparison, rubricAnalytics?.comparison].filter(part => part !== undefined);
+    return parts.length === 0 ? undefined : { previousPeriod: parts[0].previousPeriod, metrics: parts.flatMap(part => part.metrics) };
+  }, [overview, velocity, rubricAnalytics]);
 
   const filteredProjects = useMemo(() => {
     const items = overview?.projects ?? [];
@@ -255,14 +285,30 @@ export const MentorAnalyticsPage = () => {
         <div className="cf-analytics-head-actions">
           <div className="cf-analytics-weeks">
             <label htmlFor="cf-analytics-weeks-select">{t.weeksLabel}</label>
-            <select id="cf-analytics-weeks-select" value={weeks} onChange={event => setWeeks(Number(event.target.value) === 12 ? 12 : 8)}>
+            <select
+              id="cf-analytics-weeks-select"
+              value={weeks}
+              disabled={selection.preset !== 'ALL'}
+              onChange={event => setWeeks(Number(event.target.value) === 12 ? 12 : 8)}
+            >
               <option value={8}>{t.weeks8}</option>
               <option value={12}>{t.weeks12}</option>
             </select>
           </div>
+          <PeriodSelector locale={locale} value={selection} onApply={setSelection} />
           {role === 'MENTOR' && (
             <button type="button" className="cf-analytics-export-btn" disabled={exportBusy} onClick={() => void handleExportCsv()}>
               {exportBusy ? message(locale, 'exportGradesLoading') : message(locale, 'exportGradesCsv')}
+            </button>
+          )}
+          {mayView && (
+            <button
+              type="button"
+              className="cf-analytics-export-btn"
+              disabled={analyticsExportBusy}
+              onClick={() => void handleExportAnalyticsCsv()}
+            >
+              {analyticsExportBusy ? periodText(locale).exporting : periodText(locale).analyticsCsv}
             </button>
           )}
         </div>
@@ -278,6 +324,7 @@ export const MentorAnalyticsPage = () => {
 
       {visibleState === 'ready' && overview && velocity && (
         <>
+          <ComparisonStrip locale={locale} comparison={comparison} />
           <div className="cf-analytics-kpis">
             <div className="cf-analytics-kpi">
               <span>{t.totalProjects}</span>
