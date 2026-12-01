@@ -114,9 +114,10 @@ class MentorAnalyticsIT {
         });
 
         // Other mentor's project, soft-deleted project, and closed team project must all be excluded
+        // (a closed team may only own COMPLETED projects — DB invariant — so that project is completed)
         project(openTeam, leader.id(), "IN_PROGRESS", otherMentor.id(), today.minusDays(1), true);
         long deletedProject = project(openTeam, leader.id(), "IN_PROGRESS", mentor.id(), today.minusDays(1), true);
-        long closedTeamProject = project(closedTeam, leader.id(), "IN_PROGRESS", mentor.id(), today.minusDays(1), true);
+        long closedTeamProject = project(closedTeam, leader.id(), "COMPLETED", mentor.id(), today.minusDays(1), true);
         tx.executeWithoutResult(s -> {
             jdbc.update(
                 "update cf_project set deleted_at = now(), deleted_by_user_id = ?, deletion_reason = 'test' where id = ?",
