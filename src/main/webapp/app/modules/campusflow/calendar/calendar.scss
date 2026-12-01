@@ -1,0 +1,335 @@
+.cf-calendar {
+  max-width: 1120px;
+  min-width: 0;
+  color: var(--cf-text);
+  overflow-wrap: anywhere;
+}
+
+.cf-calendar *,
+.cf-consultations * {
+  box-sizing: border-box;
+}
+
+.cf-calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: clamp(20px, 3vw, 30px);
+}
+
+.cf-calendar-head h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  font-weight: 650;
+}
+
+.cf-calendar-head h1 svg {
+  color: var(--cf-accent);
+}
+
+.cf-calendar-subtitle {
+  margin: 8px 0 0;
+  color: var(--cf-muted);
+}
+
+.cf-calendar-download,
+.cf-calendar-toolbar button,
+.cf-schedule-form button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.cf-calendar-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 12px;
+}
+
+.cf-calendar-toolbar h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  text-transform: capitalize;
+}
+
+.cf-calendar-grid {
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  overflow: hidden;
+}
+
+.cf-calendar-weekdays,
+.cf-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cf-calendar-weekdays span {
+  padding: 8px;
+  border-bottom: 1px solid var(--cf-border);
+  color: var(--cf-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.cf-calendar-cell {
+  min-height: 96px;
+  min-width: 0;
+  padding: 6px;
+  border-right: 1px solid var(--cf-border);
+  border-bottom: 1px solid var(--cf-border);
+}
+
+.cf-calendar-cell:nth-child(7n) {
+  border-right: 0;
+}
+
+.cf-calendar-cell.is-outside {
+  background: var(--cf-canvas);
+  color: var(--cf-muted);
+}
+
+.cf-calendar-cell.is-today .cf-calendar-day {
+  background: var(--cf-accent);
+  color: #fff;
+}
+
+.cf-calendar-day {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cf-calendar-cell ul,
+.cf-calendar-agenda ul,
+.cf-consultations ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.cf-calendar-chip {
+  margin-top: 3px;
+  border-left: 3px solid var(--cf-accent);
+  background: var(--cf-accent-soft);
+  border-radius: 3px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.cf-calendar-chip a {
+  display: block;
+  padding: 2px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-text);
+  text-decoration: none;
+}
+
+.cf-calendar-chip.is-consultation,
+.cf-calendar-chip.is-predefense {
+  border-left-color: #0f766e;
+  background: #ecfdf5;
+}
+
+.cf-calendar-chip.is-done a {
+  text-decoration: line-through;
+  color: var(--cf-muted);
+}
+
+.cf-calendar-more {
+  margin-top: 3px;
+  color: var(--cf-muted);
+  font-size: 0.75rem;
+}
+
+.cf-calendar-agenda {
+  margin-top: 24px;
+}
+
+.cf-calendar-agenda-day {
+  margin-top: 16px;
+  border-top: 1px solid var(--cf-border);
+  padding-top: 8px;
+}
+
+.cf-calendar-agenda-day h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.cf-calendar-agenda li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+
+.cf-calendar-agenda li.is-done a {
+  text-decoration: line-through;
+}
+
+.cf-calendar-kind {
+  min-width: 140px;
+  color: var(--cf-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cf-calendar-project {
+  display: block;
+  color: var(--cf-muted);
+  font-size: 0.85rem;
+}
+
+.cf-calendar-flag {
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-pill-radius, 999px);
+  padding: 0 8px;
+  font-size: 0.75rem;
+}
+
+.cf-calendar-flag.is-overdue {
+  border-color: #991b1b;
+  color: #991b1b;
+}
+
+.cf-calendar-empty {
+  color: var(--cf-muted);
+}
+
+.cf-calendar-error {
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.cf-calendar-ok {
+  color: #166534;
+  font-weight: 600;
+}
+
+.cf-schedule-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-top: 18px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: 16px;
+}
+
+.cf-schedule-form h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.cf-schedule-form label,
+.cf-schedule-cancel label,
+.cf-consultations-book label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cf-calendar-table-wrap {
+  overflow-x: auto;
+}
+
+.cf-calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cf-calendar-table th,
+.cf-calendar-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--cf-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cf-calendar-table tr.is-cancelled td {
+  color: var(--cf-muted);
+}
+
+.cf-schedule-cancel {
+  display: grid;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.cf-consultations {
+  margin-top: 24px;
+  border: 1px solid var(--cf-border);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  padding: 16px;
+}
+
+.cf-consultations h3,
+.cf-consultations h4 {
+  margin: 0 0 8px;
+}
+
+.cf-consultations li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cf-border);
+}
+
+.cf-consultations-book {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cf-consultations button {
+  min-height: 44px;
+}
+
+@media (max-width: 720px) {
+  .cf-calendar-cell {
+    min-height: 64px;
+    padding: 3px;
+  }
+
+  .cf-calendar-chip {
+    font-size: 0.65rem;
+  }
+
+  .cf-calendar-kind {
+    min-width: 0;
+  }
+}

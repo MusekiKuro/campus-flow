@@ -487,6 +487,8 @@
     "taskPriorityHIGH": "Высокий",
     "taskPriorityCRITICAL": "Критический",
     "mentorAnalytics": "Аналитика",
+    "calendarNav": "Календарь",
+    "mentorScheduleNav": "Слоты консультаций",
     "dashboardOpenAnalytics": "Открыть аналитику наставника",
     "mentorRiskPROBLEM_FLAG": "Проблемный проект",
     "mentorRiskOVERDUE_PROJECT": "Просрочен",

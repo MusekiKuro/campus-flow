@@ -487,6 +487,8 @@
     "taskPriorityHIGH": "High",
     "taskPriorityCRITICAL": "Critical",
     "mentorAnalytics": "Analytics",
+    "calendarNav": "Calendar",
+    "mentorScheduleNav": "Consultation slots",
     "dashboardOpenAnalytics": "Open mentor analytics",
     "mentorRiskPROBLEM_FLAG": "Problem flag",
     "mentorRiskOVERDUE_PROJECT": "Overdue",

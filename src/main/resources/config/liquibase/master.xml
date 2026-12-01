@@ -19,6 +19,7 @@
     <include file="config/liquibase/changelog/20261014000100_cf12_email_delivery.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201000100_invitations.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201010000_milestone_templates.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261201020000_consultation_slots.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201030000_project_showcase.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->

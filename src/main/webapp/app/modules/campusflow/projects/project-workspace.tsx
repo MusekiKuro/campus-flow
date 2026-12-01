@@ -23,6 +23,7 @@ import { ProjectMembers, effectiveProjectMembers } from './project-members';
 import { ProjectOverview } from './project-overview';
 import { ShowcasePanel } from '../showcase/showcase-panel';
 import { TeamContributionPanel } from './team-contribution-panel';
+import { ProjectConsultations } from '../calendar/project-consultations';
 import './projects.scss';
 
 const tabs = ['overview', 'tasks', 'milestones', 'members', 'files', 'discussion', 'evaluation', 'assistant'] as const;
@@ -251,6 +252,7 @@ export const ProjectWorkspace = () => {
             <MentorAiBriefCard key={`mentor-brief:${accountId}:${project.id}:${authSessionIdentity.epoch}`} project={project} collapsible />
           )}
           <ShowcasePanel projectId={project.id} status={project.status} role={role} isLeader={role === 'STUDENT' && isLeader} />
+          <ProjectConsultations projectId={project.id} role={role} isLeader={isLeader} />
           <ProjectLifecycle project={project} isLeader={role === 'STUDENT' && isLeader} onChanged={load} />
           <ProjectDelete
             key={`${accountId}:${project.id}:${authSessionIdentity.epoch}`}

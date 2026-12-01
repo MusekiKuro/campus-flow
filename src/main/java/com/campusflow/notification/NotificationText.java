@@ -18,6 +18,8 @@ final class NotificationText {
                 case JOIN_REQUEST -> "Новая заявка в команду";
                 case INVITATION -> "Приглашение в команду";
                 case MEMBERSHIP_DECIDED -> "Ответ по заявке на вступление";
+                case CONSULTATION_BOOKED -> "Запись на консультацию";
+                case CONSULTATION_CANCELLED -> "Запись на консультацию отменена";
             };
             case "kk" -> switch (type) {
                 case MENTOR_ASSIGNED -> "Жаңа жетекші тағайындалды";
@@ -31,6 +33,8 @@ final class NotificationText {
                 case JOIN_REQUEST -> "Командаға жаңа өтінім";
                 case INVITATION -> "Командаға шақыру";
                 case MEMBERSHIP_DECIDED -> "Қосылу өтініміне жауап";
+                case CONSULTATION_BOOKED -> "Кеңеске жазылу";
+                case CONSULTATION_CANCELLED -> "Кеңеске жазылу бас тартылды";
             };
             default -> switch (type) {
                 case MENTOR_ASSIGNED -> "A new mentor was assigned";
@@ -44,6 +48,8 @@ final class NotificationText {
                 case JOIN_REQUEST -> "New team membership request";
                 case INVITATION -> "Team invitation";
                 case MEMBERSHIP_DECIDED -> "Membership request update";
+                case CONSULTATION_BOOKED -> "Consultation slot booked";
+                case CONSULTATION_CANCELLED -> "Consultation slot cancelled";
             };
         };
     }
@@ -61,8 +67,9 @@ final class NotificationText {
                 case DEADLINE_APPROACHING -> "Скоро наступит установленный срок.";
                 case JOIN_REQUEST -> "Студент отправил заявку на вступление в команду.";
                 case INVITATION -> "Вам отправили приглашение вступить в команду.";
-                case MEMBERSHIP_DECIDED -> membershipDecision(reason, "Заявка на вступление принята.",
-                    "Заявка на вступление отклонена.");
+                case MEMBERSHIP_DECIDED -> membershipDecision(reason, "Заявка на вступление принята.", "Заявка на вступление отклонена.");
+                case CONSULTATION_BOOKED -> "Команда записалась на слот консультации или предзащиты.";
+                case CONSULTATION_CANCELLED -> "Запись на консультацию или предзащиту отменена.";
             };
             case "kk" -> switch (type) {
                 case MENTOR_ASSIGNED -> "Жобаға жетекші тағайындалды.";
@@ -75,8 +82,13 @@ final class NotificationText {
                 case DEADLINE_APPROACHING -> "Белгіленген мерзім жақындап келеді.";
                 case JOIN_REQUEST -> "Студент командаға қосылуға өтінім жіберді.";
                 case INVITATION -> "Сізге командаға қосылуға шақыру жіберілді.";
-                case MEMBERSHIP_DECIDED -> membershipDecision(reason, "Командаға қосылу өтінімі қабылданды.",
-                    "Командаға қосылу өтінімі қабылданбады.");
+                case MEMBERSHIP_DECIDED -> membershipDecision(
+                    reason,
+                    "Командаға қосылу өтінімі қабылданды.",
+                    "Командаға қосылу өтінімі қабылданбады."
+                );
+                case CONSULTATION_BOOKED -> "Команда кеңес немесе алдын ала қорғау слотына жазылды.";
+                case CONSULTATION_CANCELLED -> "Кеңеске немесе алдын ала қорғауға жазылу бас тартылды.";
             };
             default -> switch (type) {
                 case MENTOR_ASSIGNED -> "A mentor was assigned to the project.";
@@ -89,8 +101,13 @@ final class NotificationText {
                 case DEADLINE_APPROACHING -> "An item is approaching its deadline.";
                 case JOIN_REQUEST -> "A student requested to join the team.";
                 case INVITATION -> "You received an invitation to join a team.";
-                case MEMBERSHIP_DECIDED -> membershipDecision(reason, "The membership request was accepted.",
-                    "The membership request was declined.");
+                case MEMBERSHIP_DECIDED -> membershipDecision(
+                    reason,
+                    "The membership request was accepted.",
+                    "The membership request was declined."
+                );
+                case CONSULTATION_BOOKED -> "A team booked a consultation or pre-defense slot.";
+                case CONSULTATION_CANCELLED -> "A consultation or pre-defense booking was cancelled.";
             };
         };
         return body;
