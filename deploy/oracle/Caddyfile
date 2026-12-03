@@ -1,4 +1,4 @@
-campusflow.92-5-84-114.sslip.io {
+campus-flow.tech, campusflow.92-5-84-114.sslip.io {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080 {
 		header_up X-CampusFlow-Client-IP {remote_host}
