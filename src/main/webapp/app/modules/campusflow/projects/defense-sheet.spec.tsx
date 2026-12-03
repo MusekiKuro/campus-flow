@@ -118,6 +118,9 @@ describe('DefenseSheetPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Print / Save as PDF' }));
     expect(printSpy).toHaveBeenCalledTimes(1);
+
+    const tableWraps = document.querySelectorAll('.cf-defense-table-wrap > table.cf-defense-table');
+    expect(tableWraps).toHaveLength(2);
   });
 
   it('renders blank rubric for REVIEW project without evaluation and supports ru/kk locales', async () => {

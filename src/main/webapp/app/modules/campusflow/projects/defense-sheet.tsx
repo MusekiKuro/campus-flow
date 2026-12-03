@@ -165,28 +165,30 @@ export const DefenseSheetPage = () => {
 
           <section className="cf-defense-section" aria-labelledby="cf-defense-members-heading">
             <h2 id="cf-defense-members-heading">{message(locale, 'defenseSheetMembers')}</h2>
-            <table className="cf-defense-table">
-              <thead>
-                <tr>
-                  <th scope="col">{message(locale, 'defenseSheetMemberName')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetMemberRole')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetMemberTasks')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetMemberComments')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetMemberFiles')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sheet.members.map(member => (
-                  <tr key={member.user.id}>
-                    <td>{`${member.user.firstName} ${member.user.lastName}`.trim()}</td>
-                    <td>{member.teamRole}</td>
-                    <td>{`${member.doneTaskCount} / ${member.totalTaskCount}`}</td>
-                    <td>{member.commentCount}</td>
-                    <td>{member.attachmentCount}</td>
+            <div className="cf-defense-table-wrap">
+              <table className="cf-defense-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{message(locale, 'defenseSheetMemberName')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetMemberRole')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetMemberTasks')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetMemberComments')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetMemberFiles')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {sheet.members.map(member => (
+                    <tr key={member.user.id}>
+                      <td>{`${member.user.firstName} ${member.user.lastName}`.trim()}</td>
+                      <td>{member.teamRole}</td>
+                      <td>{`${member.doneTaskCount} / ${member.totalTaskCount}`}</td>
+                      <td>{member.commentCount}</td>
+                      <td>{member.attachmentCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <div className="cf-defense-two-col">
@@ -226,36 +228,38 @@ export const DefenseSheetPage = () => {
           <section className="cf-defense-section cf-defense-rubric-section" aria-labelledby="cf-defense-eval-heading">
             <h2 id="cf-defense-eval-heading">{message(locale, 'defenseSheetEvaluation')}</h2>
             {!sheet.evaluation && <p className="cf-defense-muted">{message(locale, 'defenseSheetPendingRubric')}</p>}
-            <table className="cf-defense-table cf-defense-rubric-table">
-              <thead>
-                <tr>
-                  <th scope="col">{message(locale, 'defenseSheetCriterion')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetMaxPoints')}</th>
-                  <th scope="col">{message(locale, 'defenseSheetScore')}</th>
-                  {!sheet.evaluation && <th scope="col">{message(locale, 'defenseSheetNotes')}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rubricRows.map(row => (
-                  <tr key={row.key}>
-                    <td>{message(locale, row.labelKey)}</td>
-                    <td>{row.max}</td>
-                    <td>{sheet.evaluation ? sheet.evaluation[row.key] : `____ / ${row.max}`}</td>
-                    {!sheet.evaluation && <td className="cf-defense-blank-cell" />}
+            <div className="cf-defense-table-wrap">
+              <table className="cf-defense-table cf-defense-rubric-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{message(locale, 'defenseSheetCriterion')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetMaxPoints')}</th>
+                    <th scope="col">{message(locale, 'defenseSheetScore')}</th>
+                    {!sheet.evaluation && <th scope="col">{message(locale, 'defenseSheetNotes')}</th>}
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{message(locale, 'evaluationFinalTotal')}</th>
-                  <td>100</td>
-                  <td>
-                    <strong>{sheet.evaluation ? `${sheet.evaluation.totalScore} / 100` : '____ / 100'}</strong>
-                  </td>
-                  {!sheet.evaluation && <td />}
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody>
+                  {rubricRows.map(row => (
+                    <tr key={row.key}>
+                      <td>{message(locale, row.labelKey)}</td>
+                      <td>{row.max}</td>
+                      <td>{sheet.evaluation ? sheet.evaluation[row.key] : `____ / ${row.max}`}</td>
+                      {!sheet.evaluation && <td className="cf-defense-blank-cell" />}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{message(locale, 'evaluationFinalTotal')}</th>
+                    <td>100</td>
+                    <td>
+                      <strong>{sheet.evaluation ? `${sheet.evaluation.totalScore} / 100` : '____ / 100'}</strong>
+                    </td>
+                    {!sheet.evaluation && <td />}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
 
             {sheet.evaluation && (
               <div className="cf-defense-feedback">

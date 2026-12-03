@@ -391,6 +391,8 @@
 }
 
 .cf-analytics-card {
+  position: relative;
+  min-width: 0;
   margin: 18px 0;
   padding: 20px;
   border: 1px solid var(--cf-border);
@@ -510,7 +512,7 @@
 
 .cf-analytics-charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -649,9 +651,13 @@
 
 .cf-rubric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 18px;
   margin-top: 16px;
+}
+
+.cf-rubric-panel {
+  min-width: 0;
 }
 
 .cf-rubric-panel h3,
@@ -737,7 +743,7 @@
 
 .cf-rubric-bucket-dl {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
   gap: 8px;
   margin: 10px 0 0;
 }

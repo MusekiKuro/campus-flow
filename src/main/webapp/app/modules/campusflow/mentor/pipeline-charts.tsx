@@ -139,23 +139,25 @@ export const PipelineFunnelChart = ({ analytics, locale }: { analytics: MentorPi
           })}
         </svg>
       </div>
-      <table className={showTable ? 'cf-analytics-table' : 'cf-sr-only'}>
-        <caption>{t.funnelTitle}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.stage}</th>
-            <th scope="col">{t.count}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map(item => (
-            <tr key={item.status}>
-              <th scope="row">{item.label}</th>
-              <td>{formatNumber(item.count, locale)}</td>
+      <div className={showTable ? 'cf-analytics-table-wrap' : 'cf-sr-only'}>
+        <table className="cf-analytics-table">
+          <caption>{t.funnelTitle}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.stage}</th>
+              <th scope="col">{t.count}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {entries.map(item => (
+              <tr key={item.status}>
+                <th scope="row">{item.label}</th>
+                <td>{formatNumber(item.count, locale)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };
@@ -239,27 +241,29 @@ export const WeeklyVelocityChart = ({ points, locale }: { points: WeeklyVelocity
           </svg>
         </div>
       )}
-      <table className={showTable ? 'cf-analytics-table' : 'cf-sr-only'}>
-        <caption>{t.velocityTitle}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.week}</th>
-            <th scope="col">{t.tasksCreated}</th>
-            <th scope="col">{t.tasksDone}</th>
-            <th scope="col">{t.milestonesCompleted}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map(point => (
-            <tr key={point.weekStart}>
-              <th scope="row">{formatLocalDate(point.weekStart, locale)}</th>
-              <td>{formatNumber(point.tasksCreated, locale)}</td>
-              <td>{formatNumber(point.tasksDone, locale)}</td>
-              <td>{formatNumber(point.milestonesCompleted, locale)}</td>
+      <div className={showTable ? 'cf-analytics-table-wrap' : 'cf-sr-only'}>
+        <table className="cf-analytics-table">
+          <caption>{t.velocityTitle}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.week}</th>
+              <th scope="col">{t.tasksCreated}</th>
+              <th scope="col">{t.tasksDone}</th>
+              <th scope="col">{t.milestonesCompleted}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map(point => (
+              <tr key={point.weekStart}>
+                <th scope="row">{formatLocalDate(point.weekStart, locale)}</th>
+                <td>{formatNumber(point.tasksCreated, locale)}</td>
+                <td>{formatNumber(point.tasksDone, locale)}</td>
+                <td>{formatNumber(point.milestonesCompleted, locale)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };

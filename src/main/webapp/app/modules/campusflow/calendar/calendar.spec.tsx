@@ -104,6 +104,7 @@ describe('calendar utilities', () => {
   it('adds calendar entries to role navigation', () => {
     expect(navigationFor('STUDENT').map(item => item.to)).toContain('/calendar');
     expect(navigationFor('MENTOR').map(item => item.to)).toEqual(expect.arrayContaining(['/calendar', '/mentor/schedule']));
+    expect(navigationFor('HEAD').map(item => item.to)).toContain('/calendar');
     expect(navigationFor('ADMIN').map(item => item.to)).not.toContain('/calendar');
   });
 
@@ -137,6 +138,19 @@ describe('CalendarPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     await waitFor(() => expect(events).toHaveBeenCalledTimes(2));
+  });
+
+  it('renders calendar events for HEAD role (read-only department view)', async () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-15`;
+    const events = vi
+      .spyOn(calendarApi, 'events')
+      .mockImplementation((from, to) => Promise.resolve({ from, to, events: [event('Department milestone', 'MILESTONE_DEADLINE', date)] }));
+    renderWith(<CalendarPage />, 'HEAD', 'ru');
+
+    await waitFor(() => expect(screen.getAllByText('Department milestone').length).toBeGreaterThan(0));
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows a denied state when the server rejects the role', async () => {

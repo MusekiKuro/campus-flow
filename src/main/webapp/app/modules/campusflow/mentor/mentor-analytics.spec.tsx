@@ -245,5 +245,9 @@ describe('MentorAnalyticsPage and MentorTeamsPage', () => {
     fireEvent.change(screen.getByLabelText('Category'), { target: { value: '5' } });
     await waitFor(() => expect(evalSpy).toHaveBeenLastCalledWith(5, expect.any(AbortSignal)));
     expect(await screen.findByText('No evaluated projects yet for this selection.')).toBeTruthy();
+
+    // Accessible chart data tables live inside block .cf-sr-only wrappers (never bare table.cf-sr-only) to avoid 320px overflow.
+    expect(document.querySelectorAll('table.cf-sr-only')).toHaveLength(0);
+    expect(document.querySelectorAll('div.cf-sr-only > table.cf-analytics-table')).toHaveLength(2);
   });
 });

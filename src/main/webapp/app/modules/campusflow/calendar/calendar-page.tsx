@@ -47,7 +47,7 @@ export const CalendarPage = () => {
 
   const load = useCallback(() => {
     abortRef.current?.abort();
-    if (!accountId || (role !== 'STUDENT' && role !== 'MENTOR')) {
+    if (!accountId || (role !== 'STUDENT' && role !== 'MENTOR' && role !== 'HEAD')) {
       setEvents([]);
       setLoadedKey(requestKey);
       setState('denied');
