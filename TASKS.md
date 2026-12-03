@@ -2,13 +2,13 @@
 
 ## Поручение 02.12.2026
 
-| ID           | Приоритет | Задача                                                      | Статус   | Владелец / доказательства                                                       |
-| ------------ | --------- | ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
-| BACKUP-02    | P1        | Регулярный зашифрованный backup Oracle на Windows-компьютер | done     | subagent Sonnet; [отчёт](docs/implementation/BACKUP-02_REPORT_2026-12-01.md)    |
-| HEAD-01      | P2        | Роль «Заведующий кафедрой» (HEAD), только чтение            | done     | subagent Sonnet; [отчёт](docs/implementation/HEAD-01_REPORT_2026-12-02.md)      |
-| ANALYTICS-02 | P2        | Периоды, сравнение, выгрузка CSV/PDF аналитики              | done     | subagent Sonnet; [отчёт](docs/implementation/ANALYTICS-02_REPORT_2026-12-02.md) |
-| UI-QA-01     | P2        | Браузерная проверка новых экранов по ролям                  | proposed | —                                                                               |
-| DEP-05       | P2        | 10 high npm audit (vite, react-router, undici и др.)        | proposed | —                                                                               |
+| ID           | Приоритет | Задача                                                      | Статус | Владелец / доказательства                                                                                                                                                                                  |
+| ------------ | --------- | ----------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BACKUP-02    | P1        | Регулярный зашифрованный backup Oracle на Windows-компьютер | done   | subagent Sonnet; [отчёт](docs/implementation/BACKUP-02_REPORT_2026-12-01.md)                                                                                                                               |
+| HEAD-01      | P2        | Роль «Заведующий кафедрой» (HEAD), только чтение            | done   | subagent Sonnet; [отчёт](docs/implementation/HEAD-01_REPORT_2026-12-02.md)                                                                                                                                 |
+| ANALYTICS-02 | P2        | Периоды, сравнение, выгрузка CSV/PDF аналитики              | done   | subagent Sonnet; [отчёт](docs/implementation/ANALYTICS-02_REPORT_2026-12-02.md)                                                                                                                            |
+| UI-QA-01     | P2        | Браузерная проверка новых экранов по ролям                  | done   | swarm `ui-qa` + `verifier` + `integrator` (03.12, `c19483a`); [отчёт](docs/implementation/UI-QA-01_REPORT_2026-12-03.md); 6/6 Playwright UI-QA PASS, 3 UI-дефекта исправлены, Vitest 80/80 (787/787) PASS  |
+| DEP-05       | P2        | 10 high npm audit (vite, react-router, undici и др.)        | done   | swarm `deps-audit` + `verifier` + `integrator` (03.12, `4c569d0`); [отчёт](docs/implementation/DEP-05_REPORT_2026-12-03.md); `npm audit`: 0 critical, 0 high, 35 moderate; combined build/tests/UI-QA PASS |
 
 ## Поручение 01.12.2026 — приглашения, FEAT-06…10, DEP-04, выкладка
 
